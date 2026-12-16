@@ -25,20 +25,20 @@ export function VramBar({ estimate }: VramBarProps) {
   const seg = (gb: number) => `${Math.min((gb / estimate.budgetGb) * 100, 100)}%`;
 
   return (
-    <section className="rounded-2xl border border-white/10 bg-[#12101c]/90 p-4">
+    <section className="glass-panel rounded-2xl p-4">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex items-center gap-2 font-semibold text-zinc-200">
-          <HardDrive className="h-4 w-4 text-cyan-300" />
+        <div className="flex items-center gap-2 font-semibold text-zinc-100">
+          <HardDrive className="h-4 w-4 text-[#2ee6d6]" />
           Estimated VRAM Footprint ({estimate.budgetGb} GB Target)
         </div>
         <div className="flex items-center gap-3">
           <span
             className={
               pressure === "high"
-                ? "text-rose-400"
+                ? "text-rose-300"
                 : pressure === "warn"
-                  ? "text-amber-300"
-                  : "text-emerald-400"
+                  ? "text-[#ff9f5a]"
+                  : "text-[#2ee6d6]"
             }
           >
             {statusText}
@@ -50,44 +50,44 @@ export function VramBar({ estimate }: VramBarProps) {
         </div>
       </div>
 
-      <div className="mt-2.5 flex h-2.5 w-full overflow-hidden rounded-full bg-black/50 ring-1 ring-white/10">
+      <div className="mt-2.5 flex h-2.5 w-full overflow-hidden rounded-full bg-black/50 ring-1 ring-white/15">
         <div
           style={{ width: seg(estimate.baseGb) }}
-          className="bg-cyan-400"
+          className="bg-[#2ee6d6]"
           title={`Base & Framebuffers: ${estimate.baseGb} GB`}
         />
         <div
           style={{ width: seg(estimate.texturesGb) }}
-          className="bg-indigo-400"
+          className="bg-[#7b3fe4]"
           title={`Textures & Streaming Pool: ${estimate.texturesGb} GB`}
         />
         <div
           style={{ width: seg(estimate.rayTracingGb) }}
-          className="bg-pink-500"
+          className="bg-[#ff4d8d]"
           title={`BVH & Ray Tracing: ${estimate.rayTracingGb} GB`}
         />
         <div
           style={{ width: seg(estimate.upscalerGb) }}
-          className="bg-amber-400"
+          className="bg-[#ff9f5a]"
           title={`DLSS / RR / Frame Warp: ${estimate.upscalerGb} GB`}
         />
       </div>
 
-      <div className="mt-2 flex flex-wrap gap-4 text-[11px] text-zinc-400">
+      <div className="mt-2 flex flex-wrap gap-4 text-[11px] text-zinc-300">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-cyan-400" /> Base{" "}
+          <span className="h-2 w-2 rounded-full bg-[#2ee6d6]" /> Base{" "}
           {estimate.baseGb} GB
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-indigo-400" /> Textures{" "}
+          <span className="h-2 w-2 rounded-full bg-[#7b3fe4]" /> Textures{" "}
           {estimate.texturesGb} GB
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-pink-500" /> Ray Tracing{" "}
+          <span className="h-2 w-2 rounded-full bg-[#ff4d8d]" /> Ray Tracing{" "}
           {estimate.rayTracingGb} GB
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-amber-400" /> DLSS / Warp{" "}
+          <span className="h-2 w-2 rounded-full bg-[#ff9f5a]" /> DLSS / Warp{" "}
           {estimate.upscalerGb} GB
         </span>
       </div>

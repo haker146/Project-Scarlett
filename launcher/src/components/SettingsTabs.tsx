@@ -2,10 +2,10 @@ import { useState } from "react";
 import {
   Activity,
   AlertTriangle,
+  CheckCircle2,
   Eye,
   Gamepad2,
   Monitor,
-  CheckCircle2,
 } from "lucide-react";
 import {
   QualityTier,
@@ -36,7 +36,7 @@ export function SettingsTabs({ config, onChange }: SettingsTabsProps) {
   const [activeTab, setActiveTab] = useState<TabId>("display");
 
   return (
-    <section className="rounded-2xl border border-white/10 bg-[#12101c]/90">
+    <section className="glass-panel rounded-2xl">
       <div className="flex flex-wrap gap-1 border-b border-white/10 p-2">
         {TABS.map((tab) => {
           const Icon = tab.icon;
@@ -47,12 +47,12 @@ export function SettingsTabs({ config, onChange }: SettingsTabsProps) {
               onClick={() => setActiveTab(tab.id)}
               className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
                 active
-                  ? "bg-white/10 text-white shadow-inner"
-                  : "text-zinc-400 hover:bg-white/5 hover:text-zinc-200"
+                  ? "bg-gradient-to-r from-[#ff4d8d]/25 to-[#7b3fe4]/25 text-white ring-1 ring-white/15"
+                  : "text-zinc-300/80 hover:bg-white/5 hover:text-white"
               }`}
             >
               <Icon
-                className={`h-4 w-4 ${active ? "text-pink-400" : "text-zinc-500"}`}
+                className={`h-4 w-4 ${active ? "text-[#ff9f5a]" : "text-zinc-400"}`}
               />
               {tab.label}
             </button>
@@ -164,8 +164,8 @@ export function SettingsTabs({ config, onChange }: SettingsTabsProps) {
         {activeTab === "fidelity" && (
           <div className="space-y-4">
             {config.vrs_enabled === "on" && (
-              <div className="flex items-center gap-2.5 rounded-xl border border-amber-400/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200">
-                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" />
+              <div className="flex items-center gap-2.5 rounded-xl border border-[#ff9f5a]/40 bg-[#ff9f5a]/10 px-3.5 py-2.5 text-xs text-amber-100">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-[#ff9f5a]" />
                 <span>
                   <strong>Fidelity Notice:</strong> Variable Rate Shading (VRS)
                   is currently <code>on</code>. Turn it <code>off</code> for
@@ -312,13 +312,13 @@ export function SettingsTabs({ config, onChange }: SettingsTabsProps) {
               />
               <ToggleRow
                 label="Release Idle DLSS SR under Ray Reconstruction"
-                hint="Frees ~400 MB VRAM after menu/cutscene fallbacks (VODKA port target)"
+                hint="Frees ~400 MB VRAM after menu/cutscene fallbacks"
                 checked={config.release_idle_dlss_sr}
                 onChange={(v) => onChange("release_idle_dlss_sr", v)}
               />
               <ToggleRow
                 label="Warm-Map NVIDIA DXCache at Startup"
-                hint="Prevents multi-second in-world shader hitches (VODKA port target)"
+                hint="Prevents multi-second in-world shader hitches"
                 checked={config.dx_cache_warm_map}
                 onChange={(v) => onChange("dx_cache_warm_map", v)}
               />
@@ -330,8 +330,8 @@ export function SettingsTabs({ config, onChange }: SettingsTabsProps) {
               />
             </div>
 
-            <div className="rounded-xl border border-white/10 bg-black/30 p-3.5">
-              <div className="mb-2 text-xs font-semibold text-zinc-200">
+            <div className="rounded-xl border border-white/12 bg-black/25 p-3.5 backdrop-blur-md">
+              <div className="mb-2 text-xs font-semibold text-zinc-100">
                 Required Runtime Libraries Checklist
               </div>
               <div className="grid grid-cols-1 gap-2 text-xs text-zinc-300 sm:grid-cols-2">
@@ -342,7 +342,7 @@ export function SettingsTabs({ config, onChange }: SettingsTabsProps) {
                   "NVIDIA Reflex 2 Latewarp (nvngx_latewarp.dll)",
                 ].map((lib) => (
                   <div key={lib} className="flex items-center gap-2">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-zinc-500" />
+                    <CheckCircle2 className="h-3.5 w-3.5 text-[#2ee6d6]" />
                     <span>{lib}</span>
                   </div>
                 ))}
@@ -369,7 +369,7 @@ function SelectRow({
   options: { value: string; label: string }[];
 }) {
   return (
-    <label className="flex flex-col justify-between gap-1.5 rounded-xl border border-white/10 bg-black/25 p-3">
+    <label className="flex flex-col justify-between gap-1.5 rounded-xl border border-white/12 bg-black/25 p-3 backdrop-blur-md">
       <div>
         <div className="text-xs font-semibold text-zinc-100">{label}</div>
         {hint && <div className="text-[11px] text-zinc-400">{hint}</div>}
@@ -377,7 +377,7 @@ function SelectRow({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 rounded-lg border border-white/10 bg-[#191627] px-2.5 py-1.5 text-xs text-zinc-100 outline-none focus:border-pink-500"
+        className="mt-1 rounded-lg border border-white/15 bg-[#19102c]/90 px-2.5 py-1.5 text-xs text-zinc-100 outline-none focus:border-[#ff4d8d]"
       >
         {options.map((opt) => (
           <option key={opt.value} value={opt.value}>
@@ -434,13 +434,13 @@ function ToggleRow({
     <button
       type="button"
       onClick={() => onChange(!checked)}
-      className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/25 p-3 text-left transition hover:border-white/20"
+      className="flex items-center justify-between gap-3 rounded-xl border border-white/12 bg-black/25 p-3 text-left backdrop-blur-md transition hover:border-white/25"
     >
       <div>
         <div className="flex items-center gap-2 text-xs font-semibold text-zinc-100">
           {label}
           {badge && (
-            <span className="rounded bg-cyan-500/20 px-1.5 py-0.5 text-[10px] font-medium text-cyan-200">
+            <span className="rounded bg-[#2ee6d6]/20 px-1.5 py-0.5 text-[10px] font-medium text-[#2ee6d6]">
               {badge}
             </span>
           )}
@@ -449,7 +449,9 @@ function ToggleRow({
       </div>
       <div
         className={`relative h-5 w-9 shrink-0 rounded-full transition ${
-          checked ? "bg-pink-500" : "bg-zinc-700"
+          checked
+            ? "bg-gradient-to-r from-[#ff4d8d] to-[#ff9f5a]"
+            : "bg-zinc-700"
         }`}
       >
         <span

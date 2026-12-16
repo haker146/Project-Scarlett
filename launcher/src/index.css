@@ -5,23 +5,35 @@
 @layer base {
   body {
     font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-    background-color: #09080f;
-    color: #f4f4f6;
+    background-color: #0b0714;
+    color: #f6f3fa;
   }
 }
 
-/* Subtle dark scrollbar */
+@layer components {
+  .glass-panel {
+    background: rgba(20, 13, 36, 0.58);
+    backdrop-filter: blur(22px) saturate(140%);
+    -webkit-backdrop-filter: blur(22px) saturate(140%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow:
+      0 14px 44px rgba(6, 3, 15, 0.48),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+}
+
+/* Subtle Vice dark scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #0d0b14;
+  background: #0b0714;
 }
 ::-webkit-scrollbar-thumb {
-  background: #272338;
+  background: #30224a;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #3d3657;
+  background: #4e3778;
 }

@@ -1,1 +1,1 @@
-{"root":["./src/app.tsx","./src/main.tsx","./src/components/herobanner.tsx","./src/components/profilebar.tsx","./src/components/settingstabs.tsx","./src/components/vrambar.tsx","./src/data/presets.ts","./src/types/config.ts"],"version":"5.9.3"}
+{"root":["./src/app.tsx","./src/main.tsx","./src/components/herobanner.tsx","./src/components/profilebar.tsx","./src/components/settingstabs.tsx","./src/components/vrambar.tsx","./src/data/artworks.ts","./src/data/presets.ts","./src/types/config.ts"],"version":"5.9.3"}

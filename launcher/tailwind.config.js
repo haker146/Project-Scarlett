@@ -5,11 +5,12 @@ export default {
     extend: {
       colors: {
         scarlett: {
-          bg: "#09080f",
-          panel: "#12101c",
-          pink: "#ff3b7f",
-          amber: "#ff8c42",
-          cyan: "#2be3ff",
+          bg: "#0b0714",
+          panel: "#140d24",
+          violet: "#7b3fe4",
+          pink: "#ff4d8d",
+          peach: "#ff9f5a",
+          cyan: "#2ee6d6",
         },
       },
     },
