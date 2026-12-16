@@ -21,12 +21,46 @@ enum Mode {
     Ngx,
 }
 
-fn parse_mode(value: Option<&str>, backend: Option<&str>) -> Mode {
+fn find_ngx_latewarp_dir() -> Option<std::path::PathBuf> {
+    if let Ok(exe) = std::env::current_exe()
+        && let Some(dir) = exe.parent()
+    {
+        for sub in ["reflex2", "dlss", "streamline", ""] {
+            let candidate = if sub.is_empty() {
+                dir.to_path_buf()
+            } else {
+                dir.join(sub)
+            };
+            if candidate.join("nvngx_latewarp.dll").is_file() {
+                return Some(candidate);
+            }
+        }
+    }
+    if let Ok(dlss_path) = std::env::var("LARP_DLSS_PATH") {
+        let trimmed = dlss_path.trim();
+        if !trimmed.is_empty() {
+            let candidate = std::path::PathBuf::from(trimmed);
+            if candidate.join("nvngx_latewarp.dll").is_file() {
+                return Some(candidate);
+            }
+        }
+    }
+    None
+}
+
+fn resolve_mode(value: Option<&str>, backend: Option<&str>, ngx_installed: bool) -> Mode {
     let value = value.map(|v| v.trim().to_ascii_lowercase());
+    let explicit_backend = backend.map(|v| v.trim().to_ascii_lowercase());
     match value.as_deref() {
         Some("ngx") => Mode::Ngx,
-        Some("1" | "on" | "true" | "native") => {
-            if backend.is_some_and(|v| v.trim().eq_ignore_ascii_case("ngx")) {
+        Some("1" | "on" | "true") => match explicit_backend.as_deref() {
+            Some("ngx") => Mode::Ngx,
+            Some("native") => Mode::Native,
+            _ if ngx_installed => Mode::Ngx,
+            _ => Mode::Native,
+        },
+        Some("native") => {
+            if explicit_backend.as_deref() == Some("ngx") {
                 Mode::Ngx
             } else {
                 Mode::Native
@@ -36,12 +70,18 @@ fn parse_mode(value: Option<&str>, backend: Option<&str>) -> Mode {
     }
 }
 
+#[cfg_attr(not(test), allow(dead_code))]
+fn parse_mode(value: Option<&str>, backend: Option<&str>) -> Mode {
+    resolve_mode(value, backend, false)
+}
+
 fn mode() -> Mode {
     static MODE: OnceLock<Mode> = OnceLock::new();
     *MODE.get_or_init(|| {
-        parse_mode(
+        resolve_mode(
             std::env::var("LARP_FRAME_WARP").ok().as_deref(),
             std::env::var("LARP_FRAME_WARP_BACKEND").ok().as_deref(),
+            find_ngx_latewarp_dir().is_some(),
         )
     })
 }
@@ -56,8 +96,7 @@ pub(crate) fn ngx_dir() -> Option<std::path::PathBuf> {
     if mode() != Mode::Ngx {
         return None;
     }
-    let path = std::env::current_exe().ok()?.parent()?.join("reflex2");
-    path.join("nvngx_latewarp.dll").is_file().then_some(path)
+    find_ngx_latewarp_dir()
 }
 
 #[derive(Clone, Copy, Default)]
@@ -109,7 +148,7 @@ fn max_degrees(first_person: bool) -> f64 {
                 .and_then(|v| v.parse::<f64>().ok())
                 .filter(|f| (0.1..=10.0).contains(f))
         })
-        .unwrap_or(if first_person { 3.0 } else { 2.0 })
+        .unwrap_or(if first_person { 3.0 } else { 1.9 })
 }
 
 static TELEMETRY: AtomicU64 = AtomicU64::new(0);
@@ -948,6 +987,8 @@ mod tests {
         for value in ["Off", "0"] {
             assert_eq!(parse_mode(Some(value), Some("NGX")), Mode::Off);
         }
+        assert_eq!(resolve_mode(Some("on"), None, true), Mode::Ngx);
+        assert_eq!(resolve_mode(Some("on"), Some("native"), true), Mode::Native);
     }
 
     #[test]

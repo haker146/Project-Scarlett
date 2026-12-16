@@ -48,6 +48,7 @@
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 use windows::Win32::Graphics::Direct3D12::ID3D12Resource;
 use windows::core::Interface;
@@ -1402,6 +1403,76 @@ fn feature_slot<'a>(rr: bool, sr: &'a Mutex<FeatureSlot>, reconstruction: &'a Mu
     if rr { reconstruction } else { sr }
 }
 
+#[derive(Default)]
+struct SrIdleState {
+    rr_steady_since: Option<Instant>,
+    last_released: Option<Instant>,
+}
+
+fn keep_idle_sr_override() -> Option<bool> {
+    static OVERRIDE: OnceLock<Option<bool>> = OnceLock::new();
+    *OVERRIDE.get_or_init(|| {
+        let raw = std::env::var("LARP_DLSS_KEEP_SR").ok()?;
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "1" | "on" | "true" | "yes" => Some(true),
+            "0" | "off" | "false" | "no" => Some(false),
+            _ => None,
+        }
+    })
+}
+
+fn should_reclaim_idle_sr() -> bool {
+    match keep_idle_sr_override() {
+        Some(keep) => !keep,
+        None => crate::host::host()
+            .and_then(|h| h.video_memory())
+            .is_some_and(|[budget, used, ..]| {
+                budget <= (12u64 << 30) || budget.saturating_sub(used) < (1200u64 << 20)
+            }),
+    }
+}
+
+/// Releases an idle DLSS Super Resolution feature after 3 seconds of steady
+/// Ray Reconstruction on 12 GB or smaller GPUs (or under VRAM pressure) with a
+/// 15-second thrash backoff.
+fn maybe_release_idle_sr(sr_slot: &Mutex<FeatureSlot>, rr_active: bool) {
+    static IDLE: Mutex<SrIdleState> = Mutex::new(SrIdleState {
+        rr_steady_since: None,
+        last_released: None,
+    });
+
+    if !rr_active {
+        let mut idle = IDLE.lock().unwrap_or_else(|e| e.into_inner());
+        idle.rr_steady_since = None;
+        return;
+    }
+
+    let now = Instant::now();
+    let mut released_feature: Option<Arc<Feature>> = None;
+    {
+        let mut idle = IDLE.lock().unwrap_or_else(|e| e.into_inner());
+        let steady_since = *idle.rr_steady_since.get_or_insert(now);
+        let ready = now.duration_since(steady_since) >= Duration::from_secs(3)
+            && idle
+                .last_released
+                .is_none_or(|t| now.duration_since(t) >= Duration::from_secs(15));
+        if ready && should_reclaim_idle_sr() {
+            let mut slot = sr_slot.lock().unwrap_or_else(|e| e.into_inner());
+            if let Some(old) = slot.feature.take() {
+                idle.last_released = Some(now);
+                released_feature = Some(old);
+            }
+        }
+    }
+
+    if let Some(old) = released_feature {
+        retire_feature(old);
+        tracing::info!(
+            "DLSS: released idle Super Resolution feature under steady Ray Reconstruction to reclaim VRAM"
+        );
+    }
+}
+
 /// Since the start: features made and released, the detour's answers that
 /// were not the title's.
 static CREATED: AtomicU64 = AtomicU64::new(0);
@@ -2448,6 +2519,7 @@ pub extern "system" fn dispatch(context: *mut *mut c_void, desc: *const u8) -> u
             EVALUATED.fetch_add(1, Relaxed);
             RECONSTRUCTED.fetch_add(u64::from(rr), Relaxed);
             RESETS.fetch_add(u64::from(reset), Relaxed);
+            maybe_release_idle_sr(&ctx.feature, rr);
             code = FFX_OK;
             crate::sharpen::record(list, state, out, ctx.flags & FFX_HDR != 0);
             // The frame's depth, motion vectors and camera, for the frame

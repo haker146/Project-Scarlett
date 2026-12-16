@@ -1,0 +1,79 @@
+name: Build Project Scarlett (Windows x64)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-win64-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-win64:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: powershell
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Rust toolchain (1.98.1)
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.98.1
+          targets: x86_64-pc-windows-msvc
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            engine -> target
+            launcher/src-tauri -> target
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: launcher/package-lock.json
+
+      - name: Build Engine (scarlett.exe / larp.exe)
+        working-directory: engine
+        run: cargo build --release --locked --bin larp
+
+      - name: Build Launcher Frontend
+        working-directory: launcher
+        run: |
+          npm ci
+          npm run build
+
+      - name: Build Launcher Desktop Binary (Tauri 2)
+        working-directory: launcher/src-tauri
+        run: cargo build --release
+
+      - name: Package Private Artifact
+        run: |
+          $out = "artifact\Project-Scarlett-win64"
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          Copy-Item "engine\target\release\larp.exe" "$out\scarlett.exe"
+          Copy-Item "engine\target\release\larp.exe" "$out\larp.exe"
+          Copy-Item "launcher\src-tauri\target\release\project-scarlett-launcher.exe" "$out\project-scarlett-launcher.exe"
+          Copy-Item -Recurse "presets" "$out\presets"
+          Copy-Item "README.md" "$out\README.md"
+
+      - name: Upload Project-Scarlett-win64 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Project-Scarlett-win64
+          path: artifact\Project-Scarlett-win64
+          retention-days: 30

@@ -399,6 +399,16 @@ fn log_exit(reason: &'static str, looks_done: u32, total_bytes_unlocked: u64) {
     );
 }
 
+fn warm_map_enabled() -> bool {
+    !std::env::var("LARP_DXCACHE_WARM_MAP").ok().is_some_and(|raw| {
+        let v = raw.trim();
+        v == "0"
+            || v.eq_ignore_ascii_case("off")
+            || v.eq_ignore_ascii_case("false")
+            || v.eq_ignore_ascii_case("no")
+    })
+}
+
 fn run(cfg: TrimConfig) {
     let _ = larp_core::thread_policy::apply_ring_e_thread("driver cache trim");
     use windows_sys::Win32::System::Threading::{
@@ -414,6 +424,36 @@ fn run(cfg: TrimConfig) {
     let mut look = 0u32;
     let mut total_bytes_unlocked = 0u64;
     let mut woke = false;
+
+    if warm_map_enabled() && !startup_deferred() {
+        let t0 = Instant::now();
+        if let Some(found) = find(&|| false)
+            && !found.is_empty()
+        {
+            let mut unlocked = 0u64;
+            let mut trimmed = 0usize;
+            for &(base, len) in &found {
+                let outcome = take_out_checked(base, len, Duration::from_millis(2), || {
+                    crate::pipeline::make::busy()
+                });
+                unlocked += outcome.bytes_unlocked;
+                if outcome.completed {
+                    done.push(base);
+                    trimmed += 1;
+                }
+            }
+            total_bytes_unlocked += unlocked;
+            if trimmed > 0 || unlocked > 0 {
+                TRIMS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                tracing::info!(
+                    views = trimmed,
+                    unlocked_mb = unlocked >> 20,
+                    elapsed_ms = t0.elapsed().as_millis(),
+                    "driver shader cache: startup warm-map trim complete"
+                );
+            }
+        }
+    }
 
     while look < POST_WARMUP_LOOKS {
         if is_past_cutoff() {
