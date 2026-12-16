@@ -1,0 +1,18 @@
+# Upstream reference forks (tracked separately via /update_info)
+upstreams/
+
+# Rust / Cargo build outputs
+engine/target/
+launcher/src-tauri/target/
+
+# Node / Vite build outputs
+launcher/node_modules/
+launcher/dist/
+
+# Runtime caches, logs, dumps, saves
+*.log
+*.dmp
+cache-*/
+data/
+.DS_Store
+Thumbs.db
