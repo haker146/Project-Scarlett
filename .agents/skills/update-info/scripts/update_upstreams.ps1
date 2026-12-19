@@ -7,28 +7,46 @@ param(
 
 $ErrorActionPreference = "Continue"
 
+$trackedRepos = @(
+    [PSCustomObject]@{
+        Name = "larp-more-better"
+        Role = "BASE"
+        Url  = "https://git.gtahub.st/larp-more-better/larp-more-better.git"
+    },
+    [PSCustomObject]@{
+        Name = "vodka"
+        Role = "REF"
+        Url  = "https://github.com/skuza-oss/VODKA.git"
+    }
+)
+
 if (-not (Test-Path -LiteralPath $UpstreamsDir)) {
-    Write-Host "[ERROR] Upstreams directory not found: $UpstreamsDir" -ForegroundColor Red
-    exit 1
-}
-
-$repos = Get-ChildItem -LiteralPath $UpstreamsDir -Directory | Where-Object {
-    Test-Path -LiteralPath (Join-Path $_.FullName ".git")
-} | Sort-Object Name
-
-if (-not $repos -or $repos.Count -eq 0) {
-    Write-Host "[WARN] No git repositories found in $UpstreamsDir" -ForegroundColor Yellow
-    exit 0
+    New-Item -ItemType Directory -Force -Path $UpstreamsDir | Out-Null
 }
 
 $summary = @()
 
-foreach ($repo in $repos) {
-    $name = $repo.Name
-    $path = $repo.FullName
+foreach ($spec in $trackedRepos) {
+    $name = $spec.Name
+    $role = $spec.Role
+    $path = Join-Path $UpstreamsDir $name
 
     Write-Host "================================================================================" -ForegroundColor DarkCyan
-    Write-Host "REPO: $name" -ForegroundColor Cyan
+    Write-Host "REPO: $name [$role]" -ForegroundColor Cyan
+
+    if (-not (Test-Path -LiteralPath (Join-Path $path ".git"))) {
+        Write-Host "[MISSING] Repository not found at $path" -ForegroundColor Yellow
+        Write-Host "Expected URL: $($spec.Url)" -ForegroundColor DarkGray
+        $summary += [PSCustomObject]@{
+            Repo       = $name
+            Role       = $role
+            Status     = "MISSING"
+            NewCommits = 0
+            TagsAhead  = 0
+            LatestDate = "-"
+        }
+        continue
+    }
 
     $remoteUrl = (git -C $path remote get-url origin 2>$null)
     if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($remoteUrl)) {
@@ -48,23 +66,27 @@ foreach ($repo in $repos) {
         Write-Host "[ERROR] Could not resolve HEAD for $name" -ForegroundColor Red
         $summary += [PSCustomObject]@{
             Repo       = $name
+            Role       = $role
             Status     = "ERROR (no HEAD)"
             NewCommits = 0
+            TagsAhead  = 0
             LatestDate = "-"
         }
         continue
     }
     $shortOld = (git -C $path rev-parse --short HEAD 2>$null)
 
-    $fetchOutput = git -C $path fetch --all --prune 2>&1
+    $fetchOutput = git -C $path fetch --all --tags --prune 2>&1
     if ($LASTEXITCODE -ne 0) {
         Write-Host "[ERROR] git fetch failed for ${name}:" -ForegroundColor Red
         $fetchOutput | ForEach-Object { Write-Host "  $_" -ForegroundColor Red }
         $latestDate = (git -C $path log -1 --format="%ad" --date=short $oldHead 2>$null)
         $summary += [PSCustomObject]@{
             Repo       = $name
+            Role       = $role
             Status     = "FETCH ERROR"
             NewCommits = 0
+            TagsAhead  = 0
             LatestDate = $latestDate
         }
         continue
@@ -85,8 +107,10 @@ foreach ($repo in $repos) {
         Write-Host "[ERROR] Could not resolve upstream ref '$upstreamRef' for $name" -ForegroundColor Red
         $summary += [PSCustomObject]@{
             Repo       = $name
+            Role       = $role
             Status     = "ERROR (no upstream ref)"
             NewCommits = 0
+            TagsAhead  = 0
             LatestDate = "-"
         }
         continue
@@ -101,6 +125,7 @@ foreach ($repo in $repos) {
 
     $latestDate = (git -C $path log -1 --format="%ad" --date=short $upstreamRef 2>$null)
     $latestSubject = (git -C $path log -1 --format="%s" $upstreamRef 2>$null)
+    $statusText = "UP TO DATE"
 
     if ($newCount -gt 0) {
         Write-Host "[NEW: $newCount commits] $shortOld -> $shortNew" -ForegroundColor Green
@@ -124,13 +149,6 @@ foreach ($repo in $repos) {
         } else {
             $statusText = "NEW ($newCount, NoPull)"
         }
-
-        $summary += [PSCustomObject]@{
-            Repo       = $name
-            Status     = $statusText
-            NewCommits = $newCount
-            LatestDate = $latestDate
-        }
     } else {
         Write-Host "[UP TO DATE] HEAD at $shortOld ($latestDate - $latestSubject)" -ForegroundColor Gray
         if ($ShowRecent) {
@@ -138,60 +156,63 @@ foreach ($repo in $repos) {
             Write-Host "--- Recent $FallbackCount Commits ---" -ForegroundColor DarkGray
             git -C $path log -n $FallbackCount --format="%h | %ad | %an | %s" --date=short
         }
+    }
 
-        $summary += [PSCustomObject]@{
-            Repo       = $name
-            Status     = "UP TO DATE"
-            NewCommits = 0
-            LatestDate = $latestDate
+    # Check for release tags that are newer than $upstreamRef (e.g. v0.7.0-experimental on larp-more-better)
+    # Ignore older orphaned-history tags whose commit date predates $upstreamRef.
+    $aheadTags = @()
+    $upstreamEpochRaw = (git -C $path log -1 --format="%ct" $upstreamRef 2>$null)
+    $upstreamEpoch = 0L
+    if ($upstreamEpochRaw -match '^\d+$') { $upstreamEpoch = [int64]$upstreamEpochRaw }
+
+    $allTags = git -C $path tag -l --sort=-creatordate 2>$null
+    foreach ($tag in $allTags) {
+        if ([string]::IsNullOrWhiteSpace($tag)) { continue }
+        $tagCommit = (git -C $path rev-parse "$tag^{commit}" 2>$null)
+        if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($tagCommit)) { continue }
+        git -C $path merge-base --is-ancestor $tagCommit $upstreamRef 2>$null
+        if ($LASTEXITCODE -ne 0) {
+            git -C $path merge-base --is-ancestor $upstreamRef $tagCommit 2>$null
+            $isDescendant = ($LASTEXITCODE -eq 0)
+            $tEpochRaw = (git -C $path log -1 --format="%ct" $tagCommit 2>$null)
+            $tEpoch = 0L
+            if ($tEpochRaw -match '^\d+$') { $tEpoch = [int64]$tEpochRaw }
+
+            if ($isDescendant -or $tEpoch -gt $upstreamEpoch) {
+                $tShort = (git -C $path rev-parse --short $tagCommit 2>$null)
+                $tDate = (git -C $path log -1 --format="%ad" --date=short $tagCommit 2>$null)
+                $tSubj = (git -C $path log -1 --format="%s" $tagCommit 2>$null)
+                $kind = if ($isDescendant) { "ahead" } else { "orphan-newer" }
+                $aheadTags += [PSCustomObject]@{
+                    Tag     = $tag
+                    Kind    = $kind
+                    Hash    = $tShort
+                    Date    = $tDate
+                    Subject = $tSubj
+                }
+            }
         }
     }
-    Write-Host ""
-}
 
-# Check LMB GitHub Releases for newer source archive (since larp-more-better.git is binary-only)
-$lmbSrcDir = Join-Path $UpstreamsDir "larp-more-better-src"
-$lmbTagFile = Join-Path $lmbSrcDir ".release_tag"
-if (Test-Path -LiteralPath $lmbSrcDir) {
-    Write-Host "================================================================================" -ForegroundColor DarkCyan
-    Write-Host "RELEASE SOURCE: larp-more-better-src (GitHub Releases)" -ForegroundColor Cyan
-    $localTag = "(unknown)"
-    if (Test-Path -LiteralPath $lmbTagFile) {
-        $localTag = (Get-Content -LiteralPath $lmbTagFile -Raw).Trim()
+    if ($aheadTags.Count -gt 0) {
+        Write-Host ""
+        Write-Host "--- Tags Ahead of $upstreamRef ($($aheadTags.Count)) ---" -ForegroundColor Magenta
+        foreach ($at in $aheadTags) {
+            Write-Host "  $($at.Tag) [$($at.Kind)] | $($at.Hash) | $($at.Date) | $($at.Subject)" -ForegroundColor Magenta
+        }
+        $latestTagDate = $aheadTags[0].Date
+        if ($latestTagDate -gt $latestDate) {
+            $latestDate = $latestTagDate
+        }
     }
-    try {
-        $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/larp-more-better/larp-more-better/releases/latest" -Headers @{ "User-Agent" = "ProjectScarlett-UpdateInfo" } -TimeoutSec 15
-        $remoteTag = $rel.tag_name
-        $latestDate = if ($rel.published_at) { $rel.published_at.Substring(0, 10) } else { "-" }
-        $srcAsset = $rel.assets | Where-Object { $_.name -like "*source*.zip" } | Select-Object -First 1
-        if ($remoteTag -ne $localTag) {
-            Write-Host "[NEW RELEASE: $localTag -> $remoteTag] ($latestDate)" -ForegroundColor Green
-            if ($srcAsset) {
-                Write-Host "Source ZIP: $($srcAsset.browser_download_url)" -ForegroundColor Yellow
-            }
-            $summary += [PSCustomObject]@{
-                Repo       = "larp-more-better-src"
-                Status     = "NEW RELEASE ($remoteTag)"
-                NewCommits = 1
-                LatestDate = $latestDate
-            }
-        } else {
-            Write-Host "[UP TO DATE] Source archive at $localTag ($latestDate)" -ForegroundColor Gray
-            $summary += [PSCustomObject]@{
-                Repo       = "larp-more-better-src"
-                Status     = "UP TO DATE ($localTag)"
-                NewCommits = 0
-                LatestDate = $latestDate
-            }
-        }
-    } catch {
-        Write-Host "[WARN] Could not query LMB GitHub Releases: $($_.Exception.Message)" -ForegroundColor Yellow
-        $summary += [PSCustomObject]@{
-            Repo       = "larp-more-better-src"
-            Status     = "API WARN ($localTag)"
-            NewCommits = 0
-            LatestDate = "-"
-        }
+
+    $summary += [PSCustomObject]@{
+        Repo       = $name
+        Role       = $role
+        Status     = $statusText
+        NewCommits = $newCount
+        TagsAhead  = $aheadTags.Count
+        LatestDate = $latestDate
     }
     Write-Host ""
 }

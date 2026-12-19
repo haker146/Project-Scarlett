@@ -1,13 +1,10 @@
-# Upstream reference forks (tracked separately via /update_info)
+# Upstream reference forks (tracked separately via /update-info)
 upstreams/
 
 # Rust / Cargo build outputs
-engine/target/
-launcher/src-tauri/target/
-
-# Node / Vite build outputs
-launcher/node_modules/
-launcher/dist/
+/target
+launcher/target/
+**/*.rs.bk
 
 # Runtime caches, logs, dumps, saves
 *.log
@@ -16,3 +13,4 @@ cache-*/
 data/
 .DS_Store
 Thumbs.db
+VODKA vs larp-more-better.pdf

@@ -5,6 +5,17 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      build_v3:
+        description: "Also build generic x86-64-v3 larp.exe (dist profile)"
+        required: false
+        type: boolean
+        default: false
+      run_tests:
+        description: "Run cargo test --workspace --locked before building"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -27,6 +38,25 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Ensure clang-cl is available for native AVX2 libopus
+        run: |
+          $llvmBin = "C:\Program Files\LLVM\bin"
+          if (Test-Path "$llvmBin\clang-cl.exe") {
+            Write-Host "Found clang-cl at $llvmBin"
+            Add-Content -Path $env:GITHUB_PATH -Value $llvmBin
+          } elseif (Get-Command clang-cl.exe -ErrorAction SilentlyContinue) {
+            Write-Host "Found clang-cl on PATH"
+          } else {
+            Write-Host "Installing LLVM via choco for native AVX2 libopus..."
+            choco install llvm --no-progress -y
+            if (Test-Path "$llvmBin\clang-cl.exe") {
+              Add-Content -Path $env:GITHUB_PATH -Value $llvmBin
+            } else {
+              Write-Warning "clang-cl.exe not found after install; pure-Rust Opus fallback will be used."
+            }
+          }
+          clang-cl --version
+
       - name: Setup Rust toolchain (1.98.1)
         uses: dtolnay/rust-toolchain@master
         with:
@@ -37,39 +67,71 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: |
-            engine -> target
-            launcher/src-tauri -> target
+            . -> target
+            launcher -> target
+          key: ${{ runner.os }}-znver3-${{ inputs.build_v3 }}
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: "npm"
-          cache-dependency-path: launcher/package-lock.json
+      - name: Optional workspace tests
+        if: ${{ inputs.run_tests }}
+        run: cargo test --workspace --locked
 
-      - name: Build Engine (scarlett.exe / larp.exe)
-        working-directory: engine
-        run: cargo build --release --locked --bin larp
-
-      - name: Build Launcher Frontend
-        working-directory: launcher
+      - name: Build Engine (Zen 3 / Ryzen 7 5700X3D Fat-LTO)
+        env:
+          RUSTFLAGS: "-C target-cpu=znver3"
         run: |
-          npm ci
-          npm run build
+          cargo build --profile release-znver3 --locked --target x86_64-pc-windows-msvc -p larp
 
-      - name: Build Launcher Desktop Binary (Tauri 2)
-        working-directory: launcher/src-tauri
-        run: cargo build --release
+      - name: Build Engine (generic x86-64-v3 Fat-LTO)
+        if: ${{ inputs.build_v3 }}
+        env:
+          RUSTFLAGS: "-C target-cpu=x86-64-v3"
+        run: |
+          cargo build --profile dist --locked --target x86_64-pc-windows-msvc -p larp
 
-      - name: Package Private Artifact
+      - name: Build Desktop Launcher (pure Rust)
+        working-directory: launcher
+        env:
+          RUSTFLAGS: ""
+        run: |
+          cargo build --locked --release --target x86_64-pc-windows-msvc -p larp-launcher
+
+      - name: Package Windows x64 Artifact
         run: |
           $out = "artifact\Project-Scarlett-win64"
-          New-Item -ItemType Directory -Force -Path $out | Out-Null
-          Copy-Item "engine\target\release\larp.exe" "$out\scarlett.exe"
-          Copy-Item "engine\target\release\larp.exe" "$out\larp.exe"
-          Copy-Item "launcher\src-tauri\target\release\project-scarlett-launcher.exe" "$out\project-scarlett-launcher.exe"
-          Copy-Item -Recurse "presets" "$out\presets"
-          Copy-Item "README.md" "$out\README.md"
+          $bin = Join-Path $out "bin"
+          New-Item -ItemType Directory -Force -Path $bin | Out-Null
+
+          $znver3 = "target\x86_64-pc-windows-msvc\release-znver3\larp.exe"
+          Copy-Item $znver3 (Join-Path $bin "scarlett-znver3.exe")
+          Copy-Item $znver3 (Join-Path $bin "larp-znver3.exe")
+
+          if ("${{ inputs.build_v3 }}" -eq "true") {
+            $v3 = "target\x86_64-pc-windows-msvc\dist\larp.exe"
+            Copy-Item $v3 (Join-Path $bin "larp.exe")
+          } else {
+            Copy-Item $znver3 (Join-Path $bin "larp.exe")
+          }
+
+          Copy-Item "launcher\target\x86_64-pc-windows-msvc\release\larp-launcher.exe" (Join-Path $out "larp-launcher.exe")
+          Copy-Item "packaging\frontier-launcher\bin\presets" (Join-Path $bin "presets") -Recurse -ErrorAction SilentlyContinue
+          Copy-Item "tools\frame-report\frame_report.py" (Join-Path $out "frame_report.py")
+          Copy-Item "README.md" (Join-Path $out "README.md")
+          Copy-Item "LICENSE" (Join-Path $out "LICENSE")
+
+          $sha = git rev-parse --short HEAD
+          @(
+            "Project Scarlett (base: larp-more-better v0.7.0-experimental / 862f596)"
+            "Commit: $sha"
+            "Profile: release-znver3 (-C target-cpu=znver3, Fat LTO, codegen-units=1)"
+            "Target: NVIDIA RTX 5070 (12 GB GDDR7) + AMD Ryzen 7 5700X3D (Zen 3)"
+            "Build UTC: $([DateTime]::UtcNow.ToString('o'))"
+          ) | Set-Content -Path (Join-Path $out "BUILD.txt") -Encoding UTF8
+
+          Get-ChildItem -Recurse -File $out | ForEach-Object {
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            $rel = $_.FullName.Substring((Resolve-Path $out).Path.Length + 1)
+            "$hash  $rel"
+          } | Set-Content -Path (Join-Path $out "SHA256SUMS.txt") -Encoding UTF8
 
       - name: Upload Project-Scarlett-win64 Artifact
         uses: actions/upload-artifact@v4
