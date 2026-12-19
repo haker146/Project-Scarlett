@@ -119,6 +119,12 @@ jobs:
           Copy-Item "LICENSE" (Join-Path $out "LICENSE")
 
           $sha = git rev-parse --short HEAD
+          $versionJson = @{
+            version = "v0.7.0-scarlett-$sha"
+            config_schema = 1
+          } | ConvertTo-Json
+          [System.IO.File]::WriteAllText((Join-Path $bin "version.json"), $versionJson, [System.Text.UTF8Encoding]::new($false))
+
           @(
             "Project Scarlett (base: larp-more-better v0.7.0-experimental / 862f596)"
             "Commit: $sha"
@@ -132,6 +138,15 @@ jobs:
             $rel = $_.FullName.Substring((Resolve-Path $out).Path.Length + 1)
             "$hash  $rel"
           } | Set-Content -Path (Join-Path $out "SHA256SUMS.txt") -Encoding UTF8
+
+      - name: Verify launcher recognizes packaged runtime
+        run: |
+          $out = Resolve-Path "artifact\Project-Scarlett-win64"
+          $inv = (& (Join-Path $out "larp-launcher.exe") --inventory | Out-String).Trim()
+          Write-Host $inv
+          if ($inv -notmatch "^Verified v0\.7\.0-scarlett-") {
+            throw "Launcher inventory verification failed: $inv"
+          }
 
       - name: Upload Project-Scarlett-win64 Artifact
         uses: actions/upload-artifact@v4
