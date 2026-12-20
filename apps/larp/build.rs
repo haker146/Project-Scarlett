@@ -37,6 +37,7 @@ mod replace_build_flags;
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=src/replace_build_flags.rs");
+    println!("cargo:rerun-if-changed=../../launcher/assets/scarlett.ico");
     if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
         println!("cargo:rustc-link-arg-bins=/EXPORT:D3D12SDKVersion,DATA");
         println!("cargo:rustc-link-arg-bins=/EXPORT:D3D12SDKPath,DATA");
@@ -51,9 +52,57 @@ fn main() {
         // its first use, after `agility::choose` set it in `main`.
         println!("cargo:rustc-link-arg-bins=/DELAYLOAD:d3d12.dll");
         println!("cargo:rustc-link-arg-bins=delayimp.lib");
+        embed_icon();
     }
     replacements();
     source_commit();
+}
+
+/// Embeds the Project Scarlett `VI/S` icon (resource ID 1) into the engine executable
+/// so Windows Explorer, Alt-Tab, and the taskbar display it.
+fn embed_icon() {
+    let Ok(out_dir) = std::env::var("OUT_DIR").map(PathBuf::from) else {
+        return;
+    };
+    let ico_path = out_dir.join("scarlett.ico");
+    let rc_path = out_dir.join("scarlett.rc");
+    let res_path = out_dir.join("scarlett.res");
+    let ico_bytes: &[u8] = include_bytes!("../../launcher/assets/scarlett.ico");
+    if std::fs::write(&ico_path, ico_bytes).is_err()
+        || std::fs::write(&rc_path, "1 ICON \"scarlett.ico\"\n").is_err()
+    {
+        return;
+    }
+    for (tool, args) in [
+        (
+            "llvm-rc",
+            vec![
+                "/FO".to_string(),
+                res_path.to_string_lossy().into_owned(),
+                rc_path.to_string_lossy().into_owned(),
+            ],
+        ),
+        (
+            "rc.exe",
+            vec![
+                "/nologo".to_string(),
+                "/fo".to_string(),
+                res_path.to_string_lossy().into_owned(),
+                rc_path.to_string_lossy().into_owned(),
+            ],
+        ),
+    ] {
+        let ok = Command::new(tool)
+            .current_dir(&out_dir)
+            .args(&args)
+            .status()
+            .is_ok_and(|s| s.success());
+        if ok && res_path.is_file() {
+            println!("cargo:rustc-link-arg-bins={}", res_path.display());
+            return;
+        }
+    }
+    println!("cargo:warning=scarlett: neither llvm-rc nor rc.exe succeeded; executable icon resource not embedded");
 }
 
 fn source_commit() {

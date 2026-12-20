@@ -25039,15 +25039,57 @@ mod alt_enter_tests {
     }
 }
 
+/// Resolves optional external window icon path (`SCARLETT_GAME_ICON` or `<exe_dir>\game.ico`).
+fn external_window_icon_path() -> Option<std::path::PathBuf> {
+    if let Some(env_path) = std::env::var_os("SCARLETT_GAME_ICON") {
+        let p = std::path::PathBuf::from(env_path);
+        if p.is_file() {
+            return Some(p);
+        }
+    }
+    let exe_dir = std::env::current_exe().ok()?.parent()?.to_path_buf();
+    let sidecar = exe_dir.join("game.ico");
+    sidecar.is_file().then_some(sidecar)
+}
+
+unsafe fn load_window_icons(instance: HINSTANCE) -> (HICON, HICON) {
+    use std::os::windows::ffi::OsStrExt;
+    if let Some(path) = external_window_icon_path() {
+        let wide: Vec<u16> = path.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
+        let ptr = PCWSTR(wide.as_ptr());
+        let big = unsafe { LoadImageW(None, ptr, IMAGE_ICON, 0, 0, LR_LOADFROMFILE | LR_DEFAULTSIZE) }
+            .map(|h| HICON(h.0))
+            .ok();
+        let small = unsafe { LoadImageW(None, ptr, IMAGE_ICON, 16, 16, LR_LOADFROMFILE) }
+            .map(|h| HICON(h.0))
+            .ok();
+        if let Some(big) = big {
+            return (big, small.unwrap_or(big));
+        }
+    }
+    // Resource ID 1 is embedded by `apps/larp/build.rs` (`scarlett.ico`); absent in unit tests.
+    let icon_id = PCWSTR(1usize as *const u16);
+    let big = unsafe { LoadIconW(Some(instance), icon_id) }.unwrap_or_default();
+    let small = unsafe { LoadImageW(Some(instance), icon_id, IMAGE_ICON, 16, 16, LR_DEFAULTCOLOR) }
+        .map(|h| HICON(h.0))
+        .unwrap_or(big);
+    (big, small)
+}
+
 fn make_window(width: u32, height: u32) -> windows::core::Result<HWND> {
     const CLASS: PCWSTR = w!("larp");
     // SAFETY: registers our class once and creates a window of it.
     unsafe {
         let instance = GetModuleHandleW(None)?;
+        // Prefer an optional user-supplied `game.ico` (via `SCARLETT_GAME_ICON` or beside the exe)
+        // so copyrighted title icons never need to be committed; fall back to embedded `VI/S` (ID 1).
+        let (h_icon, h_icon_sm) = load_window_icons(instance.into());
         let class = WNDCLASSEXW {
             cbSize: size_of::<WNDCLASSEXW>() as u32,
             lpfnWndProc: Some(window_proc),
             hInstance: instance.into(),
+            hIcon: h_icon,
+            hIconSm: h_icon_sm,
             lpszClassName: CLASS,
             hCursor: LoadCursorW(None, IDC_ARROW)?,
             ..Default::default()

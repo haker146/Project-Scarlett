@@ -1630,6 +1630,18 @@ fn maybe_emit_fg_state(asked: u32, is_on: bool, untagged_streak: u32, no_reflex_
         watchdog_rearms: WATCHDOG_REARMS.load(Relaxed),
     };
     tracing::info!("{}", abi::format_fg_state_line(&snap));
+    if is_on && snap.eff_mult == 1 && raw_status == 0 {
+        let futile = STATE
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+            .map_or(0, |s| s.futile_rearms);
+        tracing::info!(
+            focused = crate::frame::window_focused(),
+            futile_rearms = futile,
+            "fg_state diagnostic: DLSS-G on with status=ok but eff_mult=1"
+        );
+    }
 }
 
 #[inline(never)]

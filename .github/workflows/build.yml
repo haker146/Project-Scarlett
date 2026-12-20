@@ -240,6 +240,9 @@ jobs:
           }
 
           Copy-Item "launcher\target\x86_64-pc-windows-msvc\release\larp-launcher.exe" (Join-Path $out "scarlett-launcher.exe")
+          if (Test-Path "launcher\assets\game.ico") {
+            Copy-Item "launcher\assets\game.ico" (Join-Path $bin "game.ico") -Force
+          }
           Copy-Item "packaging\frontier-launcher\bin\presets" (Join-Path $bin "presets") -Recurse -ErrorAction SilentlyContinue
           Copy-Item ".ci-sdk-staged\out\D3D12" (Join-Path $bin "D3D12") -Recurse -Force
           Copy-Item ".ci-sdk-staged\out\dlss" (Join-Path $bin "dlss") -Recurse -Force
