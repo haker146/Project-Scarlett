@@ -2311,7 +2311,7 @@ mod tests {
         let fg_1440p = auto_stream_budget_for(0, 7200 * MIB, 8192 * MIB, true);
         assert_eq!(normal, EIGHT_GB_AUTO_CEIL);
         assert_eq!(fg_1440p, EIGHT_GB_FG_HIGHRES_AUTO_CEIL);
-        // 10 GiB card is unaffected (still returns 0 -> title budget stands).
+        // 14 GiB card is unaffected (still returns 0 -> title budget stands).
         assert_eq!(auto_stream_budget_for(0, 12 << 30, 14 << 30, true), 0);
         // Explicit user budget always wins.
         assert_eq!(auto_stream_budget_for(3500 * MIB, 7200 * MIB, 8192 * MIB, true), 3500 * MIB);

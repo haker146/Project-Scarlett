@@ -640,6 +640,59 @@ pub fn parse_driver_setting(arg: &str) -> std::result::Result<(u32, u32), String
     }
 }
 
+/// Outcome of attempting to auto-configure NVIDIA's 2048 MiB shader heap for the running exe.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AutoHeapOutcome {
+    AlreadyOk(u32),
+    Updated(u32),
+    NeedsAdmin(Option<u32>),
+    Unavailable,
+}
+
+/// Automatically ensures `exe` has a 2048 MiB NVIDIA shader heap (`0x001ABC0F`)
+/// when the current process has permission to update driver profiles.
+/// Never triggers UAC; returns `NeedsAdmin` if the driver refuses the write.
+pub fn ensure_shader_heap_auto(exe: &str) -> AutoHeapOutcome {
+    let Ok(drs) = Drs::open() else {
+        return AutoHeapOutcome::Unavailable;
+    };
+    let current = match heap_mb_in(&drs, exe) {
+        Some(c) => c,
+        None => return AutoHeapOutcome::Unavailable,
+    };
+    if let Some(mb) = current
+        && mb >= 2048
+    {
+        return AutoHeapOutcome::AlreadyOk(mb);
+    }
+    let bytes = bytes_of(2048);
+    let try_write = || -> Result<()> {
+        let ours = match drs.find_profile(PROFILE)? {
+            Some(handle) => handle,
+            None => drs.create_profile(PROFILE)?,
+        };
+        drs.set_dword(ours, SHADER_HEAP_SETTING, bytes)?;
+        match drs.profile_for_exe(exe)? {
+            Some((_, name)) if name == PROFILE => {}
+            Some((handle, _)) => {
+                drs.set_dword(handle, SHADER_HEAP_SETTING, bytes)?;
+            }
+            None => {
+                drs.add_app(ours, exe)?;
+            }
+        }
+        drs.save()?;
+        Ok(())
+    };
+    match try_write() {
+        Ok(()) => AutoHeapOutcome::Updated(2048),
+        Err(err) => {
+            tracing::debug!(exe, error = %err, "NVIDIA shader heap auto-set skipped");
+            AutoHeapOutcome::NeedsAdmin(current)
+        }
+    }
+}
+
 pub fn install(mb: u32, exes: &[String], settings: &[(u32, u32)]) -> Result<()> {
     if !SIZES_MB.contains(&mb) {
         bail!("--mb {mb}: use 1024 or 2048");
@@ -696,8 +749,13 @@ pub fn install(mb: u32, exes: &[String], settings: &[(u32, u32)]) -> Result<()> 
         }
     }
     drs.save()?;
+    let cli_exe = exes
+        .iter()
+        .find(|e| !e.eq_ignore_ascii_case("larp.exe"))
+        .map(String::as_str)
+        .unwrap_or("larp.exe");
     println!(
-        "shader heap set to {mb} MiB. Start the game again for it to apply; `larp nv-profile --remove` takes it away."
+        "shader heap set to {mb} MiB. Start the game again for it to apply; `{cli_exe} nv-profile --remove` takes it away."
     );
     if let Some(path) = &dxcache {
         let mb = cap.map_or_else(|| "the size asked for".to_owned(), |(_, mb)| format!("{mb} MiB"));

@@ -1476,7 +1476,7 @@ impl ShareSource {
             ShareSource::Override => "SCARLETT_ALIAS_SHARE",
             ShareSource::Uma => "the card's memory is the system's",
             ShareSource::Budget { threshold: SHARE_UNDER_WINE, .. } => "the card's budget is under 16 GB",
-            ShareSource::Budget { .. } => "the card's budget is under 10 GB",
+            ShareSource::Budget { .. } => "the card's budget is under 12 GB",
         }
     }
 }
@@ -1707,7 +1707,7 @@ mod share_tests {
         };
         assert_eq!(why(Some(true), false, None, false), Some("SCARLETT_ALIAS_SHARE"));
         assert_eq!(why(None, true, None, false), Some("the card's memory is the system's"));
-        assert_eq!(why(None, false, Some(gib(8)), false), Some("the card's budget is under 10 GB"));
+        assert_eq!(why(None, false, Some(gib(8)), false), Some("the card's budget is under 12 GB"));
         assert_eq!(why(None, false, Some(gib(12)), true), Some("the card's budget is under 16 GB"));
         assert_eq!(why(None, false, Some(gib(12)), false), None);
         assert_eq!(why(Some(false), true, Some(gib(8)), true), None);

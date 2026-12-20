@@ -111,21 +111,35 @@ pub fn check() {
         return;
     }
 
-    // 2. NVIDIA shader heap check
+    // 2. NVIDIA shader heap check + silent auto-fix when elevated
     let own = std::env::current_exe()
         .ok()
         .and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()))
         .unwrap_or_else(|| "larp.exe".to_owned());
-    if let Some(heap_mb) = crate::nvprofile::query_heap_mb(&own) {
-        if heap_mb.is_none_or(|mb| mb < 1024) {
-            eprintln!("{}", larp_core::i18n::text("advisor.nv_heap_warn"));
-            eprintln!("{}", larp_core::i18n::text("advisor.nv_heap_fix"));
+    match crate::nvprofile::ensure_shader_heap_auto(&own) {
+        crate::nvprofile::AutoHeapOutcome::Updated(mb) => {
+            tracing::info!(exe = %own, mb, "NVIDIA shader heap auto-configured; applies on next launch");
+            eprintln!("[advisor] NVIDIA shader heap for {own} auto-set to {mb} MiB (applies on next launch).");
         }
+        crate::nvprofile::AutoHeapOutcome::NeedsAdmin(heap_mb) if heap_mb.is_none_or(|mb| mb < 1024) => {
+            eprintln!("{}", larp_core::i18n::text("advisor.nv_heap_warn"));
+            eprintln!("{}", format_nv_heap_fix(&larp_core::i18n::text("advisor.nv_heap_fix"), &own));
+        }
+        _ => {}
     }
 
     // 3. SMBIOS Type 17 RAM speed vs rated speed check (XMP/EXPO off detection)
     if let Some((configured, rated)) = check_ram_below_rated() {
         eprintln!("{}", larp_core::i18n::format("advisor.ram_below_rated", &[&configured, &rated]));
+    }
+}
+
+/// Rewrites the hardcoded `larp.exe` command hint in `advisor.nv_heap_fix` to the running exe name.
+pub fn format_nv_heap_fix(template: &str, exe: &str) -> String {
+    if exe.eq_ignore_ascii_case("larp.exe") {
+        template.to_owned()
+    } else {
+        template.replace("larp.exe", exe)
     }
 }
 
@@ -297,5 +311,15 @@ mod tests {
         let mut unterminated = type17(16384, 3200, 2133, &[]);
         unterminated.pop();
         assert_eq!(parse_smbios_ram_below_rated(&unterminated), Some((2133, 3200)));
+    }
+
+    #[test]
+    fn format_nv_heap_fix_uses_running_exe() {
+        let tpl = "[advisor] Fix: larp.exe nv-profile --mb 2048";
+        assert_eq!(
+            format_nv_heap_fix(tpl, "scarlett-znver3.exe"),
+            "[advisor] Fix: scarlett-znver3.exe nv-profile --mb 2048"
+        );
+        assert_eq!(format_nv_heap_fix(tpl, "larp.exe"), tpl);
     }
 }

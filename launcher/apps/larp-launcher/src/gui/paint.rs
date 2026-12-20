@@ -560,9 +560,9 @@ impl AppState {
     }
     pub fn paint(&mut self, spec: OutputSpec) -> Result<()> {
         let (w, h) = (spec.width, spec.height);
-        // Clamp UI scale so fullscreen/1440p/4K windows get sharper breathing room
-        // instead of blowing fonts and controls up to 1.8x billboard size.
-        let s = (w as f32 / 1280.).min(h as f32 / 800.).clamp(0.85, 1.18);
+        // Scale proportionally to preserve the exact 1280x800 layout on maximized,
+        // 1440p, and 4K windows instead of stranding the UI in a small centered box.
+        let s = (w as f32 / 1280.).min(h as f32 / 800.).clamp(0.85, 2.5);
         let (x, y) = ((w as f32 / s - 1280.) / 2., (h as f32 / s - 800.) / 2.);
         self.background(w, h, s, x, y);
         self.seq += 1;
@@ -1010,11 +1010,15 @@ impl AppState {
                 // Live driver / commit / HAGS readiness strip
                 let drv_ok = self.hw.driver_version.as_deref().is_some_and(|v| v >= "621.01");
                 let commit_gib = self.hw.pagefile_mib.unwrap_or(0) as f64 / 1024.;
-                let hags = self.hw.hags_enabled.unwrap_or(false);
+                let (hags_ok, hags_label) = match self.hw.hags_enabled {
+                    Some(true) => (true, "HAGS On"),
+                    Some(false) => (false, "HAGS Off"),
+                    None => (false, "HAGS Unknown"),
+                };
                 let checks = [
                     (drv_ok, format!("Driver {}", self.hw.driver_version.as_deref().unwrap_or("N/A"))),
                     (commit_gib >= 24.0, format!("Commit {commit_gib:.1} GiB")),
-                    (hags, if hags { "HAGS On".into() } else { "HAGS Off".into() }),
+                    (hags_ok, hags_label.into()),
                 ];
                 let mut cx = left;
                 for (ok, txt) in checks {

@@ -785,12 +785,51 @@ fn query_nvidia_driver_version() -> Option<String> {
     None
 }
 
+/// Resolves HAGS state from `HwSchMode` and the Windows build number, matching
+/// `crates/larp-gpu/src/hags.rs`: on Windows 11 (`>= 22000`) a missing
+/// `HwSchMode` value means HAGS is enabled by default.
+fn resolve_hags_enabled(mode: Option<u32>, windows_build: Option<u32>) -> Option<bool> {
+    match mode {
+        Some(2) => Some(true),
+        Some(0 | 1) => Some(false),
+        Some(_) => None,
+        None => windows_build.map(|build| build >= 22000),
+    }
+}
+
+#[cfg(windows)]
+fn query_windows_build() -> Option<u32> {
+    use windows::{Win32::System::Registry::*, core::w};
+    let mut buf = [0u16; 64];
+    let mut size = std::mem::size_of_val(&buf) as u32;
+    let ok = unsafe {
+        RegGetValueW(
+            HKEY_LOCAL_MACHINE,
+            w!("SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion"),
+            w!("CurrentBuildNumber"),
+            RRF_RT_REG_SZ,
+            None,
+            Some(buf.as_mut_ptr().cast()),
+            Some(&mut size),
+        )
+        .is_ok()
+    };
+    ok.then(|| {
+        String::from_utf16_lossy(&buf[..(size as usize / 2).saturating_sub(1)])
+            .trim()
+            .parse::<u32>()
+            .ok()
+    })
+    .flatten()
+}
+
 #[cfg(windows)]
 fn query_hags_enabled() -> Option<bool> {
     use windows::{Win32::System::Registry::*, core::w};
+    const ERROR_FILE_NOT_FOUND_CODE: u32 = 2;
     let mut val = 0u32;
     let mut size = std::mem::size_of::<u32>() as u32;
-    let ok = unsafe {
+    let err = unsafe {
         RegGetValueW(
             HKEY_LOCAL_MACHINE,
             w!("SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers"),
@@ -800,9 +839,14 @@ fn query_hags_enabled() -> Option<bool> {
             Some((&mut val as *mut u32).cast()),
             Some(&mut size),
         )
-        .is_ok()
     };
-    ok.then_some(val == 2)
+    if err.is_ok() {
+        resolve_hags_enabled(Some(val), None)
+    } else if err.0 == ERROR_FILE_NOT_FOUND_CODE {
+        resolve_hags_enabled(None, query_windows_build())
+    } else {
+        None
+    }
 }
 
 #[cfg(windows)]
@@ -1773,4 +1817,15 @@ fn cpu_precedence() {
     assert!(!prefer_zen(&ini, Some("x86-64-v3".into()), true));
     ini.insert("SCARLETT_CPU_VARIANT".into(), "znver5".into());
     assert!(prefer_zen(&ini, Some("x86-64-v3".into()), false));
+}
+
+#[test]
+fn resolve_hags_enabled_matches_win11_default() {
+    assert_eq!(resolve_hags_enabled(Some(2), Some(19045)), Some(true));
+    assert_eq!(resolve_hags_enabled(Some(1), Some(26100)), Some(false));
+    assert_eq!(resolve_hags_enabled(Some(0), Some(26100)), Some(false));
+    assert_eq!(resolve_hags_enabled(None, Some(26100)), Some(true));
+    assert_eq!(resolve_hags_enabled(None, Some(22000)), Some(true));
+    assert_eq!(resolve_hags_enabled(None, Some(19045)), Some(false));
+    assert_eq!(resolve_hags_enabled(None, None), None);
 }
