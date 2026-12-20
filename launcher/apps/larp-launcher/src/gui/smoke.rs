@@ -165,7 +165,9 @@ fn smoke(source: &Path, out: &Path) -> Result<String> {
     a.reveal = true;
     a.focus = ADV_TOGGLE;
     draw(&mut a, "")?;
-    click(&mut a, ADV_TOGGLE)?;
+    if !a.advanced {
+        click(&mut a, ADV_TOGGLE)?;
+    }
     a.edit("Frame generation · 2x", |c| c.graphics.frame_generation = "2x".into())?;
     draw(&mut a, "")?;
     a.reveal = true;

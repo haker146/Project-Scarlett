@@ -212,7 +212,16 @@ fn take_tool(
         (r.legacy || r.is_v07) && r.exe.file_name().is_some_and(|n| n == leaf),
         "NVIDIA profile unavailable for this build"
     );
-    let tool = root.join("bin/larp.exe");
+    let tool = [
+        "bin/scarlett.exe",
+        "bin/scarlett-znver3.exe",
+        "bin/larp.exe",
+        "bin/larp-znver5.exe",
+    ]
+    .into_iter()
+    .map(|p| root.join(p))
+    .find(|p| p.is_file())
+    .unwrap_or_else(|| root.join("bin/scarlett.exe"));
     let guard = r
         .profile_image
         .take()
@@ -221,7 +230,11 @@ fn take_tool(
     Ok((
         tool,
         match leaf {
-            "larp.exe" => "",
+            "scarlett.exe" | "larp.exe" => "",
+            "scarlett-znver3.exe" => " --exe scarlett-znver3.exe",
+            "scarlett-znver5.exe" => " --exe scarlett-znver5.exe",
+            "scarlett-alderlake.exe" => " --exe scarlett-alderlake.exe",
+            "larp-znver3.exe" => " --exe larp-znver3.exe",
             "larp-znver5.exe" => " --exe larp-znver5.exe",
             "larp-alderlake.exe" => " --exe larp-alderlake.exe",
             _ => bail!("unknown profile"),

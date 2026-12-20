@@ -407,8 +407,8 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LR
                 let info = &mut *(l.0 as *mut MINMAXINFO);
                 let scale = GetDpiForWindow(hwnd).max(96) as i32;
                 let area = work_area(Some(hwnd));
-                info.ptMaxTrackSize.x = info.ptMaxTrackSize.x.max(1400 * scale / 96);
-                info.ptMaxTrackSize.y = info.ptMaxTrackSize.y.max(920 * scale / 96);
+                info.ptMaxTrackSize.x = info.ptMaxTrackSize.x.max(area.right - area.left);
+                info.ptMaxTrackSize.y = info.ptMaxTrackSize.y.max(area.bottom - area.top);
                 info.ptMinTrackSize = POINT {
                     x: (1024 * scale / 96).min(area.right - area.left),
                     y: (680 * scale / 96).min(area.bottom - area.top),
@@ -458,16 +458,42 @@ impl Surface {
     pub fn new(smoke: bool) -> Result<Self> {
         unsafe {
             let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+            let _ = SetCurrentProcessExplicitAppUserModelID(w!("ProjectScarlett.Launcher"));
             let class = w!("ProjectScarlettLauncherWindow");
             let instance: HINSTANCE = GetModuleHandleW(None)?.into();
-            let wc = WNDCLASSW {
+            let big_icon = LoadImageW(
+                Some(instance),
+                windows::core::PCWSTR(1usize as *const u16),
+                IMAGE_ICON,
+                GetSystemMetrics(SM_CXICON),
+                GetSystemMetrics(SM_CYICON),
+                LR_DEFAULTCOLOR,
+            )
+            .ok()
+            .map(|h| HICON(h.0))
+            .unwrap_or_default();
+            let small_icon = LoadImageW(
+                Some(instance),
+                windows::core::PCWSTR(1usize as *const u16),
+                IMAGE_ICON,
+                GetSystemMetrics(SM_CXSMICON),
+                GetSystemMetrics(SM_CYSMICON),
+                LR_DEFAULTCOLOR,
+            )
+            .ok()
+            .map(|h| HICON(h.0))
+            .unwrap_or(big_icon);
+            let wc = WNDCLASSEXW {
+                cbSize: size_of::<WNDCLASSEXW>() as u32,
                 hInstance: instance,
                 lpszClassName: class,
                 lpfnWndProc: Some(proc),
                 hCursor: LoadCursorW(None, IDC_ARROW)?,
+                hIcon: big_icon,
+                hIconSm: small_icon,
                 ..Default::default()
             };
-            let _ = RegisterClassW(&wc);
+            let _ = RegisterClassExW(&wc);
             let dpi = GetDpiForSystem() as i32;
             let mut r = RECT {
                 right: 1280 * dpi / 96,
@@ -500,11 +526,39 @@ impl Surface {
                 Some(instance),
                 None,
             )?;
+            if !big_icon.is_invalid() {
+                let _ = SendMessageW(hwnd, WM_SETICON, Some(WPARAM(ICON_BIG as usize)), Some(LPARAM(big_icon.0 as isize)));
+            }
+            if !small_icon.is_invalid() {
+                let _ = SendMessageW(hwnd, WM_SETICON, Some(WPARAM(ICON_SMALL as usize)), Some(LPARAM(small_icon.0 as isize)));
+            }
             let dark = 1i32;
             let _ = DwmSetWindowAttribute(
                 hwnd,
                 DWMWA_USE_IMMERSIVE_DARK_MODE,
                 (&dark as *const i32).cast(),
+                4,
+            );
+            // Match Windows 11 native titlebar seamlessly to Project Scarlett header (#100e20).
+            let caption_color: u32 = 0x0020_0e10; // COLORREF BGR for #100e20
+            let text_color: u32 = 0x00ff_faff; // COLORREF BGR for #fffaff
+            let border_color: u32 = 0x005f_414a; // COLORREF BGR for #4a415f
+            let _ = DwmSetWindowAttribute(
+                hwnd,
+                DWMWINDOWATTRIBUTE(35), // DWMWA_CAPTION_COLOR
+                (&caption_color as *const u32).cast(),
+                4,
+            );
+            let _ = DwmSetWindowAttribute(
+                hwnd,
+                DWMWINDOWATTRIBUTE(36), // DWMWA_TEXT_COLOR
+                (&text_color as *const u32).cast(),
+                4,
+            );
+            let _ = DwmSetWindowAttribute(
+                hwnd,
+                DWMWINDOWATTRIBUTE(34), // DWMWA_BORDER_COLOR
+                (&border_color as *const u32).cast(),
                 4,
             );
             let _ = ShowWindow(hwnd, if smoke { SW_SHOWNOACTIVATE } else { SW_SHOW });

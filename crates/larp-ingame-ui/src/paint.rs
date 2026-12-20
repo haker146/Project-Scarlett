@@ -397,7 +397,7 @@ pub fn row_scroll(focus_y: f32, rows: usize, view_h: f32) -> f32 {
 
 fn header(p: &mut Painter, v: &View, x: f32, right: f32) {
     p.text(
-        "LMB SETTINGS",
+        "SCARLETT SETTINGS",
         x,
         54.0,
         ty::OVERLINE,
@@ -1688,15 +1688,15 @@ fn achievements_tab(
         p.border(pill_r, faded(vd::STATUS_WARNING, 0.45), 1.0, vd::RADIUS_PILL, None);
         let note = match ach.settings.toasts {
             AchievementToastsMode::Auto => Line::<96>::format(format_args!(
-                "External mod active ({}) — LMB toasts paused (Auto)",
+                "External mod active ({}) — Scarlett toasts paused (Auto)",
                 ach.external_mod.as_str()
             )),
             AchievementToastsMode::On => Line::<96>::format(format_args!(
-                "External mod active ({}) — LMB toasts forced On",
+                "External mod active ({}) — Scarlett toasts forced On",
                 ach.external_mod.as_str()
             )),
             AchievementToastsMode::Off => Line::<96>::format(format_args!(
-                "External mod active ({}) — LMB toasts Off",
+                "External mod active ({}) — Scarlett toasts Off",
                 ach.external_mod.as_str()
             )),
         };

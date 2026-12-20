@@ -109,6 +109,8 @@ fn main() {
             let _ = fs::write(&rc_path, RC_SOURCE);
             if let Some(res) = compile_rc(&out_dir, &rc_path, &res_path) {
                 println!("cargo:rustc-link-arg={}", res.display());
+            } else {
+                println!("cargo:warning=scarlett-launcher: neither llvm-rc nor rc.exe succeeded; executable icon resource not embedded");
             }
         }
     }

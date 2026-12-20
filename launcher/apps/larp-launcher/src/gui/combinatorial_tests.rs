@@ -295,7 +295,9 @@ fn exhaustive_every_tab_every_row_every_choice_persists_through_lmb_toml() -> Re
             a.focus = ADV_TOGGLE;
             a.reveal = true;
             frame(&mut a)?;
-            click(&mut a, ADV_TOGGLE)?;
+            if !a.advanced {
+                click(&mut a, ADV_TOGGLE)?;
+            }
             assert!(a.advanced);
         }
         if page == Page::Tools {

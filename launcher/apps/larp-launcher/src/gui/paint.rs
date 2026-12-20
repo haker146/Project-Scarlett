@@ -109,6 +109,146 @@ pub(crate) fn tab_rects(x: f32, y: f32) -> [Rect; 5] {
         r
     })
 }
+#[derive(Clone, Copy)]
+struct VramEstimate {
+    base_mib: f32,
+    pro_mib: f32,
+    res_mib: f32,
+    rr_mib: f32,
+    fg_mib: f32,
+    extra_mib: f32,
+    total_mib: f32,
+    budget_mib: f32,
+    verdict: u8, // 0 = fits, 1 = tight, 2 = over
+}
+
+fn parse_res_wh(raw: &str, fallback: Option<&str>) -> (u32, u32) {
+    let pick = if raw.is_empty() || raw.eq_ignore_ascii_case("match_monitor") || raw.eq_ignore_ascii_case("default") {
+        fallback.unwrap_or("2560x1440")
+    } else {
+        raw
+    };
+    let mut it = pick.split(['x', 'X', '×']);
+    let w = it.next().and_then(|s| s.trim().parse::<u32>().ok()).unwrap_or(2560);
+    let h = it.next().and_then(|s| s.trim().parse::<u32>().ok()).unwrap_or(1440);
+    (w.clamp(320, 15360), h.clamp(200, 8640))
+}
+
+/// Pure port of VODKA `vram-model.json` + `budget.ts` calibrated to Project Scarlett's
+/// `scarlett.toml` fields and actual DXGI budget (12% OS reserve clamped to 960..1600 MiB).
+fn estimate_vram(cfg: &LmbConfig, hw: &discover::Hardware) -> VramEstimate {
+    let dedicated = hw.dedicated_mib.unwrap_or(12288) as f32;
+    let reserve = (dedicated * 0.12).clamp(960.0, 1600.0);
+    let mut budget = (dedicated - reserve).max(2048.0);
+    if cfg.graphics.card_budget > 0 {
+        budget = budget.min(cfg.graphics.card_budget as f32);
+    }
+    let tier_high = budget >= 10240.0;
+    let is_x = cfg.effective_console() == "series-x";
+    let is_amd = hw.vendor == Some(0x1002);
+
+    let (w, h) = parse_res_wh(&cfg.display.resolution, hw.resolution.as_deref());
+    let out_mp = (w as f32 * h as f32) / 1_000_000.0;
+    let delta_mp = out_mp - 2.0736;
+
+    let scale = match cfg.graphics.upscaler_mode.to_ascii_lowercase().as_str() {
+        "ultra-perf" | "ultra performance" => 1.0 / 3.0,
+        "perf" | "performance" => 0.5,
+        "balanced" => 0.58,
+        "quality" | "default" => 2.0 / 3.0,
+        "ultra-quality" | "ultra quality" => 0.77,
+        "native" | "dlaa" => 1.0,
+        _ => if is_x { 2.0 / 3.0 } else { 0.58 },
+    };
+    let output_adj = (delta_mp * 105.0).clamp(-120.0, 2000.0);
+    let internal_adj = ((out_mp * scale * scale - 0.9216) * 260.0).clamp(-180.0, 3000.0);
+
+    let mut base = if is_x {
+        if tier_high { 7200.0 } else { 6100.0 }
+    } else if tier_high {
+        6150.0
+    } else {
+        5650.0
+    };
+    base += output_adj.min(0.0) + internal_adj.min(0.0);
+    if is_amd {
+        base += if tier_high { 120.0 } else { 260.0 };
+    }
+    if let Some(detail) = cfg.graphics.game.get("texture_detail") {
+        if detail.eq_ignore_ascii_case("1 level down") {
+            base -= if tier_high { 320.0 } else { 150.0 };
+        } else if detail.eq_ignore_ascii_case("2 levels down") {
+            base -= if tier_high { 560.0 } else { 250.0 };
+        }
+    }
+    let pro_detail = is_x
+        && cfg.graphics.game.get("bvh_quality").is_some_and(|v| v.eq_ignore_ascii_case("ultra"))
+        && cfg
+            .graphics
+            .game
+            .get("vehicle_max_texture_quality")
+            .is_some_and(|v| v.eq_ignore_ascii_case("ultra"));
+    let pro_mib = if pro_detail {
+        if tier_high { 1100.0 } else { 950.0 }
+    } else {
+        0.0
+    };
+    let res_mib = output_adj.max(0.0) + internal_adj.max(0.0);
+    let feature_extra = (delta_mp * 45.0).max(0.0);
+    let up = cfg.graphics.upscaler.to_ascii_lowercase();
+    let rr_mib = if up == "dlss-rr" {
+        (if tier_high { 490.0 } else { 310.0 }) + feature_extra
+    } else {
+        0.0
+    };
+    let fg_raw = cfg.graphics.frame_generation.to_ascii_lowercase();
+    let fg_base = match fg_raw.as_str() {
+        "2x" => 290.0,
+        "3x" => 340.0,
+        "4x" | "5x" | "6x" => 390.0,
+        _ => 0.0,
+    };
+    let alt_gen = matches!(cfg.graphics.frame_generator.to_ascii_lowercase().as_str(), "fsr" | "xess");
+    let fg_mib = if fg_base > 0.0 {
+        fg_base + if alt_gen { 45.0 } else { 0.0 } + feature_extra
+    } else {
+        0.0
+    };
+    let mut extra_mib = 0.0;
+    if cfg.graphics.dlss_nr {
+        extra_mib += 260.0 + 160.0 * (out_mp / 2.0736);
+    }
+    if cfg.graphics.frame_warp.eq_ignore_ascii_case("on") {
+        extra_mib += (if fg_base > 0.0 { 90.0 } else { 310.0 }) + (delta_mp * 25.0).max(0.0);
+    }
+    if cfg.graphics.stream_budget > 0 {
+        let auto = if is_x { 6236.0 } else { 3977.0 };
+        let delta = ((cfg.graphics.stream_budget as f32 - auto) * 0.30).clamp(-500.0, 1200.0);
+        base += delta;
+    }
+
+    let total_mib = (base + pro_mib + res_mib + rr_mib + fg_mib + extra_mib).max(512.0);
+    let margin = (budget / 16.0).max(384.0);
+    let verdict = if total_mib >= budget + 150.0 {
+        2
+    } else if total_mib + margin >= budget {
+        1
+    } else {
+        0
+    };
+    VramEstimate {
+        base_mib: base.max(0.0),
+        pro_mib,
+        res_mib,
+        rr_mib,
+        fg_mib,
+        extra_mib,
+        total_mib,
+        budget_mib: budget,
+        verdict,
+    }
+}
+
 fn readable_mib(mib: usize) -> String {
     format!("{:.0} GB", mib as f64 / 1024.)
 }
@@ -368,7 +508,9 @@ impl AppState {
     }
     pub fn paint(&mut self, spec: OutputSpec) -> Result<()> {
         let (w, h) = (spec.width, spec.height);
-        let s = (w as f32 / 1280.).min(h as f32 / 800.);
+        // Clamp UI scale so fullscreen/1440p/4K windows get sharper breathing room
+        // instead of blowing fonts and controls up to 1.8x billboard size.
+        let s = (w as f32 / 1280.).min(h as f32 / 800.).clamp(0.85, 1.18);
         let (x, y) = ((w as f32 / s - 1280.) / 2., (h as f32 / s - 800.) / 2.);
         self.background(w, h, s, x, y);
         self.seq += 1;
@@ -801,11 +943,36 @@ impl AppState {
         match n {
             1 => {
                 label(p, "Choose your game", left, y + 210., 40., WHITE);
+                let vram_est = self.hw.dedicated_mib.map(|_| {
+                    let mut c = self.cfg.clone();
+                    let _ = c.apply_profile(PRESETS[1].0);
+                    c
+                });
+                let _ = vram_est;
                 for (i, (k, v)) in self.hardware().iter().enumerate() {
                     let hx = left + i as f32 * 362.;
-                    label(p, k, hx, y + 252., 12., SUB);
-                    let t = fit(p, v, 340., 16.);
-                    label(p, &t, hx, y + 276., 16., WHITE);
+                    label(p, k, hx, y + 244., 12., SUB);
+                    let t = fit(p, v, 340., 15.);
+                    label(p, &t, hx, y + 266., 15., WHITE);
+                }
+                // Live driver / commit / HAGS readiness strip
+                let drv_ok = self.hw.driver_version.as_deref().is_some_and(|v| v >= "621.01");
+                let commit_gib = self.hw.pagefile_mib.unwrap_or(0) as f64 / 1024.;
+                let hags = self.hw.hags_enabled.unwrap_or(false);
+                let checks = [
+                    (drv_ok, format!("Driver {}", self.hw.driver_version.as_deref().unwrap_or("N/A"))),
+                    (commit_gib >= 24.0, format!("Commit {commit_gib:.1} GiB")),
+                    (hags, if hags { "HAGS On".into() } else { "HAGS Off".into() }),
+                ];
+                let mut cx = left;
+                for (ok, txt) in checks {
+                    let col = if ok { MINT } else { AMBER };
+                    let cw = p.measure(&txt, ty(12.5), false) + 32.;
+                    let cr = Rect::new(cx, y + 278., cw, 24.);
+                    p.rect(cr, col.alpha(0.14), 12.);
+                    p.rect(Rect::new(cr.x + 9., cr.y + 8., 8., 8.), col, 4.);
+                    p.text(&txt, cr.x + 22., cr.y + 17., ty(12.5), col, false);
+                    cx += cw + 8.;
                 }
                 let current = self
                     .game
@@ -814,7 +981,7 @@ impl AppState {
                     .map(Path::to_path_buf);
                 let titles = self.titles.clone();
                 for (i, dir) in titles.iter().take(3).enumerate() {
-                    let r = Rect::new(left, y + 300. + i as f32 * 78., 1088., 66.);
+                    let r = Rect::new(left, y + 314. + i as f32 * 74., 1088., 64.);
                     let on = current.as_deref() == Some(dir.as_path());
                     p.rect(r, if on { Rgba::hex(0x14353e) } else { PANEL }, 14.);
                     p.border(
@@ -896,6 +1063,23 @@ impl AppState {
                     SUB,
                 );
                 self.cards(p, x + 48., y + 330., true);
+                for (i, (key, _, _)) in PRESETS.iter().enumerate() {
+                    let mut c = self.cfg.clone();
+                    let _ = c.apply_profile(key);
+                    let est = estimate_vram(&c, &self.hw);
+                    let col = match est.verdict {
+                        0 => MINT,
+                        1 => AMBER,
+                        _ => PINK,
+                    };
+                    let txt = format!(
+                        "Est. VRAM {:.1}–{:.1} / {:.1} GB",
+                        (est.total_mib / 1024.0 - 0.3).max(0.5),
+                        est.total_mib / 1024.0 + 0.3,
+                        est.budget_mib / 1024.0
+                    );
+                    p.text(&txt, x + 48. + i as f32 * 240. + 12., y + 462., ty(12.5), col, false);
+                }
                 self.button(
                     p,
                     NEXT,
@@ -955,6 +1139,17 @@ impl AppState {
             self.back(p, x, y, title);
         } else {
             label(p, title, x + LIST_X, y + 140., 30., WHITE);
+            if self.page == Page::Graphics {
+                // Quick console profile pills (Series S | Series X | PS5 Pro) matching VODKA UX
+                let selected = self.selected();
+                let labels = [(1usize, "Series S"), (2usize, "Series X"), (3usize, "PS5 Pro")];
+                let mut px = x + LIST_X + LIST_W - 318.;
+                for (idx, name) in labels {
+                    let r = Rect::new(px, y + 114., 100., 34.);
+                    self.button(p, PRESET + idx as u32, r, name, selected == Some(idx));
+                    px += 108.;
+                }
+            }
         }
         let items = self.items();
         let total: f32 = items.iter().map(|i| Self::item_height(*i)).sum();
@@ -1182,7 +1377,81 @@ impl AppState {
         } else {
             self.focus
         };
-        let r = Rect::new(x + SIDE_X, y + LIST_TOP + 22., SIDE_W, 224.);
+        let mut card_top = y + LIST_TOP + 22.;
+        if self.page == Page::Graphics {
+            let est = estimate_vram(&self.cfg, &self.hw);
+            let vr = Rect::new(x + SIDE_X, card_top, SIDE_W, 114.);
+            boxy(p, vr, PANEL.with_alpha(232));
+            let v_col = match est.verdict {
+                0 => MINT,
+                1 => AMBER,
+                _ => PINK,
+            };
+            let v_label = match est.verdict {
+                0 => "Fits",
+                1 => "Tight",
+                _ => "Over budget",
+            };
+            let low = (est.total_mib / 1024.0 - 0.3).max(0.5);
+            let high = est.total_mib / 1024.0 + 0.3;
+            let bud = est.budget_mib / 1024.0;
+            label(p, "VRAM", vr.x + 18., vr.y + 28., 14., WHITE);
+            p.text_right(
+                &format!("{low:.1}–{high:.1} of {bud:.1} GB"),
+                vr.right() - 18.,
+                vr.y + 28.,
+                ty(13.5),
+                v_col,
+                true,
+            );
+            let bar = Rect::new(vr.x + 18., vr.y + 42., vr.w - 36., 12.);
+            p.rect(bar, BASE, 6.);
+            let scale_max = (est.total_mib).max(est.budget_mib * 1.08).max(1.0);
+            let segs = [
+                (est.base_mib, Rgba::hex(0x67f4ed)),
+                (est.pro_mib, Rgba::hex(0xffc573)),
+                (est.res_mib, Rgba::hex(0x9d7cff)),
+                (est.rr_mib, Rgba::hex(0xff5da2)),
+                (est.fg_mib + est.extra_mib, Rgba::hex(0xff9184)),
+            ];
+            let mut sx = bar.x;
+            for (mib, col) in segs {
+                if mib <= 0.0 {
+                    continue;
+                }
+                let sw = ((mib / scale_max) * bar.w).min(bar.right() - sx);
+                if sw > 1.0 {
+                    p.rect(Rect::new(sx, bar.y, sw, bar.h), col, 4.);
+                    sx += sw;
+                }
+            }
+            let lim_x = bar.x + ((est.budget_mib / scale_max) * bar.w).clamp(2.0, bar.w - 2.0);
+            p.rect(Rect::new(lim_x - 1., bar.y - 3., 2., bar.h + 6.), WHITE, 1.);
+            let hint = if est.verdict == 2 && self.cfg.graphics.upscaler == "dlss-rr" {
+                "Over budget · Try DLSS SR instead of RR"
+            } else if est.verdict == 1 {
+                "Tight · Distant textures may soften"
+            } else {
+                "Comfortable headroom for this GPU"
+            };
+            p.text(&format!("{v_label} · {hint}"), vr.x + 18., vr.y + 76., ty(12.0), SUB, false);
+            p.text(
+                &format!(
+                    "Base {:.1} · Res {:.1} · RR {:.1} · FG {:.1} GB",
+                    (est.base_mib + est.pro_mib) / 1024.0,
+                    est.res_mib / 1024.0,
+                    est.rr_mib / 1024.0,
+                    (est.fg_mib + est.extra_mib) / 1024.0
+                ),
+                vr.x + 18.,
+                vr.y + 98.,
+                ty(12.0),
+                SUB.alpha(0.85),
+                false,
+            );
+            card_top = vr.bottom() + 14.;
+        }
+        let r = Rect::new(x + SIDE_X, card_top, SIDE_W, 200.);
         boxy(p, r, PANEL.with_alpha(230));
         let row = (ROW..TITLE)
             .contains(&focus)

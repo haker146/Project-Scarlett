@@ -471,7 +471,7 @@ impl AppState {
             mode: InputMode::Pointer,
             scroll: 0.,
             scroll_max: 0.,
-            advanced: false,
+            advanced: true,
             reveal: false,
             typing: None,
             offset: 0,

@@ -346,7 +346,7 @@ fn graphics_core_is_three_plain_rows_and_the_rest_lives_in_advanced() -> Result<
         Ok(())
     })?;
     click(&mut a, NAV + 1)?;
-    assert!(!a.advanced);
+    assert!(a.advanced);
     assert_eq!(
         a.items()[..5],
         [
