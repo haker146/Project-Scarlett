@@ -300,10 +300,49 @@ static CARDED: Mutex<Vec<std::sync::Weak<Shadow>>> = Mutex::new(Vec::new());
 static CARD_ANY_DIRTY: AtomicBool = AtomicBool::new(false);
 static CARD_ACTIVE_SENT: AtomicUsize = AtomicUsize::new(0);
 
+/// Pages of an asking with their last writes.
+type Noted = Vec<(usize, u64)>;
+
 thread_local! {
-    /// Reusable scratch buffer for `crate::watch::writes_into` so refreshes
-    /// do not allocate/free a fresh `Vec<(usize, u64)>` on every range check.
-    static WATCH_SCRATCH: std::cell::RefCell<Vec<(usize, u64)>> = const { std::cell::RefCell::new(Vec::new()) };
+    /// Reusable list ([`Scratch`]) for `crate::watch::writes_into` so refreshes
+    /// do not allocate and free a fresh `Vec<(usize, u64)>` on every range check,
+    /// without keeping a `RefCell` borrowed across title memory copies or unwinds.
+    static WATCH_SCRATCH: std::cell::Cell<Noted> = const { std::cell::Cell::new(Vec::new()) };
+}
+
+struct Scratch {
+    list: Noted,
+    home: &'static std::thread::LocalKey<std::cell::Cell<Noted>>,
+}
+
+impl Scratch {
+    fn take(home: &'static std::thread::LocalKey<std::cell::Cell<Noted>>) -> Self {
+        let list = home.try_with(std::cell::Cell::take).unwrap_or_default();
+        debug_assert!(list.is_empty());
+        Self { list, home }
+    }
+}
+
+impl std::ops::Deref for Scratch {
+    type Target = Noted;
+    fn deref(&self) -> &Noted {
+        &self.list
+    }
+}
+
+impl std::ops::DerefMut for Scratch {
+    fn deref_mut(&mut self) -> &mut Noted {
+        &mut self.list
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        use crate::host::Reuse;
+        let mut list = std::mem::take(&mut self.list);
+        list.reuse();
+        let _ = self.home.try_with(|home| home.set(list));
+    }
 }
 
 /// Since the last frame line: bytes copied to card sides and the ranges
@@ -1829,7 +1868,7 @@ pub(crate) fn owned_copies() -> [u64; 3] {
 /// length) and whether it is a window outside buffers. Read only.
 #[cfg(feature = "diagnostics")]
 pub(crate) fn owned_in(from: u64, to: u64) -> Vec<(u64, u64, bool)> {
-    let mut seen = std::collections::HashSet::new();
+    let mut seen = crate::host::FastSet::default();
     let mut out = Vec::new();
     let mut add = |s: &Arc<Shadow>| {
         if s.owned && !s.taken && !s.fed && !s.pieces && s.uploaded.is_none() && seen.insert(Arc::as_ptr(s) as usize) {
@@ -2053,7 +2092,7 @@ pub(crate) fn let_go_idle() {
 /// slot shows (a slot keeps the buffer it views) and their bytes. The last
 /// two are what [`let_go_idle`] leaves however long nothing asked for them.
 fn windows_held(windows: impl Iterator<Item = (usize, u64, usize, u32)>) -> [u64; 6] {
-    let mut seen = std::collections::HashSet::new();
+    let mut seen = crate::host::FastSet::default();
     let mut out = [0u64; 6];
     for (copy, bytes, holders, references) in windows {
         if !seen.insert(copy) {
@@ -2164,7 +2203,7 @@ pub(crate) fn memory() -> [u64; 6] {
     let (windows, window_bytes) = {
         let loose = LOOSE.lock().unwrap_or_else(|e| e.into_inner());
         // Each copy once: a window may stand under several keys.
-        let mut seen = std::collections::HashSet::new();
+        let mut seen = crate::host::FastSet::default();
         let bytes: u64 = loose
             .values()
             .filter(|s| seen.insert(Arc::as_ptr(s) as usize))
@@ -3351,20 +3390,20 @@ impl Shadow {
             // of view memory, which is guarded and not write-watched, and
             // those were all of one run's cases: the flights were settled
             // 4-5 times a frame for "0 pages looked at".
-            let Some((now, stale)) = WATCH_SCRATCH.with(|cell| {
-                let mut written = cell.borrow_mut();
-                let now = crate::watch::writes_into(a, e, &mut written)?;
-                let copied = self.copied.lock().unwrap_or_else(|e| e.into_inner());
-                let stale: Vec<usize> = written
-                    .iter()
-                    .filter(|&&(page, write)| page >= base && copied.get(page - base).is_none_or(|&at| at == 0 || write > at))
-                    .map(|&(page, _)| page)
-                    .collect();
-                Some((now, stale))
-            }) else {
+            let mut written = Scratch::take(&WATCH_SCRATCH);
+            let Some(now) = crate::watch::writes_into(a, e, &mut written) else {
                 MERGE_SETTLES[1].fetch_add(1, Ordering::Relaxed);
                 return true;
             };
+            let stale: Vec<usize> = {
+                let copied = self.copied.lock().unwrap_or_else(|e| e.into_inner());
+                written
+                    .iter()
+                    .filter(|&&(page, write)| page >= base && copied.get(page - base).is_none_or(|&at| at == 0 || write > at))
+                    .map(|&(page, _)| page)
+                    .collect()
+            };
+            drop(written);
             for page in stale {
                 let (lo, hi) = ((page * PAGE).max(a), ((page + 1) * PAGE).min(e));
                 if lo >= hi {
@@ -3568,9 +3607,8 @@ impl Shadow {
             if self.watched.load(Ordering::Relaxed) != NOT_WATCHED {
                 #[cfg(feature = "diagnostics")]
                 let asking = std::time::Instant::now();
-                let copied_opt = WATCH_SCRATCH.with(|cell| {
-                    let mut written = cell.borrow_mut();
-                    let now = crate::watch::writes_into(first, last, &mut written)?;
+                let mut written = Scratch::take(&WATCH_SCRATCH);
+                let copied_opt = crate::watch::writes_into(first, last, &mut written).map(|now| {
                     self.watched.store(1, Ordering::Relaxed);
                     #[cfg(feature = "diagnostics")]
                     {
@@ -3579,9 +3617,9 @@ impl Shadow {
                         crate::regions::asked(first, us);
                         crate::askwhy::asked(first, last, us);
                     }
-                    let copied = self.copy_stale_pieces(&group, span, now, &written);
-                    Some(copied)
+                    self.copy_stale_pieces(&group, span, now, &written)
                 });
+                drop(written);
                 if let Some(copied) = copied_opt {
                     #[cfg(feature = "diagnostics")]
                     {
@@ -3661,9 +3699,8 @@ impl Shadow {
         if self.watched.load(Ordering::Relaxed) != NOT_WATCHED {
             #[cfg(feature = "diagnostics")]
             let asking = std::time::Instant::now();
-            let copied_opt = WATCH_SCRATCH.with(|cell| {
-                let mut written = cell.borrow_mut();
-                let now = crate::watch::writes_into(from, to, &mut written)?;
+            let mut written = Scratch::take(&WATCH_SCRATCH);
+            let copied_opt = crate::watch::writes_into(from, to, &mut written).map(|now| {
                 self.watched.store(1, Ordering::Relaxed);
                 #[cfg(feature = "diagnostics")]
                 {
@@ -3672,8 +3709,9 @@ impl Shadow {
                     crate::regions::asked(from, us);
                     crate::askwhy::asked(from, to, us);
                 }
-                Some(self.copy_stale(from, to, now, &written))
+                self.copy_stale(from, to, now, &written)
             });
+            drop(written);
             if let Some(copied) = copied_opt {
                 #[cfg(feature = "diagnostics")]
                 {

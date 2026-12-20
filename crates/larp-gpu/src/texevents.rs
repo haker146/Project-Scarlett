@@ -949,6 +949,132 @@ struct Entry {
     chain: [u64; crate::writers::DEPTH],
 }
 
+/// Which title slots the registry may know, asked without taking `REGISTRY`'s
+/// lock (`slot_freed`). Most freed descriptor slots never held a registry
+/// texture; skipping the lock removes mutex contention on high-core CPUs.
+/// Adapted from VODKA `be442fa` (#4088).
+mod shown {
+    use std::collections::hash_map::Entry;
+    use std::sync::atomic::{AtomicU16, Ordering};
+
+    /// 32,768 buckets (64 KiB) keep most buckets empty in L2/L3 cache.
+    const BITS: u32 = 15;
+
+    pub(super) struct Filter([AtomicU16; 1 << BITS]);
+
+    pub(super) struct Claim<'a> {
+        filter: &'a Filter,
+        handle: u64,
+    }
+
+    impl Drop for Claim<'_> {
+        fn drop(&mut self) {
+            self.filter.change(self.handle, one_less);
+        }
+    }
+
+    const fn one_more(count: u16) -> u16 {
+        count.saturating_add(1)
+    }
+
+    const fn one_less(count: u16) -> u16 {
+        match count {
+            0 | u16::MAX => u16::MAX,
+            n => n - 1,
+        }
+    }
+
+    const fn bucket(handle: u64) -> usize {
+        (handle.wrapping_mul(0x9E37_79B9_7F4A_7C15) >> (u64::BITS - BITS)) as usize
+    }
+
+    impl Filter {
+        pub(super) const fn new() -> Self {
+            Self([const { AtomicU16::new(0) }; 1 << BITS])
+        }
+
+        pub(super) fn may_have(&self, handle: u64) -> bool {
+            self.0[bucket(handle)].load(Ordering::Acquire) != 0
+        }
+
+        pub(super) fn claim(&self, handle: u64) -> Claim<'_> {
+            self.change(handle, one_more);
+            Claim { filter: self, handle }
+        }
+
+        fn change(&self, handle: u64, next: fn(u16) -> u16) {
+            let _ = self.0[bucket(handle)].fetch_update(Ordering::AcqRel, Ordering::Relaxed, |n| Some(next(n)));
+        }
+    }
+
+    pub(super) struct Counted<V> {
+        map: crate::host::FastMap<u64, V>,
+        filter: Option<&'static Filter>,
+    }
+
+    impl<V> Default for Counted<V> {
+        fn default() -> Self {
+            Self { map: Default::default(), filter: None }
+        }
+    }
+
+    impl<V> std::ops::Deref for Counted<V> {
+        type Target = crate::host::FastMap<u64, V>;
+        fn deref(&self) -> &Self::Target {
+            &self.map
+        }
+    }
+
+    impl<V> Counted<V> {
+        pub(super) fn new(filter: &'static Filter) -> Self {
+            Self { map: Default::default(), filter: Some(filter) }
+        }
+
+        pub(super) fn get_mut(&mut self, handle: &u64) -> Option<&mut V> {
+            self.map.get_mut(handle)
+        }
+
+        pub(super) fn insert(&mut self, handle: u64, value: V) -> Option<V> {
+            if let Some(filter) = self.filter {
+                filter.change(handle, one_more);
+            }
+            let old = self.map.insert(handle, value);
+            if let (Some(_), Some(filter)) = (&old, self.filter) {
+                filter.change(handle, one_less);
+            }
+            old
+        }
+
+        pub(super) fn remove(&mut self, handle: &u64) -> Option<V> {
+            let old = self.map.remove(handle);
+            if let (Some(_), Some(filter)) = (&old, self.filter) {
+                filter.change(*handle, one_less);
+            }
+            old
+        }
+
+        /// Moves `handle` from `self` into `to` without letting the bucket
+        /// count transiently dip to 0.
+        pub(super) fn hand_over<W>(&mut self, handle: u64, to: &mut Counted<W>, made: impl FnOnce(V) -> W) {
+            debug_assert_eq!(self.filter.map(std::ptr::from_ref), to.filter.map(std::ptr::from_ref));
+            let Some(value) = self.map.remove(&handle) else { return };
+            match to.map.entry(handle) {
+                Entry::Vacant(at) => {
+                    at.insert(made(value));
+                }
+                Entry::Occupied(mut at) => {
+                    at.insert(made(value));
+                    if let Some(filter) = self.filter {
+                        filter.change(handle, one_less);
+                    }
+                }
+            }
+        }
+    }
+}
+
+static SHOWN: shown::Filter = shown::Filter::new();
+
 #[derive(Default)]
 struct Registry {
     entries: BTreeMap<u64, Entry>,
@@ -957,18 +1083,18 @@ struct Registry {
     /// textures.
     // Slot and handle lookups are exact. Only `entries` and `by_address` need
     // ordered ranges when the title releases an address interval.
-    by_handle: crate::host::FastMap<u64, Shown>,
+    by_handle: shown::Counted<Shown>,
     /// Title slots whose record a texture event wrote (device 0x230 through
     /// [`placed`]: the title's own view slot of the texture), with that
     /// record's key (`descriptor::record_key`). A record copied into a slot
     /// is not the slot's own ([`hold`]).
-    written: crate::host::FastMap<u64, u64>,
+    written: shown::Counted<u64>,
     by_address: BTreeMap<u64, Vec<(u64, Arc<Hosted>)>>,
     /// Title slots whose host slot still shows a texture whose memory the
     /// title released ([`release`]): the view it was made from and the
     /// texture, until the slot is made again or made null ([`linger`]). The
     /// console's slot names the released memory until the title writes it.
-    lingering: crate::host::FastMap<u64, (Shown, Arc<Hosted>)>,
+    lingering: shown::Counted<(Shown, Arc<Hosted>)>,
     /// By mip handle, in the order exchanged: the entries that wait behind
     /// the handle's entry until a drain has sent their texture's copies
     /// ([`handle_shows`], [`handles_sent`]).
@@ -982,6 +1108,14 @@ struct Registry {
 }
 
 impl Registry {
+    fn counted(filter: &'static shown::Filter) -> Self {
+        Self {
+            by_handle: shown::Counted::new(filter),
+            written: shown::Counted::new(filter),
+            lingering: shown::Counted::new(filter),
+            ..Self::default()
+        }
+    }
     /// The title slot at `handle` is made from `view` of the texture
     /// `found` has, or (none) shows no texture of the registry.
     fn show(&mut self, handle: u64, view: &View, found: &Found) {
@@ -1012,8 +1146,17 @@ impl Registry {
             }
             return;
         }
-        self.forget_slot(handle);
-        self.by_handle.insert(handle, shown);
+        // Insert the new `by_handle` entry before removing the old `lingering`
+        // entry so the atomic filter bucket count never transiently dips to 0.
+        if let Some(old) = self.by_handle.insert(handle, shown)
+            && let Some(slots) = self.by_address.get_mut(&old.address)
+        {
+            slots.retain(|(h, _)| *h != handle);
+            if slots.is_empty() {
+                self.by_address.remove(&old.address);
+            }
+        }
+        self.lingering.remove(&handle);
         self.by_address.entry(at).or_default().push((handle, hosted.clone()));
     }
 
@@ -1069,7 +1212,7 @@ static REGISTRY: Mutex<Option<Registry>> = Mutex::new(None);
 
 fn with_registry<R>(f: impl FnOnce(&mut Registry) -> R) -> R {
     let mut g = REGISTRY.lock().unwrap_or_else(|e| e.into_inner());
-    f(g.get_or_insert_with(Registry::default))
+    f(g.get_or_insert_with(|| Registry::counted(&SHOWN)))
 }
 
 /// An upload waiting for a drain.
@@ -2132,6 +2275,7 @@ pub(crate) fn placed(view: &View) {
 /// that reads the record finds it noted, and one that reads the record
 /// before finds the note before.
 pub(crate) fn slot_writing(handle: u64, key: u64) {
+    let _claim = SHOWN.claim(handle);
     with_registry(|r| r.written.insert(handle, key));
 }
 
@@ -3105,6 +3249,9 @@ pub fn unmapped(at: usize, len: usize) {
 /// slot back ([`slot_returning`]). Where `desc_view_pool_free` is not
 /// detoured this is never called.
 pub(crate) fn slot_freed(handle: u64) {
+    if !SHOWN.may_have(handle) {
+        return;
+    }
     let began = crate::host::started();
     let frame = crate::frame::current();
     let showed = with_registry(|r| {
@@ -3719,6 +3866,29 @@ mod registry_tests {
         assert!(!registry.by_address.contains_key(&8192));
         assert_eq!(registry.by_handle.len(), 1);
     }
+
+    #[test]
+    fn shown_filter_tracks_insert_hand_over_and_remove_without_dipping_to_zero() {
+        static TEST_FILTER: shown::Filter = shown::Filter::new();
+        let mut by_handle: shown::Counted<Shown> = shown::Counted::new(&TEST_FILTER);
+        let mut written: shown::Counted<u64> = shown::Counted::new(&TEST_FILTER);
+        let mut lingering: shown::Counted<(Shown, Arc<u8>)> = shown::Counted::new(&TEST_FILTER);
+        let slot = 0x1_0000_0040u64;
+        let shown = Shown { address: 4096, key: [0; 14], view: [0; 10] };
+        assert!(!TEST_FILTER.may_have(slot));
+        written.insert(slot, 7);
+        assert!(TEST_FILTER.may_have(slot));
+        by_handle.insert(slot, shown);
+        assert!(TEST_FILTER.may_have(slot));
+        written.remove(&slot);
+        assert!(TEST_FILTER.may_have(slot));
+        let dummy = Arc::new(0u8);
+        by_handle.hand_over(slot, &mut lingering, |s| (s, dummy.clone()));
+        assert!(TEST_FILTER.may_have(slot));
+        assert!(by_handle.is_empty() && lingering.contains_key(&slot));
+        lingering.remove(&slot);
+        assert!(!TEST_FILTER.may_have(slot));
+    }
 }
 
 #[cfg(test)]
@@ -3814,9 +3984,8 @@ fn release(start: u64, len: u64, why: usize) -> u64 {
         let mut unbind = Vec::new();
         for a in addresses {
             for (handle, hosted) in r.by_address.remove(&a).unwrap_or_default() {
-                if let Some(shown) = r.by_handle.remove(&handle) {
-                    r.lingering.insert(handle, (shown, hosted.clone()));
-                }
+                let h = hosted.clone();
+                r.by_handle.hand_over(handle, &mut r.lingering, |shown| (shown, h));
                 unbind.push((handle, hosted));
             }
         }
