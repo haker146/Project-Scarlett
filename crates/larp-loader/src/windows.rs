@@ -399,7 +399,7 @@ impl LoadedImage {
     }
 
     /// Invokes a single TLS callback matching `target_rva` iff it is listed in
-    /// the image's TLS directory (`LARP_TLS_ELIDE=1` CRT `__dyn_tls_init` only).
+    /// the image's TLS directory (`SCARLETT_TLS_ELIDE=1` CRT `__dyn_tls_init` only).
     ///
     /// # Safety
     /// See [`Self::run_tls_callbacks`].
@@ -514,7 +514,7 @@ impl LoadedImage {
                 }
                 // SAFETY: forwarded from the caller of `spawn_main`.
                 unsafe { self.run_tls_callbacks(DLL_PROCESS_ATTACH) };
-                // Only when `LARP_TLS_ELIDE=1` actually elided guards: eagerly run
+                // Only when `SCARLETT_TLS_ELIDE=1` actually elided guards: eagerly run
                 // ONLY the single verified CRT `__dyn_tls_init` callback (DLL_THREAD_ATTACH = 2)
                 // on `title-main` before `threads::attached`. Every guest worker thread spawned
                 // after `threads::attached(self.base())` automatically receives `DLL_THREAD_ATTACH`

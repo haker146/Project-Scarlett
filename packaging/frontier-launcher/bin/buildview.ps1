@@ -2,7 +2,7 @@
 # launcher.ps1): one picture fills the view and the player moves between them (arrows, Left/Right, a click;
 # on its own every 8 s; up to 50, shuffled, only those that fill the view). Along the bottom, the build's
 # progress, read from the file launch.ps1 and larp write
-# (LARP_PRECOMPILE_PROGRESS: what, done, total, rate, seconds left, ended; "check" while larp looks, "game"
+# (SCARLETT_PRECOMPILE_PROGRESS: what, done, total, rate, seconds left, ended; "check" while larp looks, "game"
 # when the game starts). The pictures, in order: the launcher cover (bin\wizard\cover-cta.png if the
 # player put one there, else an original drawn here), a title cover (bin\wizard\cover-title.jpg, else
 # a titled card), one

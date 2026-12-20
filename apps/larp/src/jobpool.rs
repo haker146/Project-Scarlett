@@ -9,11 +9,11 @@
 //! play-20261205-204425 died so a few seconds into a screen share, with the
 //! job workers short of CPU while batches kept being started.
 //!
-//! - `LARP_JOBPOOL_LOG` (on when unset or `1`; `0` turns it off): at boot,
+//! - `SCARLETT_JOBPOOL_LOG` (on when unset or `1`; `0` turns it off): at boot,
 //!   the count the title's pool-size lookup gives the pool and whether its
 //!   config has an entry; every 5 s, the contexts in use and the peak seen
 //!   since the last line (sampled every 2 ms, so a lower bound).
-//! - `LARP_JOBPOOL_SCALE=<n>` (2 to 64; unset: [`DEFAULT_SCALE`], 4; `1`,
+//! - `SCARLETT_JOBPOOL_SCALE=<n>` (2 to 64; unset: [`DEFAULT_SCALE`], 4; `1`,
 //!   `0`, `off` or empty: as the title has it): the pool is made with n
 //!   times the count the lookup gives, at most [`MAX_COUNT`]. Each context
 //!   is 38.5 KB (0x9660 bytes), made once at boot and kept. The default of
@@ -35,7 +35,7 @@ const ELEMENT_BYTES: u64 = 0x9660;
 const MAX_COUNT: u32 = 4096;
 /// The largest scale taken.
 const MAX_SCALE: u32 = 64;
-/// The scale when `LARP_JOBPOOL_SCALE` is unset.
+/// The scale when `SCARLETT_JOBPOOL_SCALE` is unset.
 const DEFAULT_SCALE: u32 = 4;
 /// How often the in-use count is read, and how often a line is written.
 const SAMPLE_EVERY: Duration = Duration::from_millis(2);
@@ -46,13 +46,13 @@ static LOOKUP: AtomicUsize = AtomicUsize::new(0);
 static HASH: AtomicU32 = AtomicU32::new(0);
 static SCALE: AtomicU32 = AtomicU32::new(1);
 
-/// Whether the 2 ms polling log is on: opt-in with `LARP_JOBPOOL_LOG=1`
-/// (off by default so `LARP_JOBPOOL_SCALE=4` has zero background thread cost).
+/// Whether the 2 ms polling log is on: opt-in with `SCARLETT_JOBPOOL_LOG=1`
+/// (off by default so `SCARLETT_JOBPOOL_SCALE=4` has zero background thread cost).
 fn log_on(value: Option<&str>) -> bool {
     value.is_some_and(|v| v.trim() == "1")
 }
 
-/// The scale `LARP_JOBPOOL_SCALE` asks for: [`DEFAULT_SCALE`] when unset,
+/// The scale `SCARLETT_JOBPOOL_SCALE` asks for: [`DEFAULT_SCALE`] when unset,
 /// `Ok(None)` (the title's count) for empty, `0`, `1`, `off`, `false` or
 /// `no`, `Ok(Some(n))` for 2 to [`MAX_SCALE`] (more is taken as
 /// [`MAX_SCALE`]), `Err` for anything else (then unchanged).
@@ -64,7 +64,7 @@ fn parse_scale(value: Option<&str>) -> Result<Option<u32>, String> {
         return Ok(None);
     }
     match v.parse::<u32>() {
-        Err(_) => Err(format!("LARP_JOBPOOL_SCALE={v} is not a whole number from 0 to {MAX_SCALE}")),
+        Err(_) => Err(format!("SCARLETT_JOBPOOL_SCALE={v} is not a whole number from 0 to {MAX_SCALE}")),
         Ok(0 | 1) => Ok(None),
         Ok(n) => Ok(Some(n.min(MAX_SCALE))),
     }
@@ -138,7 +138,7 @@ extern "system" fn size_looked_up(table: usize, buckets: u32, hash: u32, default
          {count} ({entry}, default {default}; {:.1} MiB); made with {made} ({:.1} MiB){}",
         mib(count),
         mib(made),
-        if scale > 1 { format!(", LARP_JOBPOOL_SCALE={scale}") } else { String::new() },
+        if scale > 1 { format!(", SCARLETT_JOBPOOL_SCALE={scale}") } else { String::new() },
     );
     made
 }
@@ -196,7 +196,7 @@ impl Window {
             String::new()
         };
         format!(
-            "job pool: {} of {} batch contexts in use, peak {} in the last 5 s (sampled every 2 ms) (LARP_JOBPOOL_LOG){full}",
+            "job pool: {} of {} batch contexts in use, peak {} in the last 5 s (sampled every 2 ms) (SCARLETT_JOBPOOL_LOG){full}",
             self.now, self.count, self.peak
         )
     }
@@ -237,8 +237,8 @@ fn sample(at: Places, element_size: u32) {
 /// starts the 5 s lines (when the log is on), in the image at `base`, if it
 /// is a build we have the pool for. Call before the title runs.
 pub fn install(blake3_hex: &str, base: usize) {
-    let log = log_on(std::env::var("LARP_JOBPOOL_LOG").ok().as_deref());
-    let scale = match parse_scale(std::env::var("LARP_JOBPOOL_SCALE").ok().as_deref()) {
+    let log = log_on(std::env::var("SCARLETT_JOBPOOL_LOG").ok().as_deref());
+    let scale = match parse_scale(std::env::var("SCARLETT_JOBPOOL_SCALE").ok().as_deref()) {
         Ok(scale) => scale,
         Err(e) => {
             tracing::warn!("job pool: {e}; the pool is made as the title has it");
@@ -249,7 +249,7 @@ pub fn install(blake3_hex: &str, base: usize) {
         return;
     }
     let Some(p) = larp_game::hooks::hooks(blake3_hex).and_then(|h| h.job_pool) else {
-        tracing::warn!("hook: none for this build (job pool): no LARP_JOBPOOL_LOG / LARP_JOBPOOL_SCALE");
+        tracing::warn!("hook: none for this build (job pool): no SCARLETT_JOBPOOL_LOG / SCARLETT_JOBPOOL_SCALE");
         return;
     };
     LOOKUP.store(base + p.lookup, Ordering::Release);

@@ -5,7 +5,7 @@ use windows::Win32::Graphics::Direct3D12::D3D12_RANGE;
 struct Slots([[u32; 8]; 16]);
 
 #[test]
-#[ignore = "requires D3D12 and LARP_TABLE_MEMO=1 or LARP_W4_MEMO_V2=1"]
+#[ignore = "requires D3D12 and SCARLETT_TABLE_MEMO=1 or SCARLETT_W4_MEMO_V2=1"]
 fn mutated_and_wrapped_table_records_match_snapshot_baseline() {
     assert!(table_memo_enabled() || table_memo_v2_enabled());
     larp_core::logging::init();
@@ -188,7 +188,7 @@ struct Table {
 }
 
 fn replay_workload() -> Vec<Table> {
-    let input = std::fs::read_to_string(std::env::var_os("LARP_REPLAY_FIXTURE").unwrap()).unwrap();
+    let input = std::fs::read_to_string(std::env::var_os("SCARLETT_REPLAY_FIXTURE").unwrap()).unwrap();
     let workload: Vec<Table> = input
         .lines()
         .map(|line| {
@@ -263,7 +263,7 @@ fn percentile(sorted: &[f64], of_hundred: usize) -> f64 {
 #[ignore = "requires D3D12 and the archived bm-w4 fixture adapter"]
 fn replay_bm_w4() {
     let mut workload = replay_workload();
-    let unready = std::env::var("LARP_REPLAY_UNREADY").as_deref() == Ok("1");
+    let unready = std::env::var("SCARLETT_REPLAY_UNREADY").as_deref() == Ok("1");
 
     let gpu = crate::host::host().expect("software D3D12 device");
     let host = crate::descriptor::host::HostHeap::new(false, 32).expect("host view heap");
@@ -417,7 +417,7 @@ fn replay_bm_w4() {
 }
 
 #[test]
-#[ignore = "requires D3D12 and LARP_TABLE_MEMO=1 or LARP_W4_MEMO_V2=1"]
+#[ignore = "requires D3D12 and SCARLETT_TABLE_MEMO=1 or SCARLETT_W4_MEMO_V2=1"]
 fn warmed_staged_views_reuse_until_readiness_or_epoch_changes() {
     assert!(table_memo_enabled() || table_memo_v2_enabled());
     larp_core::logging::init();
@@ -487,7 +487,7 @@ fn warmed_staged_views_reuse_until_readiness_or_epoch_changes() {
 }
 
 #[test]
-#[ignore = "requires D3D12 and LARP_TABLE_MEMO=1 or LARP_W4_MEMO_V2=1"]
+#[ignore = "requires D3D12 and SCARLETT_TABLE_MEMO=1 or SCARLETT_W4_MEMO_V2=1"]
 fn promoted_constants_reuse_table_and_respect_current_reach() {
     assert!(table_memo_enabled() || table_memo_v2_enabled());
     larp_core::logging::init();
@@ -584,7 +584,7 @@ fn promoted_constants_reuse_table_and_respect_current_reach() {
 }
 
 #[test]
-#[ignore = "requires D3D12 and LARP_DRAW_BYTE_VIEWS_CACHE=1"]
+#[ignore = "requires D3D12 and SCARLETT_DRAW_BYTE_VIEWS_CACHE=1"]
 fn shift_only_stage_copy_reused_with_promotions() {
     assert!(draw_byte_views_cache_on());
     larp_core::logging::init();
@@ -819,7 +819,7 @@ const TWO_VIEWS: [u32; 8] = [0, 0, 2 | 2 << 24, 0, 0, 0, 0, 1 << 16];
 const FOUR_VIEWS: [u32; 10] = [0, 0, 4 | 4 << 24, 0, 0, 0, 0, 1 << 16, 2 << 16, 3 << 16];
 
 #[test]
-#[ignore = "requires D3D12 and LARP_TABLE_MEMO=1 or LARP_W4_MEMO_V2=1"]
+#[ignore = "requires D3D12 and SCARLETT_TABLE_MEMO=1 or SCARLETT_W4_MEMO_V2=1"]
 fn placements_end_with_the_lifetime_they_were_made_in() {
     assert!(table_memo_enabled() || table_memo_v2_enabled());
     let mut rig = Rig::new(true);
@@ -1020,17 +1020,17 @@ fn placed_texture_changes_preserve_only_pure_buffer_answers() {
     use crate::descriptor::stage;
 
     // Each process has its own sequence history, tables and environment switches.
-    const CHILD: &str = "LARP_TEST_BUFFER_SEQ_CHILD";
+    const CHILD: &str = "SCARLETT_TEST_BUFFER_SEQ_CHILD";
     let Ok(mode) = std::env::var(CHILD) else {
         for mode in ["default", "0"] {
             let mut cmd = std::process::Command::new(std::env::current_exe().unwrap());
             cmd.arg("--exact")
                 .arg("draw::table_memo_tests::placed_texture_changes_preserve_only_pure_buffer_answers")
                 .env(CHILD, mode)
-                .env("LARP_FAST_BIND", "1")
-                .env_remove("LARP_BUFFER_SEQ_ISOLATE");
+                .env("SCARLETT_FAST_BIND", "1")
+                .env_remove("SCARLETT_BUFFER_SEQ_ISOLATE");
             if mode != "default" {
-                cmd.env("LARP_BUFFER_SEQ_ISOLATE", mode);
+                cmd.env("SCARLETT_BUFFER_SEQ_ISOLATE", mode);
             }
             let out = cmd.output().unwrap();
             let stdout = String::from_utf8_lossy(&out.stdout);
@@ -1819,9 +1819,9 @@ fn split_execute_indirect_2688x1560_matches_across_all_w4_levers() {
 }
 
 #[test]
-#[ignore = "requires D3D12 and LARP_W4_MEMO_V2=1"]
+#[ignore = "requires D3D12 and SCARLETT_W4_MEMO_V2=1"]
 fn a_relocated_mip_handle_misses_the_table_memo_once_its_copy_is_sent() {
-    const CHILD: &str = "LARP_TEST_W5_RELOCATION_CHILD";
+    const CHILD: &str = "SCARLETT_TEST_W5_RELOCATION_CHILD";
     if std::env::var_os(CHILD).is_none() {
         let status = std::process::Command::new(std::env::current_exe().expect("test executable"))
             .args([
@@ -1832,7 +1832,7 @@ fn a_relocated_mip_handle_misses_the_table_memo_once_its_copy_is_sent() {
                 "--nocapture",
             ])
             .env(CHILD, "1")
-            .env("LARP_W4_MEMO_V2", "1")
+            .env("SCARLETT_W4_MEMO_V2", "1")
             .status()
             .expect("a child test run");
         assert!(status.success(), "the relocation case in a process of its own");
@@ -2081,7 +2081,7 @@ fn store_provenance_reader_then_writer_reuses_table_and_declares_exact_range() {
     use larp_shader::emit::{StoreKind, StoreProvenance as Stores};
 
     // CS_CalcChunkOffsets has writes at table dwords 0, 8 and 16.
-    let path = std::env::var_os("LARP_STORE_PROVENANCE_GUEST_FIXTURE")
+    let path = std::env::var_os("SCARLETT_STORE_PROVENANCE_GUEST_FIXTURE")
         .expect("CS_CalcChunkOffsets .dxbc");
     let console = std::fs::read(path).expect("read the console compute shader");
     let writer = larp_shader::emit::translate(&console)

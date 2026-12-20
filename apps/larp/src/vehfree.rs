@@ -10,7 +10,7 @@
 //! `sub_142626930` (last fit, backward) and the backward walk of the
 //! address list in the free path `sub_140AD5100` have the same shape.
 //!
-//! - `LARP_VEH_FREELIST_GUARD` (on by default; `0` turns it off): the three
+//! - `SCARLETT_VEH_FREELIST_GUARD` (on by default; `0` turns it off): the three
 //!   functions are detoured. Before
 //!   the title's own walk, the same walk is made here, at most once over
 //!   each node (the pool's node count, `dword_14908F01C`). If it ends as the
@@ -23,7 +23,7 @@
 //!   and the free returns without freeing (its callers ignore its result;
 //!   the block stays taken). A warning says so with the loop's nodes, the
 //!   first time and then at 2, 4, 8, ... times; the node table and the
-//!   pool's globals go to `stalls.log` in `LARP_DATA_DIR` (the run's
+//!   pool's globals go to `stalls.log` in `SCARLETT_DATA_DIR` (the run's
 //!   `larp-stalls.log`), once a run. The same holds for the links the
 //!   title uses at the node its walk stopped on (the block an alloc found,
 //!   the next block of a free that merges both neighbours): each must name
@@ -35,7 +35,7 @@
 //!   the owner's record (`+12`/`+14` sizes, `+24` reference count, `+36`
 //!   handle count) and the title's frames on the stack, then their count
 //!   at powers of two; a dump of its own the first time.
-//! - `LARP_VEH_REALLOC_FREE` (implies the guard; unset, it follows the
+//! - `SCARLETT_VEH_REALLOC_FREE` (implies the guard; unset, it follows the
 //!   guard, so on by default): an alloc for an owner node that is still
 //!   linked frees it first (through the guarded free), and returns "no
 //!   room" if that free is refused.
@@ -53,7 +53,7 @@
 //! the free-first rule it stays sound. That race is not seen in a run yet:
 //! the guard's "still linked" line is what would show it.
 //!
-//! `vehlock.rs` (`LARP_VEH_LOCK`, on by default) closes the race itself:
+//! `vehlock.rs` (`SCARLETT_VEH_LOCK`, on by default) closes the race itself:
 //! `sub_140BC0380` runs whole under the pool's lock, so the model's grows
 //! never interleave (`grows_under_the_lock_keep_the_lists_sound` below).
 //! The guard stays, on by default, as the check that it worked and a
@@ -411,7 +411,7 @@ fn describe(pool: &Pool, found: &Walk) -> String {
 /// Unused nodes are counted, not listed.
 fn dump_text(why: &str, header_rva: usize, header: &[u8], pool: &Pool) -> String {
     let mut text = format!(
-        "veh pool dump (LARP_VEH_FREELIST_GUARD): {why}\n  globals at title+{header_rva:#x}: {}\n  \
+        "veh pool dump (SCARLETT_VEH_FREELIST_GUARD): {why}\n  globals at title+{header_rva:#x}: {}\n  \
          nodes={} first_free={} head={} sentinel={}\n",
         header.iter().map(|b| format!("{b:02x}")).collect::<String>(),
         pool.count(),
@@ -459,8 +459,8 @@ pub(crate) fn on(value: Option<&str>, default: bool) -> bool {
     }
 }
 
-/// The two switches' values (`LARP_VEH_FREELIST_GUARD`,
-/// `LARP_VEH_REALLOC_FREE`) as `(guard, realloc_free)`: the guard is on by
+/// The two switches' values (`SCARLETT_VEH_FREELIST_GUARD`,
+/// `SCARLETT_VEH_REALLOC_FREE`) as `(guard, realloc_free)`: the guard is on by
 /// default, and the free-first rule follows the guard unless it is set.
 fn switches(guard: Option<&str>, realloc_free: Option<&str>) -> (bool, bool) {
     let guard = on(guard, true);
@@ -679,12 +679,12 @@ unsafe fn record(p: &Places, owner: u16) -> Option<(u32, bool, Record)> {
     }
 }
 
-/// Appends `text` to `stalls.log` in `LARP_DATA_DIR` (the runner copies it
+/// Appends `text` to `stalls.log` in `SCARLETT_DATA_DIR` (the runner copies it
 /// into the run as `larp-stalls.log`), as larp-gpu's stall reports do.
 fn to_stalls_log(text: &str) {
     use std::io::Write;
-    let Some(dir) = std::env::var_os("LARP_DATA_DIR") else {
-        tracing::warn!("veh pool: no LARP_DATA_DIR, so no dump");
+    let Some(dir) = std::env::var_os("SCARLETT_DATA_DIR") else {
+        tracing::warn!("veh pool: no SCARLETT_DATA_DIR, so no dump");
         return;
     };
     let path = std::path::Path::new(&dir).join("stalls.log");
@@ -704,7 +704,7 @@ fn refused(what: &str, pool: &Pool, header: &[u8], p: &Places, found: &Walk) {
     if say(count) {
         tracing::warn!(
             "veh pool: {what}: {account}; not run, the title gets its own \"no room\" (or the block stays taken) \
-             (LARP_VEH_FREELIST_GUARD; {count} walks refused this run)"
+             (SCARLETT_VEH_FREELIST_GUARD; {count} walks refused this run)"
         );
     }
     if !DUMPED_LOOP.swap(true, Ordering::Relaxed) {
@@ -771,18 +771,18 @@ fn alloc(original: &AtomicUsize, which: &str, owner: u64, size: u64, walk_of: fn
             node.text(index)
         );
         let then = if p.realloc_free {
-            "it is freed first (LARP_VEH_REALLOC_FREE)"
+            "it is freed first (SCARLETT_VEH_REALLOC_FREE)"
         } else {
-            "linking it again breaks the pool's lists (LARP_VEH_REALLOC_FREE=1 frees it first)"
+            "linking it again breaks the pool's lists (SCARLETT_VEH_REALLOC_FREE=1 frees it first)"
         };
         match line {
             Line::Full if count == LINKED_FULL => tracing::warn!(
-                "veh pool: {what}: {then} (LARP_VEH_FREELIST_GUARD; the next ones are counted, not said)"
+                "veh pool: {what}: {then} (SCARLETT_VEH_FREELIST_GUARD; the next ones are counted, not said)"
             ),
-            Line::Full => tracing::warn!("veh pool: {what}: {then} (LARP_VEH_FREELIST_GUARD)"),
+            Line::Full => tracing::warn!("veh pool: {what}: {then} (SCARLETT_VEH_FREELIST_GUARD)"),
             Line::Count => tracing::warn!(
                 "veh pool: {count} allocs for a still-linked owner node this run, the first {LINKED_FULL} said in \
-                 full: {then} (LARP_VEH_FREELIST_GUARD)"
+                 full: {then} (SCARLETT_VEH_FREELIST_GUARD)"
             ),
             Line::Quiet => {}
         }
@@ -831,18 +831,18 @@ extern "system" fn last_fit_alloc(owner: u64, size: u64) -> u64 {
 /// runs.
 pub fn install(blake3_hex: &str, base: usize, image_size: usize) {
     let (guard, realloc_free) = switches(
-        std::env::var("LARP_VEH_FREELIST_GUARD").ok().as_deref(),
-        std::env::var("LARP_VEH_REALLOC_FREE").ok().as_deref(),
+        std::env::var("SCARLETT_VEH_FREELIST_GUARD").ok().as_deref(),
+        std::env::var("SCARLETT_VEH_REALLOC_FREE").ok().as_deref(),
     );
     if !guard && !realloc_free {
-        tracing::info!("veh pool: LARP_VEH_FREELIST_GUARD=0: the vehicle buffer pool's walks are not guarded");
+        tracing::info!("veh pool: SCARLETT_VEH_FREELIST_GUARD=0: the vehicle buffer pool's walks are not guarded");
         return;
     }
     if realloc_free && !guard {
-        tracing::info!("veh pool: LARP_VEH_REALLOC_FREE frees through the guarded free: LARP_VEH_FREELIST_GUARD is on too");
+        tracing::info!("veh pool: SCARLETT_VEH_REALLOC_FREE frees through the guarded free: SCARLETT_VEH_FREELIST_GUARD is on too");
     }
     let Some(v) = larp_game::hooks::hooks(blake3_hex).and_then(|h| h.veh_free_list) else {
-        tracing::warn!("hook: none for this build (vehicle buffer pool): no LARP_VEH_FREELIST_GUARD");
+        tracing::warn!("hook: none for this build (vehicle buffer pool): no SCARLETT_VEH_FREELIST_GUARD");
         return;
     };
     let _ = PLACES.set(Places {
@@ -884,10 +884,10 @@ pub fn install(blake3_hex: &str, base: usize, image_size: usize) {
     }
     tracing::info!(
         "veh pool: walks of the vehicle buffer pool's lists are capped at its node count; a walk that would not end \
-         is not run and the title gets \"no room\" (LARP_VEH_FREELIST_GUARD, on by default; {placed} of 3 functions \
+         is not run and the title gets \"no room\" (SCARLETT_VEH_FREELIST_GUARD, on by default; {placed} of 3 functions \
          detoured; \
          allocs for a still-linked owner node {})",
-        if realloc_free { "free it first (LARP_VEH_REALLOC_FREE)" } else { "are said, not changed" }
+        if realloc_free { "free it first (SCARLETT_VEH_REALLOC_FREE)" } else { "are said, not changed" }
     );
 }
 
@@ -1457,7 +1457,7 @@ mod tests {
         m.alloc(1, 100).unwrap();
         m.alloc(0, 50).unwrap();
         let text = m.check(|p| dump_text("test", 0x908_F018, &[0xAB, 0x01], p));
-        assert!(text.starts_with("veh pool dump (LARP_VEH_FREELIST_GUARD): test\n  globals at title+0x908f018: ab01\n"), "{text}");
+        assert!(text.starts_with("veh pool dump (SCARLETT_VEH_FREELIST_GUARD): test\n  globals at title+0x908f018: ab01\n"), "{text}");
         assert!(text.contains("nodes=19 first_free=8 head=17 sentinel=18"), "{text}");
         assert!(text.contains("is the addr_next of"), "{text}");
         assert!(text.contains("unused nodes not listed"), "{text}");

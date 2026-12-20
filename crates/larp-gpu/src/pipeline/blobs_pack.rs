@@ -150,7 +150,7 @@ pub(crate) fn close_shard_sink() -> Option<anyhow::Result<SinkStats>> {
     })
 }
 
-/// Returns whether `LARP_PACKFILE_CACHE` is enabled (default ON).
+/// Returns whether `SCARLETT_PACKFILE_CACHE` is enabled (default ON).
 pub(super) fn enabled() -> bool {
     packfile_cache_enabled()
 }

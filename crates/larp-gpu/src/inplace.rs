@@ -1,6 +1,6 @@
-//! Zero-copy fed graphics heap reads (`LARP_INPLACE`, ported from bandaid/jaxe;
-//! default OFF to match `launch.ps1`; set `LARP_INPLACE=1`/`on` to read fed sections
-//! in place, or `LARP_INPLACE=probe` to probe sections without copying in place).
+//! Zero-copy fed graphics heap reads (`SCARLETT_INPLACE`, ported from bandaid/jaxe;
+//! default OFF to match `launch.ps1`; set `SCARLETT_INPLACE=1`/`on` to read fed sections
+//! in place, or `SCARLETT_INPLACE=probe` to probe sections without copying in place).
 //!
 //! The title's physical pages are sections committed whole (`SEC_COMMIT`) by
 //! `larp_hle::modules::xmem` (`XMemAllocatePhysicalPages`), mapped into title
@@ -20,7 +20,7 @@ use windows::Win32::Graphics::Direct3D12::*;
 use windows::Win32::Graphics::Dxgi::Common::DXGI_SAMPLE_DESC;
 use windows::core::Interface;
 
-/// What `LARP_INPLACE` asks.
+/// What `SCARLETT_INPLACE` asks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Mode {
     /// Unset, empty, `0`, or `off` (bare-exe default, matching `launch.ps1`):
@@ -39,7 +39,7 @@ fn parse_mode(raw: Option<&str>) -> Mode {
         Some("probe") => Mode::Probe,
         Some("1" | "on" | "true" | "yes") => Mode::On,
         Some(other) => {
-            tracing::warn!("fed heap in-place: unknown LARP_INPLACE={other}; using off");
+            tracing::warn!("fed heap in-place: unknown SCARLETT_INPLACE={other}; using off");
             Mode::Off
         }
     }
@@ -48,8 +48,8 @@ fn parse_mode(raw: Option<&str>) -> Mode {
 pub(crate) fn mode() -> Mode {
     static MODE: OnceLock<Mode> = OnceLock::new();
     *MODE.get_or_init(|| {
-        let m = parse_mode(std::env::var("LARP_INPLACE").ok().as_deref());
-        tracing::info!(?m, "fed heap in-place copies (LARP_INPLACE)");
+        let m = parse_mode(std::env::var("SCARLETT_INPLACE").ok().as_deref());
+        tracing::info!(?m, "fed heap in-place copies (SCARLETT_INPLACE)");
         m
     })
 }
@@ -259,7 +259,7 @@ pub(crate) fn sources(at: usize, len: usize, out: &mut Vec<Source>) -> bool {
 fn refused_once(what: &str, handle: usize, error: &windows::core::Error) {
     static SAID: AtomicU64 = AtomicU64::new(0);
     if SAID.fetch_add(1, Ordering::Relaxed) < 4 {
-        tracing::warn!(section = format_args!("{handle:#x}"), %error, "fed heap in-place (LARP_INPLACE): {what}");
+        tracing::warn!(section = format_args!("{handle:#x}"), %error, "fed heap in-place (SCARLETT_INPLACE): {what}");
     }
 }
 
@@ -271,7 +271,7 @@ pub(crate) fn line(frames: f64) {
     let s: [f64; 9] = std::array::from_fn(|k| STATS[k].swap(0, Ordering::Relaxed) as f64 / frames);
     let kept: [u64; 3] = [HEAPS, PLACED, GONE].map(|k| STATS[k].load(Ordering::Relaxed));
     tracing::debug!(
-        "fed heap in-place (LARP_INPLACE={:?}) per frame: in-place {:.1} ranges ({:.0} KiB); fallback {:.1} ranges ({:.0} KiB) \
+        "fed heap in-place (SCARLETT_INPLACE={:?}) per frame: in-place {:.1} ranges ({:.0} KiB); fallback {:.1} ranges ({:.0} KiB) \
          [not_shown={:.1}, not_whole={:.1}, heap_refused={:.1}, place_refused={:.1}, no_host={:.1}]; \
          heaps={} placed={} gone={}",
         mode(),

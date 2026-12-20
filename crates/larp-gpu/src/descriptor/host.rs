@@ -2724,7 +2724,7 @@ impl HostHeap {
                 }
             }
         }
-        // `LARP_BUFFER_AHEAD`: mark draw-time making for buffer-fetch accounting.
+        // `SCARLETT_BUFFER_AHEAD`: mark draw-time making for buffer-fetch accounting.
         let _drawing = if for_draw { crate::bufahead::drawing() } else { None };
         let stripe = &self.made_locks[self.stripes.at(index)].0;
         #[cfg(not(feature = "diagnostics"))]
@@ -3256,7 +3256,7 @@ impl HostHeap {
     }
 
     /// What a shader that picks title slot `index` of this view heap reads
-    /// there, in a line (diagnostics, `LARP_DUMP_DRAW_BYTES` `slot@`):
+    /// there, in a line (diagnostics, `SCARLETT_DUMP_DRAW_BYTES` `slot@`):
     /// whether the host slot is null (it holds no resource: a null view,
     /// which reads zeros), else the resource it views (dimension, size,
     /// levels, format); the view it was made from, and whether that is the
@@ -4047,13 +4047,13 @@ fn parse_copy_memo(raw: Option<&str>) -> bool {
 }
 
 /// Whether opt-in per-list thread-local buffer copy memoization (`find_in_list`)
-/// is enabled (`LARP_COPY_MEMO`, default off / `0`; `1`/`on`/`true`/`yes` enables).
+/// is enabled (`SCARLETT_COPY_MEMO`, default off / `0`; `1`/`on`/`true`/`yes` enables).
 pub(crate) fn copy_memo() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| {
-        let on = parse_copy_memo(std::env::var("LARP_COPY_MEMO").ok().as_deref());
+        let on = parse_copy_memo(std::env::var("SCARLETT_COPY_MEMO").ok().as_deref());
         if on {
-            tracing::info!("descriptor: LARP_COPY_MEMO=1, per-list weak shadow copy memo enabled");
+            tracing::info!("descriptor: SCARLETT_COPY_MEMO=1, per-list weak shadow copy memo enabled");
         }
         on
     })
@@ -4174,7 +4174,7 @@ thread_local! {
 }
 
 /// RAII guard restoring [`MEMO_LIST`] when a bind scope exits.
-/// Holds `None` when `LARP_COPY_MEMO` is disabled so neither entry nor drop
+/// Holds `None` when `SCARLETT_COPY_MEMO` is disabled so neither entry nor drop
 /// touches `MEMO_LIST` TLS.
 pub(crate) struct MemoScope(Option<usize>);
 
@@ -4197,7 +4197,7 @@ fn memo_scope_with(list: usize, enabled: bool) -> MemoScope {
 }
 
 /// Scopes [`find_in_list`] lookups on this thread to `list` until dropped.
-/// Returns a no-op guard without touching TLS when `LARP_COPY_MEMO` is off.
+/// Returns a no-op guard without touching TLS when `SCARLETT_COPY_MEMO` is off.
 #[inline]
 pub(crate) fn memo_scope(list: usize) -> MemoScope {
     memo_scope_with(list, copy_memo())
@@ -4215,8 +4215,8 @@ pub(crate) fn clear_list_memo(list: usize) {
 
 /// Looks up a title-memory shadow copy via this
 /// thread's per-list weak [`CopyMemo`] while inside [`memo_scope`] and
-/// `LARP_COPY_MEMO=1`; falls back directly to [`crate::shadow::find`] without
-/// touching TLS when `LARP_COPY_MEMO` is off (default) or outside a bind scope.
+/// `SCARLETT_COPY_MEMO=1`; falls back directly to [`crate::shadow::find`] without
+/// touching TLS when `SCARLETT_COPY_MEMO` is off (default) or outside a bind scope.
 #[track_caller]
 pub(crate) fn find_in_list(address: u64, len: u64) -> Option<std::sync::Arc<crate::shadow::Shadow>> {
     if !copy_memo() {
@@ -4898,7 +4898,7 @@ fn sampler_in_views(view: &View, place: &'static str) -> bool {
 /// the title's view (`raw_window`; 0 for any other view), which the slot's
 /// entry in its heap's table of shifts must say ([`HostHeap::set_shift`]);
 /// or `None` if it cannot.
-/// Buffer range `[address, address + len)` that `LARP_BUFFER_AHEAD` pre-creates
+/// Buffer range `[address, address + len)` that `SCARLETT_BUFFER_AHEAD` pre-creates
 /// when the title writes a buffer view record (`By::Write`).
 fn ahead_range(view: &View) -> Option<(u64, u64)> {
     let (address, len) = match view {
@@ -5797,12 +5797,12 @@ fn parse_descriptor_stripes_mode(raw: Option<&str>) -> u8 {
 fn descriptor_stripes_mode() -> u8 {
     static MODE: std::sync::OnceLock<u8> = std::sync::OnceLock::new();
     *MODE.get_or_init(|| {
-        let raw = std::env::var("LARP_DESCRIPTOR_STRIPES").ok();
+        let raw = std::env::var("SCARLETT_DESCRIPTOR_STRIPES").ok();
         let mode = parse_descriptor_stripes_mode(raw.as_deref());
         tracing::info!(
             mode,
             raw = raw.as_deref().map(str::trim),
-            "descriptor heaps: lock stripe mode initialized (LARP_DESCRIPTOR_STRIPES)"
+            "descriptor heaps: lock stripe mode initialized (SCARLETT_DESCRIPTOR_STRIPES)"
         );
         mode
     })
@@ -7286,15 +7286,15 @@ mod paging_retry_tests {
 
     #[inline(never)]
     fn in_child(test: &str) -> bool {
-        const CHILD: &str = "LARP_TEST_BINDLESS_PAGING_CHILD";
+        const CHILD: &str = "SCARLETT_TEST_BINDLESS_PAGING_CHILD";
         if std::env::var_os(CHILD).is_some() {
             return true;
         }
         let output = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", test])
             .env(CHILD, "1")
-            .env("LARP_ASYNC_RESIDENT", "0")
-            .env("LARP_V2_DESC_FAST", "0")
+            .env("SCARLETT_ASYNC_RESIDENT", "0")
+            .env("SCARLETT_V2_DESC_FAST", "0")
             .output()
             .unwrap();
         assert!(output.status.success(), "{} {}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));

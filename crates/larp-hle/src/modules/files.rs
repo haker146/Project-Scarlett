@@ -256,7 +256,7 @@ type File = *mut c_void;
 // kernel32 and its file API sets.
 
 // The title's opens take their flags from `opens::flags_for`
-// (`LARP_FILES_BUFFERED`); the `buffered` argument of the inner functions is
+// (`SCARLETT_FILES_BUFFERED`); the `buffered` argument of the inner functions is
 // that switch, kept apart so tests can open both ways in one process.
 
 pub extern "system" fn CreateFileW(
@@ -674,7 +674,7 @@ mod extents {
         static ENABLED: OnceLock<bool> = OnceLock::new();
         *ENABLED.get_or_init(|| {
             let saved = unsafe { GetLastError() };
-            let value = std::env::var("LARP_READONLY_EXTENT_CACHE").ok();
+            let value = std::env::var("SCARLETT_READONLY_EXTENT_CACHE").ok();
             unsafe { SetLastError(saved) };
             parse_enabled(value.as_deref())
         })
@@ -1849,7 +1849,7 @@ mod extent_tests {
     #[test]
     fn switch_controls_registration_and_lifetime_hooks() {
         let expected = matches!(
-            std::env::var("LARP_READONLY_EXTENT_CACHE")
+            std::env::var("SCARLETT_READONLY_EXTENT_CACHE")
                 .unwrap_or_default()
                 .trim()
                 .to_lowercase()

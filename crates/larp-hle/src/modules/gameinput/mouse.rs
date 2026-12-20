@@ -1,9 +1,9 @@
-//! Full Mouse & Keyboard support for `larp` (`LARP_CONTROLS=auto|mnk|pad`).
+//! Full Mouse & Keyboard support for `larp` (`SCARLETT_CONTROLS=auto|mnk|pad`).
 //!
 //! - Raw Input (`WM_INPUT`) mouse look mapped smoothly to the right analog stick
 //! - Mouse buttons: LMB = Right Trigger (Shoot/Gas), RMB = Left Trigger (Aim/Brake),
 //!   MMB = Right Stick Click, XButton1 = LB, XButton2 = RB
-//! - Scroll wheel (`WM_MOUSEWHEEL`) for weapon/radio cycling (`LARP_WHEEL_SENS`, `LARP_WHEEL_SCROLL_INVERT`)
+//! - Scroll wheel (`WM_MOUSEWHEEL`) for weapon/radio cycling (`SCARLETT_WHEEL_SENS`, `SCARLETT_WHEEL_SCROLL_INVERT`)
 //! - Natural PC action-game keybinds + customizable `controls.ini` beside `larp`
 //! - Auto cursor capture on window click (when in `mnk` mode or no controller used),
 //!   auto release on focus loss, `F10` menu open, or `Alt+Tab`
@@ -13,7 +13,7 @@
 //!   Raw Input look does not stall at the window edges (#1063)
 //! - On the world map the mouse is let go and drives the map (`crate::mapmouse`:
 //!   click = waypoint, drag = pan, wheel = zoom); it is taken back when the map closes.
-//!   With `LARP_MAP_MOUSE=wheel` it stays captured there (no cursor): the wheel
+//!   With `SCARLETT_MAP_MOUSE=wheel` it stays captured there (no cursor): the wheel
 //!   zooms and the buttons press what they press in play
 
 use std::collections::HashMap;
@@ -37,7 +37,7 @@ pub enum ControlsMode {
 pub fn controls_mode() -> ControlsMode {
     static MODE: OnceLock<ControlsMode> = OnceLock::new();
     *MODE.get_or_init(|| {
-        let v = std::env::var("LARP_CONTROLS")
+        let v = std::env::var("SCARLETT_CONTROLS")
             .unwrap_or_default()
             .trim()
             .to_ascii_lowercase();
@@ -63,7 +63,7 @@ pub fn mnk_enabled() -> bool {
 }
 
 /// True when the user explicitly disabled Mouse & Keyboard via F10 or
-/// `controls.ini` (`enabled = 0`), as distinct from `LARP_CONTROLS=pad` (#86).
+/// `controls.ini` (`enabled = 0`), as distinct from `SCARLETT_CONTROLS=pad` (#86).
 pub(super) fn live_disabled_by_user() -> bool {
     if controls_mode() == ControlsMode::Pad {
         return false;
@@ -91,7 +91,7 @@ const TRUEKEYS_GAME_MARKERS: &[&str] = &[
     "amd_fidelityfx_loader_xbox_original.dll",
 ];
 
-/// Parses `LARP_TRUEKEYS` (`1`/`on`/`true` forces TrueKeys keyboard passthrough;
+/// Parses `SCARLETT_TRUEKEYS` (`1`/`on`/`true` forces TrueKeys keyboard passthrough;
 /// `0`/`off`/`false` opts out of auto-detection; unset/`auto` auto-detects).
 fn parse_truekeys_env(raw: Option<&str>) -> Option<bool> {
     match raw.map(|v| v.trim().to_ascii_lowercase()).as_deref() {
@@ -175,7 +175,7 @@ fn detect_truekeys_markers(base: usize) -> Option<bool> {
     if let Some(title_dir) = image.parent() {
         game_dirs.push(title_dir.to_path_buf());
     }
-    if let Some(dir) = std::env::var_os("LARP_GAME_DIR").filter(|v| !v.is_empty()) {
+    if let Some(dir) = std::env::var_os("SCARLETT_GAME_DIR").filter(|v| !v.is_empty()) {
         let p = PathBuf::from(dir);
         if !game_dirs.contains(&p) {
             game_dirs.push(p);
@@ -264,10 +264,10 @@ pub(super) fn truekeys_active() -> bool {
     static FORCED: OnceLock<Option<bool>> = OnceLock::new();
     static PROBE: std::sync::LazyLock<TrueKeysProbe> = std::sync::LazyLock::new(TrueKeysProbe::default);
     if let Some(forced) = *FORCED.get_or_init(|| {
-        let forced = parse_truekeys_env(std::env::var("LARP_TRUEKEYS").ok().as_deref());
+        let forced = parse_truekeys_env(std::env::var("SCARLETT_TRUEKEYS").ok().as_deref());
         if forced == Some(true) {
             tracing::info!(
-                "input: TrueKeys compatibility forced on via LARP_TRUEKEYS — keeping title keyboard keys unstripped (#117)"
+                "input: TrueKeys compatibility forced on via SCARLETT_TRUEKEYS — keeping title keyboard keys unstripped (#117)"
             );
         }
         forced
@@ -292,7 +292,7 @@ static CAPTURED: AtomicBool = AtomicBool::new(false);
 static REGISTERED: AtomicBool = AtomicBool::new(false);
 /// True once the dedicated high-priority Raw Input thread (`larp-rawinput`) owns `WM_INPUT`.
 static RAWINPUT_THREAD_ACTIVE: AtomicBool = AtomicBool::new(false);
-/// Thread ID of the title's Win32 window procedure (for `LARP_MOUSE_DIAG=1`).
+/// Thread ID of the title's Win32 window procedure (for `SCARLETT_MOUSE_DIAG=1`).
 static WNDPROC_TID: AtomicU32 = AtomicU32::new(0);
 static STORE_INIT: AtomicBool = AtomicBool::new(false);
 static MNK_LIVE_ENABLED: AtomicBool = AtomicBool::new(true);
@@ -302,16 +302,16 @@ static CONFIG_REV: AtomicU64 = AtomicU64::new(0);
 static SENS_BITS: AtomicU32 = AtomicU32::new(0);
 static INVERT_Y: AtomicBool = AtomicBool::new(false);
 static WHEEL_INVERT: AtomicBool = AtomicBool::new(false);
-/// `lmb_melee` / `LARP_LMB_MELEE` (off by default): on foot and unarmed, the
+/// `lmb_melee` / `SCARLETT_LMB_MELEE` (off by default): on foot and unarmed, the
 /// left mouse button also presses X (melee). Needs the weapon read
 /// (`crate::vehicle::is_unarmed`, build 1.0.2.1).
 static LMB_MELEE: AtomicBool = AtomicBool::new(false);
-/// `ads_sensitivity` / `LARP_ADS_SENS` (1.0 by default: no change): the look
+/// `ads_sensitivity` / `SCARLETT_ADS_SENS` (1.0 by default: no change): the look
 /// sensitivity multiplier while aiming a weapon on foot (stick and direct camera).
 static ADS_SENS_BITS: AtomicU32 = AtomicU32::new(0);
 /// Aiming a weapon on foot now (set by `mnk_pad`).
 static ARMED_AIMING: AtomicBool = AtomicBool::new(false);
-/// `walk_scale` / `LARP_WALK_SCALE`: the left stick's length while the walk key is held.
+/// `walk_scale` / `SCARLETT_WALK_SCALE`: the left stick's length while the walk key is held.
 static WALK_SCALE_BITS: AtomicU32 = AtomicU32::new(0);
 const DEFAULT_WALK_SCALE: f32 = 0.4;
 static PARTIAL_TRIGGER_BITS: AtomicU32 = AtomicU32::new(DEFAULT_PARTIAL_TRIGGER.to_bits());
@@ -343,7 +343,7 @@ fn step_shift_sprint_toggle(
     }
     active.load(Ordering::Relaxed)
 }
-/// Vehicle camera auto-center mode (`vehicle_auto_center` / `LARP_VEHICLE_AUTO_CENTER`).
+/// Vehicle camera auto-center mode (`vehicle_auto_center` / `SCARLETT_VEHICLE_AUTO_CENTER`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[repr(u8)]
 pub enum AutoCenterMode {
@@ -392,7 +392,7 @@ impl AutoCenterMode {
 }
 
 static VEHICLE_AUTO_CENTER_MODE: AtomicU8 = AtomicU8::new(AutoCenterMode::On as u8);
-/// `keyboard_driving` / `LARP_KEYBOARD_DRIVING` (off by default; `crate::vehicle`).
+/// `keyboard_driving` / `SCARLETT_KEYBOARD_DRIVING` (off by default; `crate::vehicle`).
 static KEYBOARD_DRIVING: AtomicBool = AtomicBool::new(false);
 /// The capture was let go because the world map opened; taken back when it closes.
 static MAP_RELEASED: AtomicBool = AtomicBool::new(false);
@@ -406,7 +406,7 @@ static CURSOR_REFRESH_MESSAGE: OnceLock<u32> = OnceLock::new();
 #[cfg(windows)]
 static CURSOR_HWND: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 /// True while the player holds `right_stick_mouse` (default Alt) under
-/// `LARP_MOUSE_CAMERA=direct` to steer the 360-degree Right Stick with the mouse.
+/// `SCARLETT_MOUSE_CAMERA=direct` to steer the 360-degree Right Stick with the mouse.
 static RIGHT_STICK_MOUSE_ACTIVE: AtomicBool = AtomicBool::new(false);
 /// Cached map-open flag updated every 8 ms poll so high-rate `WM_INPUT` packets
 /// avoid calling `mapmouse::is_map_active()` during live captured gameplay (with
@@ -619,14 +619,14 @@ pub(crate) const CONTROLS: &[ControlMeta] = &[
         key: "right_stick_mouse",
         aliases: &["rightstickmouse"],
         label: "Mouse -> Right stick",
-        about: "Hold under LARP_MOUSE_CAMERA=direct to steer the 360-degree Right Stick with mouse (minigames).",
+        about: "Hold under SCARLETT_MOUSE_CAMERA=direct to steer the 360-degree Right Stick with mouse (minigames).",
         default_text: "Alt",
     },
     ControlMeta {
         key: "walk",
         aliases: &[],
         label: "Walk (hold)",
-        about: "Hold to walk slowly: the left stick is shortened to walk_scale (LARP_WALK_SCALE, 0.4). Unbound unless set here or by LARP_WALK_KEY.",
+        about: "Hold to walk slowly: the left stick is shortened to walk_scale (SCARLETT_WALK_SCALE, 0.4). Unbound unless set here or by SCARLETT_WALK_KEY.",
         default_text: "none",
     },
     ControlMeta {
@@ -805,11 +805,11 @@ struct Bindings {
     /// Vehicle handbrake key when `keyboard_driving = 1` (default Space -> Xbox A,
     /// yielding back to Xbox X in Cinematic Camera so holding Space enables Auto Drive).
     handbrake_vk: u8,
-    /// Modifier held under `LARP_MOUSE_CAMERA=direct` to steer the analog Right Stick
+    /// Modifier held under `SCARLETT_MOUSE_CAMERA=direct` to steer the analog Right Stick
     /// with the mouse (carjacking, lockpicking, fishing; default Alt).
     right_stick_mouse_vk: u8,
     /// Held: walk (the left stick shortened to `walk_scale`). None unless
-    /// `walk` in controls.ini or `LARP_WALK_KEY` names keys.
+    /// `walk` in controls.ini or `SCARLETT_WALK_KEY` names keys.
     walk_vks: Vec<u8>,
     /// Held while driving (`keyboard_driving`): sounds the horn (presses LS). None by default.
     horn_vks: Vec<u8>,
@@ -1123,7 +1123,7 @@ struct LiveStore {
 }
 
 fn default_controls_save_path() -> PathBuf {
-    if let Ok(explicit) = std::env::var("LARP_CONTROLS_INI") {
+    if let Ok(explicit) = std::env::var("SCARLETT_CONTROLS_INI") {
         let trimmed = explicit.trim();
         if !trimmed.is_empty() {
             return PathBuf::from(trimmed);
@@ -1144,12 +1144,12 @@ fn default_controls_save_path() -> PathBuf {
     PathBuf::from("controls.ini")
 }
 
-/// The walk keys: `walk` in controls.ini, else `LARP_WALK_KEY`, else none.
+/// The walk keys: `walk` in controls.ini, else `SCARLETT_WALK_KEY`, else none.
 fn walk_keys(custom: &HashMap<String, String>) -> Vec<u8> {
     let raw = custom
         .get("walk")
         .cloned()
-        .or_else(|| std::env::var("LARP_WALK_KEY").ok())
+        .or_else(|| std::env::var("SCARLETT_WALK_KEY").ok())
         .unwrap_or_default();
     let trimmed = raw.trim();
     if trimmed.is_empty()
@@ -1776,7 +1776,7 @@ fn merge_bindings_and_controls(
 
 fn bindings_ini_candidates() -> Vec<PathBuf> {
     let mut candidates = Vec::new();
-    for env_key in ["LARP_BINDINGS_INI", "LARP_MNK_BINDINGS"] {
+    for env_key in ["SCARLETT_BINDINGS_INI", "SCARLETT_MNK_BINDINGS"] {
         if let Ok(explicit) = std::env::var(env_key) {
             let trimmed = explicit.trim();
             if !trimmed.is_empty() {
@@ -1793,7 +1793,7 @@ fn bindings_ini_candidates() -> Vec<PathBuf> {
             candidates.push(bin.join("bindings.ini"));
         }
     }
-    if let Some(data_dir) = std::env::var_os("LARP_DATA_DIR").filter(|v| !v.is_empty()) {
+    if let Some(data_dir) = std::env::var_os("SCARLETT_DATA_DIR").filter(|v| !v.is_empty()) {
         let data = PathBuf::from(data_dir);
         push_title_data_files(&data, "bindings.ini", &mut candidates);
         candidates.push(data.join("bindings.ini"));
@@ -1825,7 +1825,7 @@ fn push_title_data_files(data_dir: &Path, file: &str, out: &mut Vec<PathBuf>) {
 
 fn controls_ini_candidates() -> Vec<PathBuf> {
     let mut candidates = Vec::new();
-    if let Ok(explicit) = std::env::var("LARP_CONTROLS_INI") {
+    if let Ok(explicit) = std::env::var("SCARLETT_CONTROLS_INI") {
         let trimmed = explicit.trim();
         if !trimmed.is_empty() {
             candidates.push(PathBuf::from(trimmed));
@@ -1840,7 +1840,7 @@ fn controls_ini_candidates() -> Vec<PathBuf> {
             candidates.push(bin.join("controls.ini"));
         }
     }
-    if let Some(data_dir) = std::env::var_os("LARP_DATA_DIR").filter(|v| !v.is_empty()) {
+    if let Some(data_dir) = std::env::var_os("SCARLETT_DATA_DIR").filter(|v| !v.is_empty()) {
         let data = PathBuf::from(data_dir);
         push_title_data_files(&data, "controls.ini", &mut candidates);
         candidates.push(data.join("controls.ini"));
@@ -1955,13 +1955,13 @@ fn reload_from_disk_texts(
     s.raw_text = controls_text.unwrap_or_default().to_owned();
     let was_enabled = s.enabled;
     s.enabled = controls_enabled(controls_mode(), &merged);
-    s.invert_y = std::env::var("LARP_MOUSE_INVERT_Y").is_ok_and(|v| parse_on_off(&v));
-    s.wheel_invert = std::env::var("LARP_WHEEL_SCROLL_INVERT").is_ok_and(|v| parse_on_off(&v));
-    s.vehicle_auto_center = std::env::var("LARP_VEHICLE_AUTO_CENTER")
+    s.invert_y = std::env::var("SCARLETT_MOUSE_INVERT_Y").is_ok_and(|v| parse_on_off(&v));
+    s.wheel_invert = std::env::var("SCARLETT_WHEEL_SCROLL_INVERT").is_ok_and(|v| parse_on_off(&v));
+    s.vehicle_auto_center = std::env::var("SCARLETT_VEHICLE_AUTO_CENTER")
         .ok()
         .and_then(|v| AutoCenterMode::parse(&v))
         .unwrap_or(AutoCenterMode::On);
-    s.keyboard_driving = std::env::var("LARP_KEYBOARD_DRIVING").is_ok_and(|v| parse_on_off(&v));
+    s.keyboard_driving = std::env::var("SCARLETT_KEYBOARD_DRIVING").is_ok_and(|v| parse_on_off(&v));
     apply_scalar_options_from(
         &merged,
         &mut s.sens,
@@ -2037,21 +2037,21 @@ fn spawn_binding_watcher() {
 fn store() -> &'static Mutex<LiveStore> {
     static STORE: OnceLock<Mutex<LiveStore>> = OnceLock::new();
     let st = STORE.get_or_init(|| {
-        let mut sens = std::env::var("LARP_MOUSE_SENS")
+        let mut sens = std::env::var("SCARLETT_MOUSE_SENS")
             .ok()
             .and_then(|s| s.trim().parse::<f32>().ok())
             .filter(|v| v.is_finite() && *v > 0.05)
             .unwrap_or(1.0);
-        let mut invert_y = std::env::var("LARP_MOUSE_INVERT_Y")
+        let mut invert_y = std::env::var("SCARLETT_MOUSE_INVERT_Y")
             .is_ok_and(|v| parse_on_off(&v));
-        let mut wheel_inv = std::env::var("LARP_WHEEL_SCROLL_INVERT")
+        let mut wheel_inv = std::env::var("SCARLETT_WHEEL_SCROLL_INVERT")
             .is_ok_and(|v| parse_on_off(&v));
-        let mut auto_center = std::env::var("LARP_VEHICLE_AUTO_CENTER")
+        let mut auto_center = std::env::var("SCARLETT_VEHICLE_AUTO_CENTER")
             .ok()
             .and_then(|v| AutoCenterMode::parse(&v))
             .unwrap_or(AutoCenterMode::On);
         let mut keyboard_driving =
-            std::env::var("LARP_KEYBOARD_DRIVING").is_ok_and(|v| parse_on_off(&v));
+            std::env::var("SCARLETT_KEYBOARD_DRIVING").is_ok_and(|v| parse_on_off(&v));
 
         let mut bindings_entries: HashMap<String, String> = HashMap::new();
         let mut bindings_path: Option<PathBuf> = None;
@@ -2117,7 +2117,7 @@ fn store() -> &'static Mutex<LiveStore> {
         if custom.is_empty() {
             tracing::warn!(
                 searched = %tried.join("; "),
-                "no controls.ini or bindings.ini found (default keybinds in use). To customise keys, edit bindings.ini or controls.ini in your Larp folder, or set LARP_CONTROLS_INI / LARP_BINDINGS_INI"
+                "no controls.ini or bindings.ini found (default keybinds in use). To customise keys, edit bindings.ini or controls.ini in your Larp folder, or set SCARLETT_CONTROLS_INI / SCARLETT_BINDINGS_INI"
             );
         }
 
@@ -2132,7 +2132,7 @@ fn store() -> &'static Mutex<LiveStore> {
         let enabled = controls_enabled(controls_mode(), &custom);
         if controls_mode() == ControlsMode::Mnk && !enabled {
             tracing::warn!(
-                "mouse & keyboard disabled by `enabled = 0` in controls.ini despite LARP_CONTROLS=mnk (re-enable in F10 -> Controls or remove `enabled = 0`)"
+                "mouse & keyboard disabled by `enabled = 0` in controls.ini despite SCARLETT_CONTROLS=mnk (re-enable in F10 -> Controls or remove `enabled = 0`)"
             );
         }
 
@@ -2146,30 +2146,30 @@ fn store() -> &'static Mutex<LiveStore> {
         let lmb_melee = custom
             .get("lmb_melee")
             .map(|v| on_off(v))
-            .unwrap_or_else(|| std::env::var("LARP_LMB_MELEE").is_ok_and(|v| on_off(v.trim())));
+            .unwrap_or_else(|| std::env::var("SCARLETT_LMB_MELEE").is_ok_and(|v| on_off(v.trim())));
         let ads_sens = custom
             .get("ads_sensitivity")
             .and_then(|v| v.parse::<f32>().ok())
             .filter(|v| v.is_finite())
-            .or_else(|| env_f32("LARP_ADS_SENS"))
+            .or_else(|| env_f32("SCARLETT_ADS_SENS"))
             .unwrap_or(1.0)
             .clamp(0.1, 2.0);
         let walk_scale = custom
             .get("walk_scale")
             .and_then(|v| v.parse::<f32>().ok())
             .filter(|v| v.is_finite())
-            .or_else(|| env_f32("LARP_WALK_SCALE"))
+            .or_else(|| env_f32("SCARLETT_WALK_SCALE"))
             .unwrap_or(DEFAULT_WALK_SCALE)
             .clamp(0.1, 0.95);
         let flight_mouse = custom
             .get("flight_mouse")
             .map(|v| on_off(v))
-            .unwrap_or_else(|| std::env::var("LARP_FLIGHT_MOUSE").is_ok_and(|v| on_off(v.trim())));
+            .unwrap_or_else(|| std::env::var("SCARLETT_FLIGHT_MOUSE").is_ok_and(|v| on_off(v.trim())));
         let drag_range = custom
             .get("stick_drag_range")
             .and_then(|v| v.parse::<f32>().ok())
             .filter(|v| v.is_finite())
-            .or_else(|| env_f32("LARP_STICK_DRAG_RANGE"))
+            .or_else(|| env_f32("SCARLETT_STICK_DRAG_RANGE"))
             .unwrap_or(DEFAULT_DRAG_RANGE)
             .clamp(50.0, 5000.0);
         FLIGHT_MOUSE.store(flight_mouse, Ordering::Relaxed);
@@ -2378,7 +2378,7 @@ pub(crate) fn live_enabled() -> bool {
 
 pub(crate) fn set_live_enabled(on: bool) -> Result<PathBuf, String> {
     if controls_mode() == ControlsMode::Pad {
-        return Err("fixed by LARP_CONTROLS=pad".to_owned());
+        return Err("fixed by SCARLETT_CONTROLS=pad".to_owned());
     }
     mutate_and_save(|s| {
         s.enabled = on;
@@ -3370,7 +3370,7 @@ pub(super) fn take_need_cursor_sync_for_test() -> bool {
     NEED_CURSOR_SYNC.swap(false, Ordering::Relaxed)
 }
 
-/// The saved look sensitivity (`controls.ini` `sensitivity`, `LARP_MOUSE_SENS`;
+/// The saved look sensitivity (`controls.ini` `sensitivity`, `SCARLETT_MOUSE_SENS`;
 /// 1.0 by default). Used by F10 Controls and the `[` / `]` adjustment; this is
 /// never multiplied by `ads_sensitivity`.
 pub fn look_sensitivity() -> f32 {
@@ -3424,7 +3424,7 @@ fn walk_stick(x: f32, y: f32, scale: f32) -> (f32, f32) {
     (x / len * scale, y / len * scale)
 }
 
-/// Vehicle camera auto-center mode (`vehicle_auto_center`, `LARP_VEHICLE_AUTO_CENTER`).
+/// Vehicle camera auto-center mode (`vehicle_auto_center`, `SCARLETT_VEHICLE_AUTO_CENTER`).
 pub fn vehicle_auto_center_mode() -> AutoCenterMode {
     let _ = load_config();
     AutoCenterMode::from_u8(VEHICLE_AUTO_CENTER_MODE.load(Ordering::Relaxed))
@@ -3436,7 +3436,7 @@ pub fn vehicle_auto_center() -> bool {
 }
 
 /// Whether keyboard driving is asked for (`keyboard_driving`,
-/// `LARP_KEYBOARD_DRIVING`; off by default). `crate::vehicle::keyboard_driving`
+/// `SCARLETT_KEYBOARD_DRIVING`; off by default). `crate::vehicle::keyboard_driving`
 /// says whether it is on.
 pub fn keyboard_driving_wanted() -> bool {
     let _ = load_config();
@@ -3460,12 +3460,12 @@ pub fn wndproc_tid() -> u32 {
     WNDPROC_TID.load(Ordering::Relaxed)
 }
 
-/// Whether the dedicated high-priority Raw Input thread is enabled (`LARP_RAWINPUT_THREAD`,
+/// Whether the dedicated high-priority Raw Input thread is enabled (`SCARLETT_RAWINPUT_THREAD`,
 /// default ON; set `0`/`off`/`false` to fall back to title-window `WM_INPUT`).
 fn rawinput_thread_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        !std::env::var("LARP_RAWINPUT_THREAD")
+        !std::env::var("SCARLETT_RAWINPUT_THREAD")
             .ok()
             .map(|v| v.trim().to_ascii_lowercase())
             .is_some_and(|v| matches!(v.as_str(), "0" | "off" | "false" | "no"))
@@ -3607,7 +3607,7 @@ fn start_raw_input_thread() -> bool {
     }
     match rx.recv_timeout(std::time::Duration::from_secs(2)) {
         Ok(Ok(())) => {
-            tracing::info!("mouse: dedicated high-priority Raw Input thread started (LARP_RAWINPUT_THREAD=1)");
+            tracing::info!("mouse: dedicated high-priority Raw Input thread started (SCARLETT_RAWINPUT_THREAD=1)");
             true
         }
         Ok(Err(why)) => {
@@ -3853,7 +3853,7 @@ struct MapRoute {
 }
 
 /// [`MapRoute`] of `message` while the map is open. With
-/// `LARP_MAP_MOUSE=wheel` (`wheel_only`) the mouse is never let go and the
+/// `SCARLETT_MAP_MOUSE=wheel` (`wheel_only`) the mouse is never let go and the
 /// map gets the wheel alone: moves, raw input and the buttons stay on the
 /// captured path, as in play.
 #[cfg(windows)]
@@ -4521,10 +4521,10 @@ const DRAG_DEAD_ZONE: f32 = 0.24;
 const DRAG_REST: f32 = 0.02;
 const DEFAULT_DRAG_RANGE: f32 = 400.0;
 
-/// `stick_drag_range` / `LARP_STICK_DRAG_RANGE`: mouse counts from the center
+/// `stick_drag_range` / `SCARLETT_STICK_DRAG_RANGE`: mouse counts from the center
 /// to a full stick (400 by default: about half an inch at 800 DPI).
 static DRAG_RANGE_BITS: AtomicU32 = AtomicU32::new(0);
-/// `flight_mouse` / `LARP_FLIGHT_MOUSE` (off by default): in the pilot's seat
+/// `flight_mouse` / `SCARLETT_FLIGHT_MOUSE` (off by default): in the pilot's seat
 /// (with flight keys bound) the mouse flies (pitch / roll on the left stick)
 /// instead of turning the camera, like the classic PC "mouse control for flying".
 static FLIGHT_MOUSE: AtomicBool = AtomicBool::new(false);
@@ -4644,12 +4644,12 @@ impl PadPressureMode {
 
 pub(super) fn pad_partial_trigger_mode() -> PadPressureMode {
     static MODE: OnceLock<PadPressureMode> = OnceLock::new();
-    *MODE.get_or_init(|| PadPressureMode::parse(std::env::var("LARP_PAD_PARTIAL_TRIGGER").ok().as_deref()))
+    *MODE.get_or_init(|| PadPressureMode::parse(std::env::var("SCARLETT_PAD_PARTIAL_TRIGGER").ok().as_deref()))
 }
 
 /// Steady pressure for digital triggers. Hold both stick clicks and the
 /// trigger, then tap D-pad up/down to adjust. Only a full trigger engages
-/// the modifier. Set LARP_PAD_PARTIAL_TRIGGER=0 to disable the chord.
+/// the modifier. Set SCARLETT_PAD_PARTIAL_TRIGGER=0 to disable the chord.
 #[derive(Default)]
 pub(super) struct PadPressure {
     step_held: u32,
@@ -4764,7 +4764,7 @@ fn stronger(key: f32, mouse: f32) -> f32 {
     if mouse.abs() > key.abs() { mouse } else { key }
 }
 
-/// Builds a `PadState` from PC Mouse & Keyboard when `LARP_CONTROLS=mnk` or mouse is captured.
+/// Builds a `PadState` from PC Mouse & Keyboard when `SCARLETT_CONTROLS=mnk` or mouse is captured.
 pub(super) fn mnk_pad(keys: &[KeyState], seat: SeatContext) -> PadState {
     if !mnk_enabled() {
         return PadState::default();
@@ -4796,7 +4796,7 @@ pub(super) fn mnk_pad(keys: &[KeyState], seat: SeatContext) -> PadState {
     let flight_mouse = flying && captured && !map_open && FLIGHT_MOUSE.load(Ordering::Relaxed);
 
     // Right-Stick mouse hold (default Alt) for carjacking / lockpicking / fishing
-    // under `LARP_MOUSE_CAMERA=direct`: temporarily pauses direct camera look and
+    // under `SCARLETT_MOUSE_CAMERA=direct`: temporarily pauses direct camera look and
     // steers the 360-degree analog right stick directly with the mouse.
     let rs_mouse_held = direct_active
         && captured
@@ -4936,7 +4936,7 @@ pub(super) fn mnk_pad(keys: &[KeyState], seat: SeatContext) -> PadState {
             advance_drag(&mut d.right, right_drag_held, dx, dy, range, invert_y),
         )
     };
-    // With the direct camera (LARP_MOUSE_CAMERA=direct) live, the mouse turns the camera
+    // With the direct camera (SCARLETT_MOUSE_CAMERA=direct) live, the mouse turns the camera
     // itself (`mousehook`), not the stick; in menus, the map, the weapon wheel, and while
     // holding `right_stick_mouse` (Alt) for minigames it stays here.
     let (mut rx, mut ry) = if let Some(r) = right_drag {
@@ -4951,7 +4951,7 @@ pub(super) fn mnk_pad(keys: &[KeyState], seat: SeatContext) -> PadState {
     } else if !rs_mouse_held && crate::mousehook::camera_live() {
         (0.0, 0.0)
     } else if crate::mapmouse::wheel_only() && MAP_OPEN_HINT.load(Ordering::Relaxed) {
-        // On the map with `LARP_MAP_MOUSE=wheel` the mouse moves nothing.
+        // On the map with `SCARLETT_MAP_MOUSE=wheel` the mouse moves nothing.
         (0.0, 0.0)
     } else {
         smooth_mouse_stick(dx, dy, sens, invert_y)
@@ -5536,7 +5536,7 @@ mod tests {
     #[test]
     fn walk_key_is_unbound_by_default_and_read_from_controls_ini() {
         let none = build_bindings(&parse_ini_text("sprint = SHIFT\n"));
-        if std::env::var("LARP_WALK_KEY").is_err() {
+        if std::env::var("SCARLETT_WALK_KEY").is_err() {
             assert!(none.walk_vks.is_empty());
         }
         let cfg = build_bindings(&parse_ini_text("walk = G, Mouse4\n"));
@@ -5703,7 +5703,7 @@ mod tests {
             wm::WM_XBUTTONDOWN,
             wm::WM_XBUTTONUP,
         ];
-        // `LARP_MAP_MOUSE=wheel`: the wheel goes to the map and only there
+        // `SCARLETT_MAP_MOUSE=wheel`: the wheel goes to the map and only there
         // (the play handling, which makes D-pad presses of it, never sees it).
         assert_eq!(map_route(true, wm::WM_MOUSEWHEEL), MapRoute { let_go: false, to_map: true });
         // Moves, raw input, the buttons and the focus stay on the captured
@@ -6677,7 +6677,7 @@ melee = Mouse4
 
     #[test]
     fn disabling_live_mnk_saves_and_clears_latched_input_immediately() {
-        const CHILD: &str = "LARP_TEST_DISABLE_LIVE_MNK";
+        const CHILD: &str = "SCARLETT_TEST_DISABLE_LIVE_MNK";
         if std::env::var_os(CHILD).is_none() {
             let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap();
             let dir = std::env::temp_dir().join(format!(
@@ -6689,9 +6689,9 @@ melee = Mouse4
             let output = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", std::thread::current().name().unwrap(), "--nocapture"])
                 .env(CHILD, "1")
-                .env("LARP_CONTROLS", "mnk")
-                .env("LARP_CONTROLS_INI", &path)
-                .env_remove("LARP_BENCH_LOCK_PHYSICAL_INPUT")
+                .env("SCARLETT_CONTROLS", "mnk")
+                .env("SCARLETT_CONTROLS_INI", &path)
+                .env_remove("SCARLETT_BENCH_LOCK_PHYSICAL_INPUT")
                 .output();
             std::fs::remove_dir_all(&dir).unwrap();
             let output = output.unwrap();
@@ -6704,7 +6704,7 @@ melee = Mouse4
             return;
         }
 
-        let path = PathBuf::from(std::env::var_os("LARP_CONTROLS_INI").unwrap());
+        let path = PathBuf::from(std::env::var_os("SCARLETT_CONTROLS_INI").unwrap());
         assert_eq!(controls_path(), path);
         assert!(live_enabled());
         MOUSE_BUTTONS.store(MB_LEFT, Ordering::Relaxed);

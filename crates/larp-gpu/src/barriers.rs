@@ -1818,7 +1818,7 @@ pub(crate) enum Wait {
     CopyAfter,
     /// After a buffer-only copy on the card.
     BufferCopyAfter,
-    /// Before the byte dump's copies (`LARP_DUMP_DRAW_BYTES`).
+    /// Before the byte dump's copies (`SCARLETT_DUMP_DRAW_BYTES`).
     #[cfg(feature = "diagnostics")]
     Dump,
 }
@@ -2463,7 +2463,7 @@ pub(crate) fn flush(list: &HostList) {
 
 /// Flushes buffered title barriers right before a compute `Dispatch`, narrowing
 /// pure-shading (and `SHADING | COPY`) `SyncAfter` to `SYNC_COMPUTE_SHADING`
-/// when `LARP_DEEP_BARRIERS` is ON. Lock-free when nothing is buffered.
+/// when `SCARLETT_DEEP_BARRIERS` is ON. Lock-free when nothing is buffered.
 #[inline]
 pub(crate) fn flush_for_dispatch(list: &HostList) {
     flush_for_shader_dispatch(list, false);
@@ -2743,7 +2743,7 @@ pub(crate) fn wait(list: &HostList, wait: Wait) {
     }
     #[cfg(feature = "diagnostics")]
     crate::passes::by(wait.site());
-    // Loom C56 (`LARP_COPY_BATCH_BARRIERS=1`): defer `BufferCopyAfter` / `CopyAfter`
+    // Loom C56 (`SCARLETT_COPY_BATCH_BARRIERS=1`): defer `BufferCopyAfter` / `CopyAfter`
     // so consecutive copies collapse `CopyAfter + CopyBefore` into one lightweight
     // `CopyBetween` (`SYNC_COPY -> SYNC_COPY`), and copies followed by a wider title
     // barrier subsume cleanly on flush.
@@ -2799,7 +2799,7 @@ pub(crate) fn wait(list: &HostList, wait: Wait) {
 /// Whether a deferred copy-after barrier and an incoming copy-before wait may
 /// collapse into `Wait::CopyBetween` (`SYNC_COPY -> SYNC_COPY`).
 ///
-/// Under `LARP_DEEP_BARRIERS=1`, `BufferCopyBefore` narrows its `SyncBefore`
+/// Under `SCARLETT_DEEP_BARRIERS=1`, `BufferCopyBefore` narrows its `SyncBefore`
 /// to `buffer_sync` (excluding `SYNC_RENDER_TARGET | SYNC_DEPTH_STENCIL |
 /// SYNC_RESOLVE`), so a subsequent full `Wait::CopyBefore` (texture copy) must
 /// NOT collapse with `Wait::BufferCopyAfter` or prior RT/DS writes would lose
@@ -3047,11 +3047,11 @@ pub(crate) fn title_groups(list: &HostList, count: u32, groups: *const u8) -> bo
 }
 
 /// Which textures receive zero-initialization when transitioned
-/// `LAYOUT_UNDEFINED -> SRV/UAV + DISCARD` (`LARP_DISCARD_ZERO`):
+/// `LAYOUT_UNDEFINED -> SRV/UAV + DISCARD` (`SCARLETT_DISCARD_ZERO`):
 /// - `Auto` (default): `poolheap::pooled()` textures (`#5320`) plus committed
 ///   alias-pool RTVs that carry an explicit `D3D12_CLEAR_VALUE` (fixing stale
 ///   frame N->N+1 water-wake / blood-decal RTV texels on 16-32 GB GPUs where
-///   `LARP_ALIAS_SHARE=0`, `#8`), while never zero-copying non-pooled UAV-only
+///   `SCARLETT_ALIAS_SHARE=0`, `#8`), while never zero-copying non-pooled UAV-only
 ///   volumetric/GI textures (which lack console CMASK fast-clear metadata).
 /// - `Pooled`: only `poolheap::pooled()` textures whose VRAM is shared (`#5320`).
 /// - `All`: every title texture (`rest().is_none()`, for diagnostics/A/B).
@@ -3077,9 +3077,9 @@ fn parse_discard_zero_mode(raw: Option<&str>) -> DiscardZeroMode {
 pub(crate) fn discard_zero_mode() -> DiscardZeroMode {
     static MODE: std::sync::OnceLock<DiscardZeroMode> = std::sync::OnceLock::new();
     *MODE.get_or_init(|| {
-        let mode = parse_discard_zero_mode(std::env::var("LARP_DISCARD_ZERO").ok().as_deref());
+        let mode = parse_discard_zero_mode(std::env::var("SCARLETT_DISCARD_ZERO").ok().as_deref());
         if mode != DiscardZeroMode::Auto {
-            tracing::info!(?mode, "barriers: discard zeroing scope overridden (LARP_DISCARD_ZERO)");
+            tracing::info!(?mode, "barriers: discard zeroing scope overridden (SCARLETT_DISCARD_ZERO)");
         }
         mode
     })
@@ -3093,12 +3093,12 @@ fn parse_s3_fast_clear(raw: Option<&str>) -> bool {
 }
 
 /// Runtime A/B toggle for S3 hardware ROP fast-clear + `KnownZero` birth
-/// elision (`LARP_S3_FAST_CLEAR`, default `true`, disabled on `0`/`off`/`false`/`no`).
+/// elision (`SCARLETT_S3_FAST_CLEAR`, default `true`, disabled on `0`/`off`/`false`/`no`).
 pub(crate) fn s3_fast_clear_enabled() -> bool {
     static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ENABLED.get_or_init(|| {
-        let enabled = parse_s3_fast_clear(std::env::var("LARP_S3_FAST_CLEAR").ok().as_deref());
-        tracing::info!(enabled, "barriers: S3 ROP fast-clear + KnownZero mode (LARP_S3_FAST_CLEAR)");
+        let enabled = parse_s3_fast_clear(std::env::var("SCARLETT_S3_FAST_CLEAR").ok().as_deref());
+        tracing::info!(enabled, "barriers: S3 ROP fast-clear + KnownZero mode (SCARLETT_S3_FAST_CLEAR)");
         enabled
     })
 }
@@ -4920,7 +4920,7 @@ mod tests {
             assert_eq!(host.log_messages(), None);
         };
         for (budget, promoted) in [(14_500, true), (11_229, true), (14_500, false)] {
-            const CASE: &str = "LARP_TEST_P23_ALIAS_CASE";
+            const CASE: &str = "SCARLETT_TEST_P23_ALIAS_CASE";
             let name = concat!(module_path!(), "::first_by_need_tiled_uav_discard_reads_zero_on_hardware");
             let case = format!("{budget}-{promoted}");
             if let Ok(child_case) = std::env::var(CASE) {
@@ -4933,9 +4933,9 @@ mod tests {
             crate::cardmem::isolated_gpu_test_env(
                 name, None,
                 &[
-                    (CASE, Some(&case)), ("LARP_ALIAS_SHARE", None),
-                    ("LARP_POOL_CLEARABLE_UAV_RTV", Some(if promoted { "1" } else { "0" })),
-                    ("LARP_DISCARD_ZERO", Some("pooled")), ("LARP_DEEP_BARRIERS", Some("1")),
+                    (CASE, Some(&case)), ("SCARLETT_ALIAS_SHARE", None),
+                    ("SCARLETT_POOL_CLEARABLE_UAV_RTV", Some(if promoted { "1" } else { "0" })),
+                    ("SCARLETT_DISCARD_ZERO", Some("pooled")), ("SCARLETT_DEEP_BARRIERS", Some("1")),
                 ],
                 || unreachable!("child runs the selected hardware case"),
             );
@@ -5799,7 +5799,7 @@ mod tests {
         assert_eq!(rtv_kind(D3D12_RESOURCE_DIMENSION_BUFFER, false), None);
     }
 
-    /// Default `LARP_DISCARD_ZERO` is narrowed `Auto`: covers pooled targets plus
+    /// Default `SCARLETT_DISCARD_ZERO` is narrowed `Auto`: covers pooled targets plus
     /// committed alias-pool RTVs with explicit `D3D12_CLEAR_VALUE` (#8), while
     /// never zero-copying non-pooled UAV-only textures (which lack console CMASK).
     #[test]

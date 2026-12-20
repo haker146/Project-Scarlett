@@ -377,6 +377,7 @@ fn is_protected_user_path(rel: &Path) -> bool {
     };
     let s = first.as_os_str().to_string_lossy();
     s.eq_ignore_ascii_case("data")
+        || s.eq_ignore_ascii_case("scarlett.toml")
         || s.eq_ignore_ascii_case("lmb.toml")
         || s.eq_ignore_ascii_case("settings-backup")
         || s.eq_ignore_ascii_case("logs")

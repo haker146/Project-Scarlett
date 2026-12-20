@@ -1,5 +1,9 @@
 # Credits and Build Lineage
 
+## Project Scarlett
+
+Project Scarlett starts at commit `4851977` and is forked from `larp-more-better` (`v0.7.0-experimental`, commit `862f596`, engine `e6c0b95` / launcher `77da05a`) under `GPL-3.0-or-later`.
+
 ## Upstream foundation
 
 This project is a branch from [larp-frontier](https://git.gtahub.st/cuddlyblanket/larp-frontier) from CuddlyBlanket on Forgejo (not on github, but it is GPL-3.0-or-later). It is specifically on the 0.6 branch and is trying to be compatible with the 0.6 launcher specifically from larp-frontier (`3355eda`). It includes the Xbox Series GDK loader, some host modules, a d3d12 translation layer and a shader compiler.

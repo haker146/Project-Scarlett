@@ -14,15 +14,15 @@
 //! proxy of its swap chain.
 //!
 //! Chosen at the start (`frame_generator = skodar` in the settings, or
-//! `LARP_FRAME_GENERATOR=skodar`): Streamline has to be in before the
+//! `SCARLETT_FRAME_GENERATOR=skodar`): Streamline has to be in before the
 //! host device is made, the host's graphics queue is made through its proxy
 //! of the device, and the swap chain through its proxy of the factory. With
 //! anything missing (the folder, a signature, the feature on this card, a
 //! proxy) the layer runs as it does without it, with a line in the log that
-//! says why. The folder is `LARP_SKODAR_PATH`, else `LARP_STREAMLINE_PATH`,
-//! else `LARP_STREAMLINE_DIR`, else `streamline` beside the program:
+//! says why. The folder is `SCARLETT_SKODAR_PATH`, else `SCARLETT_STREAMLINE_PATH`,
+//! else `SCARLETT_STREAMLINE_DIR`, else `streamline` beside the program:
 //! `sl.interposer.dll`, `sl.common.dll`, `sl.dlss_g.dll`, `sl.reflex.dll`,
-//! `sl.pcl.dll` and `nvngx_dlssg.dll`, NVIDIA's own files. `LARP_DLSS_PATH`
+//! `sl.pcl.dll` and `nvngx_dlssg.dll`, NVIDIA's own files. `SCARLETT_DLSS_PATH`
 //! is Streamline's second plugin folder, so that NGX, which Streamline sets
 //! up with its plugin folders as model folders, still finds DLSS's model.
 //!
@@ -63,7 +63,7 @@ pub(crate) fn wanted() -> bool {
 
 /// The folder of Streamline's files.
 fn folder() -> PathBuf {
-    for name in ["LARP_SKODAR_PATH", "LARP_STREAMLINE_PATH"] {
+    for name in ["SCARLETT_SKODAR_PATH", "SCARLETT_STREAMLINE_PATH"] {
         if let Some(dir) = std::env::var_os(name).filter(|v| !v.is_empty()) {
             return PathBuf::from(dir);
         }
@@ -241,11 +241,11 @@ fn parse_tag_drop_grace(raw: Option<&str>) -> u32 {
 fn tag_drop_grace() -> u32 {
     static GRACE: OnceLock<u32> = OnceLock::new();
     *GRACE.get_or_init(|| {
-        let g = parse_tag_drop_grace(std::env::var("LARP_SL_TAG_DROP_GRACE").ok().as_deref());
+        let g = parse_tag_drop_grace(std::env::var("SCARLETT_SL_TAG_DROP_GRACE").ok().as_deref());
         if g > 0 {
             tracing::info!(
                 grace_frames = g,
-                "Skodar: transient tag-drop grace active (LARP_SL_TAG_DROP_GRACE)"
+                "Skodar: transient tag-drop grace active (SCARLETT_SL_TAG_DROP_GRACE)"
             );
         }
         g
@@ -533,11 +533,11 @@ fn load_and_init() -> Result<(), String> {
     }
     let dir = crate::slfg::check_plugins(dir)
         .map_err(|missing| format!("no {} in {}", missing.file, missing.searched[0].display()))?;
-    let verify = !std::env::var("LARP_STREAMLINE_VERIFY").is_ok_and(|v| v.trim() == "0");
+    let verify = !std::env::var("SCARLETT_STREAMLINE_VERIFY").is_ok_and(|v| v.trim() == "0");
     if verify {
         crate::slfg::verify_signature(&path)?;
     } else {
-        tracing::warn!("Skodar (Streamline): DLL signatures are not checked (LARP_STREAMLINE_VERIFY=0)");
+        tracing::warn!("Skodar (Streamline): DLL signatures are not checked (SCARLETT_STREAMLINE_VERIFY=0)");
     }
     let sl = match SL.get() {
         Some(sl) => sl,
@@ -548,11 +548,11 @@ fn load_and_init() -> Result<(), String> {
     };
     let dir_wide = wide(&dir);
     // Its own folder first, then DLSS's (the module's comment).
-    let dlss_wide = std::env::var_os("LARP_DLSS_PATH").filter(|p| !p.is_empty()).map(|p| wide(Path::new(&p)));
+    let dlss_wide = std::env::var_os("SCARLETT_DLSS_PATH").filter(|p| !p.is_empty()).map(|p| wide(Path::new(&p)));
     let paths: Vec<*const u16> = std::iter::once(dir_wide.as_ptr())
         .chain(dlss_wide.as_ref().map(|w| w.as_ptr()))
         .collect();
-    let log_dir = std::env::var_os("LARP_STREAMLINE_LOG").filter(|v| !v.is_empty() && v != "0").map(PathBuf::from);
+    let log_dir = std::env::var_os("SCARLETT_STREAMLINE_LOG").filter(|v| !v.is_empty() && v != "0").map(PathBuf::from);
     let log_wide = log_dir.as_deref().map(wide);
     let features = [abi::FEATURE_DLSS_G, abi::FEATURE_REFLEX, abi::FEATURE_PCL];
     let preferences = abi::Preferences {
@@ -580,7 +580,7 @@ fn load_and_init() -> Result<(), String> {
         render_api: abi::RENDER_API_D3D12,
     };
     let mut search_dirs = vec![dir.clone()];
-    if let Some(dlss_dir) = std::env::var_os("LARP_DLSS_PATH").filter(|p| !p.is_empty()).map(PathBuf::from) {
+    if let Some(dlss_dir) = std::env::var_os("SCARLETT_DLSS_PATH").filter(|p| !p.is_empty()).map(PathBuf::from) {
         search_dirs.push(dlss_dir);
     }
     crate::slfg::prepare_ada_provider(&search_dirs, verify);
@@ -1006,7 +1006,7 @@ pub(crate) struct Frame<'a> {
     /// The frame's colour without the interface, at the back buffer's size,
     /// in the state given; tagged where there is one.
     pub hudless: Option<(&'a ID3D12Resource, u32)>,
-    /// Optional verified straight-alpha SDR UI plane (`BUFFER_UI_COLOR_AND_ALPHA`, `LARP_FG_UI_ALPHA=1`).
+    /// Optional verified straight-alpha SDR UI plane (`BUFFER_UI_COLOR_AND_ALPHA`, `SCARLETT_FG_UI_ALPHA=1`).
     pub ui: Option<(&'a ID3D12Resource, u32)>,
 }
 

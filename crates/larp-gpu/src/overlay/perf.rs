@@ -7,7 +7,7 @@
 //! (`crate::hostmem`), and the host pipelines made and being made. F9 (`larp_hle`'s gameinput)
 //! goes through its sizes: small (one line painted by [`super::painted`]: the rate, the frame time
 //! and the 1 % low), medium (this panel, as text) and off. Shown from the start with
-//! `LARP_PERF_OVERLAY` (`mini`, or `1` or `medium`). The settings menu, in the middle, shows
+//! `SCARLETT_PERF_OVERLAY` (`mini`, or `1` or `medium`). The settings menu, in the middle, shows
 //! beside it.
 //!
 //! Hidden, a present reads one atomic here (and, at most every 50 ms, F9: [`poll_key`]). Shown, each of the title's frames at the host's present
@@ -54,7 +54,7 @@ fn toggles() -> u32 {
     if t != UNREAD {
         return t;
     }
-    let start = Size::from_setting(&std::env::var("LARP_PERF_OVERLAY").unwrap_or_default());
+    let start = Size::from_setting(&std::env::var("SCARLETT_PERF_OVERLAY").unwrap_or_default());
     let _ = TOGGLES.compare_exchange(UNREAD, start as u32, Ordering::AcqRel, Ordering::Acquire);
     TOGGLES.load(Ordering::Acquire)
 }

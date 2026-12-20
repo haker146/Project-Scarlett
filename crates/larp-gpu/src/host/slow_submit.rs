@@ -70,7 +70,7 @@ pub(super) fn threshold_from(raw: Option<&str>) -> Option<Duration> {
     let ms: u64 = match raw.parse() {
         Ok(ms) => ms,
         Err(_) => {
-            tracing::warn!("ignoring LARP_SLOW_SUBMIT_MS={raw:?}: expected whole milliseconds, 0, or off");
+            tracing::warn!("ignoring SCARLETT_SLOW_SUBMIT_MS={raw:?}: expected whole milliseconds, 0, or off");
             return None;
         }
     };
@@ -94,7 +94,7 @@ impl Settings {
 fn settings() -> &'static Settings {
     static SETTINGS: OnceLock<Settings> = OnceLock::new();
     SETTINGS.get_or_init(|| {
-        let raw = std::env::var("LARP_SLOW_SUBMIT_MS").ok();
+        let raw = std::env::var("SCARLETT_SLOW_SUBMIT_MS").ok();
         Settings::from_env(raw.as_deref(), crate::perf_flags::submit_phase_clocks_enabled())
     })
 }

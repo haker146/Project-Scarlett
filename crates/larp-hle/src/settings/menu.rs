@@ -192,7 +192,7 @@ pub(super) fn opt_lock(s: &State, index: usize) -> Option<LockReason> {
     let opt = &s.opts[index];
     let var = opt.def.env?;
     if opt.def.key == "resolution" {
-        for alias in ["LARP_NATIVE_OUTPUT", "LARP_NATIVE_SIZE"] {
+        for alias in ["SCARLETT_NATIVE_OUTPUT", "SCARLETT_NATIVE_SIZE"] {
             if let Some(reason) = s.menu.lock_policy.reason(alias, super::extra::launch_seed(alias)) {
                 return Some(reason);
             }
@@ -891,7 +891,7 @@ fn act_on_controls(s: &mut State, act: u32) {
         match cur {
             ControlRow::Enabled if mouse::controls_mode() == mouse::ControlsMode::Pad => {
                 s.menu.note = Some(
-                    "Fixed by LARP_CONTROLS=pad in the environment: not changed here.".to_owned(),
+                    "Fixed by SCARLETT_CONTROLS=pad in the environment: not changed here.".to_owned(),
                 );
             }
             ControlRow::Bind(control_idx) => {
@@ -1131,13 +1131,13 @@ fn control_row_info(item: ControlRow) -> (&'static str, String, &'static str, &'
             } else {
                 "now"
             },
-            "Enable PC mouse & keyboard input (controllers still work; LARP_CONTROLS=pad locks off).",
+            "Enable PC mouse & keyboard input (controllers still work; SCARLETT_CONTROLS=pad locks off).",
         ),
         ControlRow::MixedInput => (
             "Mixed input",
             on_off(crate::modules::gameinput::mixed_input_enabled()),
             "now",
-            "Uses controller and keyboard/mouse together; off lets an active controller take over (LARP_MIXED_INPUT=0|1).",
+            "Uses controller and keyboard/mouse together; off lets an active controller take over (SCARLETT_MIXED_INPUT=0|1).",
         ),
         ControlRow::Sensitivity => (
             "Mouse sensitivity",
@@ -1456,7 +1456,7 @@ fn show_classic(s: &State) {
     let mut about = match (selected, special_row) {
         (Some(o), _) => wrap(setting_about(o.def), (COLUMNS - 2) as usize),
         (None, Some(OVERLAY_STYLE_ROW)) => wrap(OVERLAY_STYLE_ABOUT, (COLUMNS - 2) as usize),
-        (None, Some(DOF_ROW)) => wrap("Toggles depth of field blur passes live (LARP_DOF).", (COLUMNS - 2) as usize),
+        (None, Some(DOF_ROW)) => wrap("Toggles depth of field blur passes live (SCARLETT_DOF).", (COLUMNS - 2) as usize),
         (None, Some(STYLE_ROW)) => wrap(larp_core::i18n::text("look.menu_style.about"), (COLUMNS - 2) as usize),
         (None, Some(EXPORT_ROW)) => wrap(&larp_core::i18n::format("look.share.export.about", &[&share::FILE_NAME]), (COLUMNS - 2) as usize),
         (None, Some(_)) => wrap(larp_core::i18n::text("look.share.import.about"), (COLUMNS - 2) as usize),

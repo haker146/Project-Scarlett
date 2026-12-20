@@ -4,7 +4,7 @@
 //!   cached in a `OnceLock`.
 //! - On RTX 50 (`Blackwell`), native hardware supports up to `6x` (`5` generated frames)
 //!   without patching any NVIDIA binary.
-//! - On RTX 40 (`Ada`) when `LARP_MFG_UNLOCKER` is enabled (`1`/`true`/`on`) and no external
+//! - On RTX 40 (`Ada`) when `SCARLETT_MFG_UNLOCKER` is enabled (`1`/`true`/`on`) and no external
 //!   `mfg\winmm.dll` / `MFGUnlocker.dll` is loaded, inspects loaded `nvngx_dlssg*.dll`
 //!   and NVIDIA OTA DLSS-G `.bin` modules for the 13-byte `ngx_mfg_gate` check, validates exact
 //!   uniqueness, forward `disp32` (`0x10..=0x400`), branch target `cmp r8d, 1`, valid SEH unwind
@@ -72,7 +72,7 @@ static GATE_MISSING: AtomicBool = AtomicBool::new(false);
 static GATE_REJECTED: AtomicBool = AtomicBool::new(false);
 static GATE_MAX_GENERATED: AtomicU32 = AtomicU32::new(5);
 
-/// `LARP_MFG_UNLOCKER` as asked: unset, empty, `auto` or an unknown value is `Auto`.
+/// `SCARLETT_MFG_UNLOCKER` as asked: unset, empty, `auto` or an unknown value is `Auto`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
     Auto,
@@ -88,9 +88,9 @@ pub(crate) fn parse_mode(value: Option<&str>) -> Mode {
     }
 }
 
-/// The `LARP_MFG_UNLOCKER` mode of this process.
+/// The `SCARLETT_MFG_UNLOCKER` mode of this process.
 pub fn mode() -> Mode {
-    parse_mode(std::env::var("LARP_MFG_UNLOCKER").ok().as_deref())
+    parse_mode(std::env::var("SCARLETT_MFG_UNLOCKER").ok().as_deref())
 }
 
 pub(crate) fn enabled_for(mode: Mode, arch: Arch, winmm_proxy: bool) -> bool {

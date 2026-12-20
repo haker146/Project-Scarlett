@@ -298,17 +298,17 @@ fn env_switch_on_value(var: Option<&str>) -> bool {
 }
 
 /// Whether APU heap blocks stay in the process's working set
-/// (`LARP_AUDIO_LOCK=1`: yes). The title's XMA input and rings live on this
+/// (`SCARLETT_AUDIO_LOCK=1`: yes). The title's XMA input and rings live on this
 /// heap; when a long session has paged most of larp's committed memory out,
 /// a burst of new voices (a camera move) waits on those pages and the mixer
 /// misses its deadline, which is heard as crackle. Locking the heap keeps
 /// those pages resident. Off until asked; at most 1 GiB is locked.
 fn audio_lock() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| env_switch_on("LARP_AUDIO_LOCK"))
+    *ON.get_or_init(|| env_switch_on("SCARLETT_AUDIO_LOCK"))
 }
 
-/// Locked APU heap bytes so far (`LARP_AUDIO_LOCK`).
+/// Locked APU heap bytes so far (`SCARLETT_AUDIO_LOCK`).
 static AUDIO_LOCKED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 const AUDIO_LOCK_CAP: usize = 1 << 30;
 
@@ -348,7 +348,7 @@ fn lock_audio_pages(ptr: *mut u8, size: usize) -> bool {
             if size >= 1 << 20 {
                 tracing::info!(
                     mb = size >> 20,
-                    "audio heap kept in the working set (LARP_AUDIO_LOCK)"
+                    "audio heap kept in the working set (SCARLETT_AUDIO_LOCK)"
                 );
             }
         } else {
@@ -741,10 +741,10 @@ fn resume_carry(context: ContextWords, channels: usize, rate: u32) -> Option<xma
 }
 
 /// XMA ring-keeping switches:
-/// - `LARP_AUDIO_BUFFER_MS=<ms>` (default 60 ms at runtime, 0 in tests; max 500):
+/// - `SCARLETT_AUDIO_BUFFER_MS=<ms>` (default 60 ms at runtime, 0 in tests; max 500):
 ///   keeps PCM decoded ahead of each voice's output ring and refills freed ring
 ///   blocks immediately inside `advance_read` via non-blocking `try_lock`.
-/// - `LARP_XMA_HOLD_MS=<ms>` (fallback `LARP_XMA_STARVE_MS`, default 300 ms at
+/// - `SCARLETT_XMA_HOLD_MS=<ms>` (fallback `SCARLETT_XMA_STARVE_MS`, default 300 ms at
 ///   runtime, 0 in tests; max 1000): holds decoder overlap state when both
 ///   compressed inputs run dry before flushing the tail and marking `ended`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -782,9 +782,9 @@ fn tuning() -> Tuning {
         } else {
             (DEFAULT_AUDIO_BUFFER_MS, DEFAULT_XMA_HOLD_MS)
         };
-        let lead_env = std::env::var("LARP_AUDIO_BUFFER_MS").ok();
-        let hold_env = std::env::var("LARP_XMA_HOLD_MS").ok();
-        let starve_env = std::env::var("LARP_XMA_STARVE_MS").ok();
+        let lead_env = std::env::var("SCARLETT_AUDIO_BUFFER_MS").ok();
+        let hold_env = std::env::var("SCARLETT_XMA_HOLD_MS").ok();
+        let starve_env = std::env::var("SCARLETT_XMA_STARVE_MS").ok();
         let tuning = Tuning {
             lead_ms: resolve_lead_ms(lead_env.as_deref(), default_lead),
             hold_ms: resolve_hold_ms(hold_env.as_deref(), starve_env.as_deref(), default_hold),
@@ -792,7 +792,7 @@ fn tuning() -> Tuning {
         tracing::info!(
             buffer_ms = tuning.lead_ms,
             hold_ms = tuning.hold_ms,
-            "XMA ring keeping (LARP_AUDIO_BUFFER_MS / LARP_XMA_HOLD_MS / LARP_XMA_STARVE_MS)"
+            "XMA ring keeping (SCARLETT_AUDIO_BUFFER_MS / SCARLETT_XMA_HOLD_MS / SCARLETT_XMA_STARVE_MS)"
         );
         tuning
     })
@@ -1159,7 +1159,7 @@ impl Xma {
         context.set_field(9, 0, 5, read);
         if blocks > 0 {
             context.set_field(1, 31, 1, 1);
-            // `LARP_AUDIO_BUFFER_MS`: refill freed ring blocks immediately from
+            // `SCARLETT_AUDIO_BUFFER_MS`: refill freed ring blocks immediately from
             // already-decoded PCM without waiting for the decoder thread
             // (`try_lock` only: elsewhere `voice` is locked before `ring`).
             if tuning.lead_ms > 0
@@ -1247,7 +1247,7 @@ impl Xma {
     }
 }
 
-/// Decodes ahead (`LARP_AUDIO_BUFFER_MS`, up to two frames a turn) and
+/// Decodes ahead (`SCARLETT_AUDIO_BUFFER_MS`, up to two frames a turn) and
 /// publishes at most one output block; false when it did neither. The mixer
 /// can advance its read position throughout decoding; shared words are read
 /// from a snapshot.
@@ -1347,7 +1347,7 @@ fn publish_held(context: Context, size: u32, write: u32) {
 
 /// Decodes the next frame of the current input into `voice.pcm`; false
 /// when there is nothing left to decode or while a dry voice is held for
-/// `hold_ms` (`LARP_XMA_HOLD_MS` / `LARP_XMA_STARVE_MS`).
+/// `hold_ms` (`SCARLETT_XMA_HOLD_MS` / `SCARLETT_XMA_STARVE_MS`).
 fn decode(context: &mut DecoderContext<'_>, voice: &mut Voice, hold_ms: u32) -> bool {
     decode_with_clock(context, voice, hold_ms, Instant::now)
 }
@@ -1474,13 +1474,13 @@ fn decode_with_clock(context: &mut DecoderContext<'_>, voice: &mut Voice, hold_m
     true
 }
 
-/// `LARP_XMA_DUMP=<dir>`: saves the context words (`<n>-<index>.ctx`)
+/// `SCARLETT_XMA_DUMP=<dir>`: saves the context words (`<n>-<index>.ctx`)
 /// and input buffer 0 (`.xma`) of the first 32 voices enabled, to test
 /// the decoder on a title's streams outside the title.
 #[cfg(feature = "diagnostics")]
 fn dump_input(index: u32, context: ContextWords) {
     static COUNT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-    let Some(dir) = std::env::var_os("LARP_XMA_DUMP") else {
+    let Some(dir) = std::env::var_os("SCARLETT_XMA_DUMP") else {
         return;
     };
     let n = COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -1498,19 +1498,19 @@ fn dump_input(index: u32, context: ContextWords) {
     let _ = std::fs::write(dir.join(format!("{n:02}-{index}.xma")), input.as_ref().map_or(&[][..], |data| unsafe { data.as_bytes() }));
 }
 
-/// The ms of `LARP_VOICE_LOG=<ms>`, shared with the Opus decoder's log.
+/// The ms of `SCARLETT_VOICE_LOG=<ms>`, shared with the Opus decoder's log.
 #[cfg(feature = "diagnostics")]
 pub(crate) fn voice_log_ms() -> Option<u128> {
     static MS: OnceLock<Option<u128>> = OnceLock::new();
     *MS.get_or_init(|| {
-        std::env::var("LARP_VOICE_LOG")
+        std::env::var("SCARLETT_VOICE_LOG")
             .ok()
             .and_then(|v| v.parse().ok())
             .filter(|&ms| ms > 0)
     })
 }
 
-/// `LARP_VOICE_LOG=<ms>`: every `ms`, a line per enabled voice with the
+/// `SCARLETT_VOICE_LOG=<ms>`: every `ms`, a line per enabled voice with the
 /// samples per channel decoded into its ring and taken from it by the title
 /// since it was enabled. A voice heard while these stand still would hold a
 /// lip sync clip that follows its play position.
@@ -1583,7 +1583,7 @@ fn apply_decode_priority(priority: DecodePriority, worker: &str) -> Option<sched
         DecodePriority::Thread(priority) => priority,
         DecodePriority::ProAudio => {
             if let Some(class) = scheduling::AudioClass::pro_audio() {
-                tracing::info!(worker, "audio worker registered in Pro Audio (LARP_AUDIO_PRIORITY)");
+                tracing::info!(worker, "audio worker registered in Pro Audio (SCARLETT_AUDIO_PRIORITY)");
                 return Some(class);
             }
             THREAD_PRIORITY_HIGHEST
@@ -1591,7 +1591,7 @@ fn apply_decode_priority(priority: DecodePriority, worker: &str) -> Option<sched
     };
     // SAFETY: changes the calling thread's priority alone.
     let applied = baseline == 0 || unsafe { SetThreadPriority(GetCurrentThread(), baseline) } != 0;
-    tracing::info!(worker, ?priority, baseline, applied, "audio worker priority (LARP_AUDIO_PRIORITY)");
+    tracing::info!(worker, ?priority, baseline, applied, "audio worker priority (SCARLETT_AUDIO_PRIORITY)");
     None
 }
 
@@ -1626,10 +1626,10 @@ fn parse_no_endpoint_skip(raw: Option<&str>) -> bool {
 fn xma_no_endpoint_skip_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        let on = parse_no_endpoint_skip(std::env::var("LARP_XMA_NO_ENDPOINT_SKIP").ok().as_deref());
+        let on = parse_no_endpoint_skip(std::env::var("SCARLETT_XMA_NO_ENDPOINT_SKIP").ok().as_deref());
         tracing::info!(
             enabled = on,
-            "audio XMA: no-endpoint silence skip (LARP_XMA_NO_ENDPOINT_SKIP)"
+            "audio XMA: no-endpoint silence skip (SCARLETT_XMA_NO_ENDPOINT_SKIP)"
         );
         on
     })
@@ -1647,24 +1647,24 @@ pub fn set_no_audio_output(no_output: bool) {
     if skip && no_output != was {
         tracing::info!(
             no_output,
-            "audio XMA: no-endpoint decode skip state updated (LARP_XMA_NO_ENDPOINT_SKIP=1)"
+            "audio XMA: no-endpoint decode skip state updated (SCARLETT_XMA_NO_ENDPOINT_SKIP=1)"
         );
     }
 }
 
-/// Starts `LARP_XMA_WORKERS` (default 2, `#2458`) parallel XMA decoder threads
+/// Starts `SCARLETT_XMA_WORKERS` (default 2, `#2458`) parallel XMA decoder threads
 /// partitioned by `slot_index % workers` and wakes the worker owning `slot`.
 fn wake_decoder_slot(slot: u32) {
     static WORKERS: OnceLock<Vec<std::sync::Arc<WorkerWake>>> = OnceLock::new();
     let workers = WORKERS.get_or_init(|| {
-        let explicit = std::env::var("LARP_XMA_PRIORITY")
+        let explicit = std::env::var("SCARLETT_XMA_PRIORITY")
             .ok()
             .and_then(|v| v.trim().parse::<i32>().ok())
             .map(|priority| priority.clamp(-2, 2));
-        let audio_priority = std::env::var("LARP_AUDIO_PRIORITY").ok();
+        let audio_priority = std::env::var("SCARLETT_AUDIO_PRIORITY").ok();
         let priority = decode_priority(audio_priority.as_deref(), explicit, 1);
         let _ = xma_no_endpoint_skip_enabled();
-        let wanted = std::env::var("LARP_XMA_WORKERS")
+        let wanted = std::env::var("SCARLETT_XMA_WORKERS")
             .ok()
             .and_then(|v| v.trim().parse::<usize>().ok())
             .map_or(XMA_MAX_WORKERS, |n| n.clamp(1, XMA_MAX_WORKERS));
@@ -1733,7 +1733,7 @@ fn wake_decoder_slot(slot: u32) {
             ?priority,
             buffer_ms = ring_tuning.lead_ms,
             hold_ms = ring_tuning.hold_ms,
-            "XMA decoder: started (LARP_XMA_WORKERS / LARP_XMA_PRIORITY / LARP_AUDIO_BUFFER_MS / LARP_XMA_HOLD_MS)"
+            "XMA decoder: started (SCARLETT_XMA_WORKERS / SCARLETT_XMA_PRIORITY / SCARLETT_AUDIO_BUFFER_MS / SCARLETT_XMA_HOLD_MS)"
         );
         out
     });
@@ -3244,7 +3244,7 @@ mod tests {
         }
     }
 
-    /// `LARP_XMA_HOLD_MS` / `LARP_XMA_STARVE_MS`: a dry voice reports
+    /// `SCARLETT_XMA_HOLD_MS` / `SCARLETT_XMA_STARVE_MS`: a dry voice reports
     /// `INPUT_INVALID` immediately and holds overlap state; a refill during
     /// the hold resumes seamlessly without ending; past the hold its tail ends
     /// and a later refill brings it back.

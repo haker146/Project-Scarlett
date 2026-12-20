@@ -135,7 +135,7 @@ impl Retained {
 fn retention_cap() -> usize {
     static CAP: OnceLock<usize> = OnceLock::new();
     *CAP.get_or_init(|| {
-        std::env::var("LARP_PIPELINE_BLOBS_MEMORY_MB").ok()
+        std::env::var("SCARLETT_PIPELINE_BLOBS_MEMORY_MB").ok()
             .and_then(|value| value.trim().parse::<usize>().ok())
             .unwrap_or(1024)
             .saturating_mul(1 << 20)
@@ -144,7 +144,7 @@ fn retention_cap() -> usize {
 
 struct Store {
     entries: Option<PathBuf>,
-    /// Optional 2-file append-only packfile (`blobs.data` + `blobs.index`) when `LARP_PACKFILE_CACHE` is on.
+    /// Optional 2-file append-only packfile (`blobs.data` + `blobs.index`) when `SCARLETT_PACKFILE_CACHE` is on.
     pack: Option<Arc<blobs_pack::BlobsPack>>,
     /// Entries awaiting the disk writer.
     pending: Arc<Pending>,
@@ -254,7 +254,7 @@ fn store() -> Option<&'static Store> {
 }
 
 /// Whether compiled pipelines are kept on disk and loaded from there
-/// (`LARP_PIPELINE_BLOBS=0` turns that off). Off, every pipeline is made
+/// (`SCARLETT_PIPELINE_BLOBS=0` turns that off). Off, every pipeline is made
 /// without a blob and none is kept, while the lists of the title's
 /// creations are still read and written. Under Wine with Mesa RADV on
 /// RDNA2, pipelines made from their blobs drew corrupted geometry and hung
@@ -262,15 +262,15 @@ fn store() -> Option<&'static Store> {
 fn blobs_on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        let on = blobs_switch(std::env::var("LARP_PIPELINE_BLOBS").ok().as_deref());
+        let on = blobs_switch(std::env::var("SCARLETT_PIPELINE_BLOBS").ok().as_deref());
         if !on {
-            tracing::info!("pipeline blobs: off (LARP_PIPELINE_BLOBS=0), every pipeline is made anew");
+            tracing::info!("pipeline blobs: off (SCARLETT_PIPELINE_BLOBS=0), every pipeline is made anew");
         }
         on
     })
 }
 
-/// `LARP_PIPELINE_BLOBS`: `0` or `off` turns the blobs off; unset or any
+/// `SCARLETT_PIPELINE_BLOBS`: `0` or `off` turns the blobs off; unset or any
 /// other value keeps them.
 fn blobs_switch(value: Option<&str>) -> bool {
     !value.map(str::trim).is_some_and(|v| v == "0" || v.eq_ignore_ascii_case("off"))
@@ -412,7 +412,7 @@ fn merged_vkd3d_config(current: &str, want_app_cache: bool, want_no_heap_robustn
 /// Called before the host device is made: under Wine (vkd3d-proton), configures
 /// `VKD3D_CONFIG` for application pipeline-library caching (when pipelines are
 /// kept on disk) and `no_default_heap_robustness` (unless opted out via
-/// `LARP_VKD3D_NO_HEAP_ROBUSTNESS=0` or explicit `descriptor_heap_robustness`).
+/// `SCARLETT_VKD3D_NO_HEAP_ROBUSTNESS=0` or explicit `descriptor_heap_robustness`).
 ///
 /// vkd3d-proton reads `VKD3D_CONFIG` once, when the first
 /// device is made, from this process's environment.
@@ -422,7 +422,7 @@ pub(crate) fn prepare_host() {
     }
     let want_app_cache = DIR.get().is_some();
     let want_no_heap_robustness =
-        parse_no_heap_robustness(std::env::var("LARP_VKD3D_NO_HEAP_ROBUSTNESS").ok().as_deref());
+        parse_no_heap_robustness(std::env::var("SCARLETT_VKD3D_NO_HEAP_ROBUSTNESS").ok().as_deref());
     let current = std::env::var("VKD3D_CONFIG").unwrap_or_default();
     let Some(config) = merged_vkd3d_config(&current, want_app_cache, want_no_heap_robustness) else {
         return;
@@ -1035,20 +1035,20 @@ unsafe extern "C" {
 /// Driver compiler faults caught by [`invoke_create`].
 pub(crate) static FAULTS: AtomicU64 = AtomicU64::new(0);
 
-/// Whether `Create*PipelineState` calls are guarded (`LARP_COMPILER_GUARD`:
+/// Whether `Create*PipelineState` calls are guarded (`SCARLETT_COMPILER_GUARD`:
 /// `1`/`on`, `0`/`off`; on by default on AMD and Intel GPUs where driver
 /// compiler AVs can otherwise kill the process).
 fn compiler_guard_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        let on = match std::env::var("LARP_COMPILER_GUARD").ok().as_deref().map(str::trim) {
+        let on = match std::env::var("SCARLETT_COMPILER_GUARD").ok().as_deref().map(str::trim) {
             Some(v) if ["1", "on", "true", "yes"].iter().any(|w| v.eq_ignore_ascii_case(w)) => true,
             Some(v) if ["0", "off", "false", "no"].iter().any(|w| v.eq_ignore_ascii_case(w)) => false,
             _ => crate::host::host().is_some_and(|h| h.is_amd() || h.is_intel()),
         };
         tracing::info!(
             on,
-            "pipelines: driver compiler faults caught around host pipeline creation (LARP_COMPILER_GUARD)"
+            "pipelines: driver compiler faults caught around host pipeline creation (SCARLETT_COMPILER_GUARD)"
         );
         on
     })
@@ -1138,7 +1138,7 @@ where
         shaders = %label_now(),
         exception = %format_args!("{:#010x}", fault.code),
         at = %format!("{at}{access}"),
-        "host pipeline: driver shader compiler faulted, caught (LARP_COMPILER_GUARD); leaving pipeline out"
+        "host pipeline: driver shader compiler faulted, caught (SCARLETT_COMPILER_GUARD); leaving pipeline out"
     );
     Err(windows::core::Error::from(windows::Win32::Foundation::E_FAIL))
 }

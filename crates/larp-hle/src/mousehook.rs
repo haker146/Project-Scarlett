@@ -1,6 +1,6 @@
-//! Direct 1:1 mouse camera (`LARP_MOUSE_CAMERA=direct`, default on when MnK is
+//! Direct 1:1 mouse camera (`SCARLETT_MOUSE_CAMERA=direct`, default on when MnK is
 //! active), for build 1.0.2.1 (RVAs from the preferred base `0x140000000`). Set
-//! `LARP_MOUSE_CAMERA=stick` (or `0`/`off`) to restore emulated right-stick
+//! `SCARLETT_MOUSE_CAMERA=stick` (or `0`/`off`) to restore emulated right-stick
 //! camera control (`gameinput::mouse`).
 //!
 //! Direct mouse camera hook (GPL-3.0-or-later): the look hook and the radial
@@ -62,7 +62,7 @@ const RADIAL_HINT_MAX_AGE_US: u64 = 50_000;
 static UI_OR_WHEEL_CACHED: AtomicBool = AtomicBool::new(false);
 static LAST_UI_OR_WHEEL_US: AtomicU64 = AtomicU64::new(0);
 
-/// Adaptive anti-judder mode (`LARP_MOUSE_SMOOTH=auto|off|0|<0.35..1.0>`):
+/// Adaptive anti-judder mode (`SCARLETT_MOUSE_SMOOTH=auto|off|0|<0.35..1.0>`):
 /// exact-conservation residual carry that eliminates integer-count and frame-interval
 /// judder during smooth pans while emitting 100% immediately on direction reversals and flicks.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -384,11 +384,11 @@ static BLEND_LATCH: LazyLock<Mutex<CameraLatch>> = LazyLock::new(|| Mutex::new(C
 static START: LazyLock<Instant> = LazyLock::new(Instant::now);
 
 static SMOOTH_MODE: LazyLock<SmoothMode> = LazyLock::new(|| {
-    SmoothMode::parse(std::env::var("LARP_MOUSE_SMOOTH").ok().as_deref())
+    SmoothMode::parse(std::env::var("SCARLETT_MOUSE_SMOOTH").ok().as_deref())
 });
 
 static DIAG_ENABLED: LazyLock<bool> = LazyLock::new(|| {
-    std::env::var("LARP_MOUSE_DIAG")
+    std::env::var("SCARLETT_MOUSE_DIAG")
         .ok()
         .map(|v| v.trim().to_ascii_lowercase())
         .is_some_and(|v| matches!(v.as_str(), "1" | "on" | "true" | "yes"))
@@ -421,9 +421,9 @@ fn parse_direct_camera(value: Option<&str>) -> bool {
 fn wants_direct_camera(mnk: bool, warp: bool, controls: mouse::ControlsMode, value: Option<&str>) -> bool {
     parse_direct_camera(value) && (mnk || (warp && controls != mouse::ControlsMode::Pad))
 }
-/// Radians per count at `sensitivity = 1.0` (`LARP_MOUSE_CAMERA_SENS`).
+/// Radians per count at `sensitivity = 1.0` (`SCARLETT_MOUSE_CAMERA_SENS`).
 static CAMERA_SENS: LazyLock<f32> = LazyLock::new(|| {
-    std::env::var("LARP_MOUSE_CAMERA_SENS")
+    std::env::var("SCARLETT_MOUSE_CAMERA_SENS")
         .ok()
         .and_then(|v| v.trim().parse::<f32>().ok())
         .filter(|v| v.is_finite() && (0.00005..=0.05).contains(v))
@@ -461,7 +461,7 @@ fn bytes(base: usize, rva: usize, n: usize) -> Vec<u8> {
     unsafe { std::slice::from_raw_parts((base + rva) as *const u8, n) }.to_vec()
 }
 
-/// Whether the direct 1:1 mouse camera hook is installed (`LARP_MOUSE_CAMERA=direct`).
+/// Whether the direct 1:1 mouse camera hook is installed (`SCARLETT_MOUSE_CAMERA=direct`).
 pub fn active() -> bool {
     BASE.load(Ordering::Acquire) != 0
 }
@@ -587,7 +587,7 @@ fn record_diag(now: u64, dt_us: u64, raw_dx: i32, blend_hit: bool) {
             dt_avg_ms = format_args!("{avg_ms:.1}"),
             dt_max_ms = format_args!("{max_ms:.1}"),
             smooth = SMOOTH_MODE.label(),
-            "mouse diag (LARP_MOUSE_DIAG=1)"
+            "mouse diag (SCARLETT_MOUSE_DIAG=1)"
         );
         *d = DiagStats { window_start_us: now, dt_min_us: u64::MAX, ..Default::default() };
     }
@@ -870,7 +870,7 @@ pub unsafe fn install(base: usize) {
         mouse::mnk_enabled(),
         warp,
         mouse::controls_mode(),
-        std::env::var("LARP_MOUSE_CAMERA").ok().as_deref(),
+        std::env::var("SCARLETT_MOUSE_CAMERA").ok().as_deref(),
     );
     if !warp && !direct {
         return;
@@ -907,7 +907,7 @@ pub unsafe fn install(base: usize) {
             radians_per_count = *CAMERA_SENS,
             smooth = SMOOTH_MODE.label(),
             diag = *DIAG_ENABLED,
-            "mouse camera: direct 1:1 camera hook installed (LARP_MOUSE_CAMERA=direct)"
+            "mouse camera: direct 1:1 camera hook installed (SCARLETT_MOUSE_CAMERA=direct)"
         ),
         Err(e) => {
             BASE.store(0, Ordering::Release);

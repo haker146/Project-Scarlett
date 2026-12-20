@@ -667,7 +667,7 @@ mod placed_words_fast_tests {
         crate::cardmem::isolated_gpu_test_env(
             concat!(module_path!(), "::placed_words_fast_matches_words_for_with_pair_hashes_and_the_ring_on"),
             None,
-            &[("LARP_DESC_SHAPE_FAST", None), ("LARP_VIEW_SHAPES", None)],
+            &[("SCARLETT_DESC_SHAPE_FAST", None), ("SCARLETT_VIEW_SHAPES", None)],
             check_parity,
         );
     }
@@ -677,7 +677,7 @@ mod placed_words_fast_tests {
         crate::cardmem::isolated_gpu_test_env(
             concat!(module_path!(), "::placed_words_fast_matches_words_for_with_word_hashes_and_the_ring_off"),
             None,
-            &[("LARP_DESC_SHAPE_FAST", Some("0")), ("LARP_VIEW_SHAPES", Some("0"))],
+            &[("SCARLETT_DESC_SHAPE_FAST", Some("0")), ("SCARLETT_VIEW_SHAPES", Some("0"))],
             check_parity,
         );
     }
@@ -1260,14 +1260,14 @@ fn shape_at(n: usize) -> Option<&'static Shape> {
 static SHAPE_INDEX: [std::sync::atomic::AtomicU32; SHAPES * 2] =
     [const { std::sync::atomic::AtomicU32::new(0) }; SHAPES * 2];
 
-/// `LARP_DESC_SHAPE_FAST=0` disables 64-bit paired `shape_hash` and
+/// `SCARLETT_DESC_SHAPE_FAST=0` disables 64-bit paired `shape_hash` and
 /// single-lookup `named_words` fast path (default ON).
 #[inline]
 fn desc_shape_fast_on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| {
         !matches!(
-            std::env::var("LARP_DESC_SHAPE_FAST").ok().as_deref().map(str::trim),
+            std::env::var("SCARLETT_DESC_SHAPE_FAST").ok().as_deref().map(str::trim),
             Some("0" | "false" | "off" | "no")
         )
     })
@@ -1403,7 +1403,7 @@ fn shape_known(shape: &Shape, h: u64) -> Option<u32> {
     Some(n)
 }
 
-/// (`LARP_VIEW_SHAPES`, [`setnames`]) The record words of `view`, a placed
+/// (`SCARLETT_VIEW_SHAPES`, [`setnames`]) The record words of `view`, a placed
 /// buffer view at `address` of shape `shape`: a ring name for a view of
 /// per-frame memory whose shape has no number and was not seen in earlier
 /// frames, else the shape's number and the address as before.
@@ -1435,7 +1435,7 @@ fn named_words_hashed(view: &View, shape: Shape, h: u64, address: u64) -> Option
 }
 
 /// Whether the record words `i`, `generation` name a view by the ring of
-/// `LARP_VIEW_SHAPES` ([`setnames`]).
+/// `SCARLETT_VIEW_SHAPES` ([`setnames`]).
 fn is_ring_named(i: u32, generation: u32) -> bool {
     generation >> KIND_SHIFT == PLACED
         && (payload(i, generation) >> PLACED_ADDRESS_BITS) as u32 == setnames::FRAMED_SHAPE
@@ -1581,12 +1581,12 @@ fn mip_words(shape: u32, handle: u64) -> [u32; 2] {
 /// Kept for the run they took 16.7 GB after 70 minutes and the frame time
 /// doubled, which is the slowdown and the stuttering sound after long play.
 /// A descriptor names the view it was written with for a frame or a few, so
-/// the oldest of a million are long out of use. `LARP_OWNERLESS_VIEWS=<n>`
+/// the oldest of a million are long out of use. `SCARLETT_OWNERLESS_VIEWS=<n>`
 /// keeps `n` (0: all, as before).
 fn ownerless_cap() -> usize {
     static CAP: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     *CAP.get_or_init(|| {
-        std::env::var("LARP_OWNERLESS_VIEWS")
+        std::env::var("SCARLETT_OWNERLESS_VIEWS")
             .ok()
             .and_then(|v| v.trim().parse().ok())
             .unwrap_or(2 << 20)
@@ -2167,11 +2167,11 @@ pub(crate) fn writing(handle: u64) -> Writing<'static> {
 /// while uncontended fast-path reads pay zero overhead.
 const READ_SPINS: u32 = 127;
 /// Bounded `yield_now()` (`SwitchToThread`) passes before the `WaitOnAddress` tail
-/// when `LARP_DESC_WAIT_ON_ADDR=1` (default ON): frees `+2` Subrender cores promptly
+/// when `SCARLETT_DESC_WAIT_ON_ADDR=1` (default ON): frees `+2` Subrender cores promptly
 /// for preempted `NORMAL` writers instead of burning 32 failed same-CPU yields.
 const READ_YIELDS_WAIT: u32 = 4;
 /// Bounded `yield_now()` (`SwitchToThread`) passes before the 1 ms `Sleep` fallback
-/// when `LARP_DESC_WAIT_ON_ADDR=0`.
+/// when `SCARLETT_DESC_WAIT_ON_ADDR=0`.
 const READ_YIELDS: u32 = 32;
 /// Exponential backoff pause budget between consecutive yields (`1 + 2 + 4 + 8 + 16 + 32 = 63`).
 const READ_YIELD_SPINS: u32 = 63;
@@ -2206,7 +2206,7 @@ fn desc_wait_on_addr() -> bool {
     }
     static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ENABLED.get_or_init(|| {
-        parse_desc_wait_on_addr(std::env::var("LARP_DESC_WAIT_ON_ADDR").ok().as_deref())
+        parse_desc_wait_on_addr(std::env::var("SCARLETT_DESC_WAIT_ON_ADDR").ok().as_deref())
     })
 }
 

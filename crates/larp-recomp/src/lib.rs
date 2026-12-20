@@ -1,6 +1,6 @@
 //! Surgical recompilation of hot title functions in native Rust
-//! (`LARP_RECOMP=1|2`, a module list such as `LARP_RECOMP=lookup,spatial`,
-//! or per-subsystem overrides such as `LARP_RECOMP_SYNC=1`). Off by default.
+//! (`SCARLETT_RECOMP=1|2`, a module list such as `SCARLETT_RECOMP=lookup,spatial`,
+//! or per-subsystem overrides such as `SCARLETT_RECOMP_SYNC=1`). Off by default.
 //!
 //! Instead of lifting the entire x86-64 PE image to C/IR (the binary is already
 //! native x86-64), this module replaces selected hot graphics/allocator/sync
@@ -153,7 +153,7 @@ impl Config {
                         // interact with `larp`'s own `subrender` array moves, `descriptor_tables`,
                         // and `constant_uploads` hooks (enabling `render` under 8 subrender workers
                         // triggers DXGI_ERROR_DEVICE_HUNG 0x887A0006 in open world) and stay off
-                        // unless explicitly opted in via `LARP_RECOMP_RENDER=1`.
+                        // unless explicitly opted in via `SCARLETT_RECOMP_RENDER=1`.
                         cfg.tables = false;
                         cfg.ring = false;
                         cfg.readback = 0;
@@ -253,11 +253,11 @@ impl Config {
         cfg
     }
 
-    /// Reads `LARP_RECOMP` and per-subsystem overrides (`LARP_RECOMP_TABLES`,
-    /// `LARP_RECOMP_RING`, `LARP_RECOMP_READBACK`, `LARP_RECOMP_SYNC`,
-    /// `LARP_RECOMP_RENDER`, `LARP_RECOMP_LOOKUP`, `LARP_RECOMP_ALLOC`,
-    /// `LARP_RECOMP_LOD`, `LARP_RECOMP_SPATIAL`, `LARP_RECOMP_CORE`,
-    /// `LARP_RECOMP_JOBS`, `LARP_RECOMP_STREAM`, `LARP_RECOMP_SKIP_SAME`) from
+    /// Reads `SCARLETT_RECOMP` and per-subsystem overrides (`SCARLETT_RECOMP_TABLES`,
+    /// `SCARLETT_RECOMP_RING`, `SCARLETT_RECOMP_READBACK`, `SCARLETT_RECOMP_SYNC`,
+    /// `SCARLETT_RECOMP_RENDER`, `SCARLETT_RECOMP_LOOKUP`, `SCARLETT_RECOMP_ALLOC`,
+    /// `SCARLETT_RECOMP_LOD`, `SCARLETT_RECOMP_SPATIAL`, `SCARLETT_RECOMP_CORE`,
+    /// `SCARLETT_RECOMP_JOBS`, `SCARLETT_RECOMP_STREAM`, `SCARLETT_RECOMP_SKIP_SAME`) from
     /// the process environment. An unset master leaves all modules off unless
     /// a per-module override enables them.
     pub fn from_env() -> Self {
@@ -266,20 +266,20 @@ impl Config {
 
     fn from_vars(get: impl Fn(&str) -> Option<String>) -> Self {
         Self::parse(
-            get("LARP_RECOMP").as_deref(),
-            get("LARP_RECOMP_TABLES").as_deref(),
-            get("LARP_RECOMP_RING").as_deref(),
-            get("LARP_RECOMP_READBACK").as_deref(),
-            get("LARP_RECOMP_SYNC").as_deref(),
-            get("LARP_RECOMP_RENDER").as_deref(),
-            get("LARP_RECOMP_LOOKUP").as_deref(),
-            get("LARP_RECOMP_ALLOC").as_deref(),
-            get("LARP_RECOMP_LOD").as_deref(),
-            get("LARP_RECOMP_SPATIAL").as_deref(),
-            get("LARP_RECOMP_CORE").as_deref(),
-            get("LARP_RECOMP_JOBS").as_deref(),
-            get("LARP_RECOMP_STREAM").as_deref(),
-            get("LARP_RECOMP_SKIP_SAME").as_deref(),
+            get("SCARLETT_RECOMP").as_deref(),
+            get("SCARLETT_RECOMP_TABLES").as_deref(),
+            get("SCARLETT_RECOMP_RING").as_deref(),
+            get("SCARLETT_RECOMP_READBACK").as_deref(),
+            get("SCARLETT_RECOMP_SYNC").as_deref(),
+            get("SCARLETT_RECOMP_RENDER").as_deref(),
+            get("SCARLETT_RECOMP_LOOKUP").as_deref(),
+            get("SCARLETT_RECOMP_ALLOC").as_deref(),
+            get("SCARLETT_RECOMP_LOD").as_deref(),
+            get("SCARLETT_RECOMP_SPATIAL").as_deref(),
+            get("SCARLETT_RECOMP_CORE").as_deref(),
+            get("SCARLETT_RECOMP_JOBS").as_deref(),
+            get("SCARLETT_RECOMP_STREAM").as_deref(),
+            get("SCARLETT_RECOMP_SKIP_SAME").as_deref(),
         )
     }
 }
@@ -901,7 +901,7 @@ mod tests {
     #[test]
     fn standalone_recomp_defaults_and_overrides() {
         let config = |master: Option<&str>| {
-            Config::from_vars(|k| master.filter(|_| k == "LARP_RECOMP").map(str::to_owned))
+            Config::from_vars(|k| master.filter(|_| k == "SCARLETT_RECOMP").map(str::to_owned))
         };
         assert_eq!(config(None), Config::default());
         assert_eq!(config(None), config(Some("0")));
@@ -914,7 +914,7 @@ mod tests {
         let list = Config { lookup: true, spatial: true, ..Config::default() };
         assert_eq!(config(Some("lookup,spatial")), list);
         assert_eq!(
-            Config::from_vars(|k| matches!(k, "LARP_RECOMP_LOOKUP" | "LARP_RECOMP_SPATIAL").then(|| "1".into())),
+            Config::from_vars(|k| matches!(k, "SCARLETT_RECOMP_LOOKUP" | "SCARLETT_RECOMP_SPATIAL").then(|| "1".into())),
             list
         );
     }

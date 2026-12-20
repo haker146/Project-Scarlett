@@ -109,7 +109,7 @@ float3 environment_brdf(float3 f0, float alpha, float n_dot_v)
     return f0 * max(0.0, scale) + max(0.0, bias);
 }
 
-[RootSignature(LARP_RR_ROOT)]
+[RootSignature(SCARLETT_RR_ROOT)]
 [numthreads(8, 8, 1)]
 void larp_rr_decode(uint3 id : SV_DispatchThreadID)
 {
@@ -187,7 +187,7 @@ void larp_rr_decode(uint3 id : SV_DispatchThreadID)
 "#;
 
 fn source() -> String {
-    format!("#define LARP_RR_ROOT \"{ROOT}\"\n{SOURCE}")
+    format!("#define SCARLETT_RR_ROOT \"{ROOT}\"\n{SOURCE}")
 }
 
 /// The compiled pass.
@@ -712,7 +712,7 @@ mod tests {
     #[test]
     fn the_shader_matches_and_views_decode_srgb_albedo_only() {
         let s = source();
-        assert!(s.contains(&format!("#define LARP_RR_ROOT \"{ROOT}\"")));
+        assert!(s.contains(&format!("#define SCARLETT_RR_ROOT \"{ROOT}\"")));
         assert!(
             s.contains("2.0 / 4095.0")
                 && s.contains("(b.y & 15u) << 8")

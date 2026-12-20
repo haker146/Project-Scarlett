@@ -122,7 +122,7 @@ const HDR_DETAIL: [&str; 5] = [
     "hdr_paper_white",
     "hdr_brightness",
 ];
-const RELEASES: &str = "https://github.com/larp-more-better/larp-more-better/releases";
+const RELEASES: &str = "https://github.com/haker146/Project-Scarlett/releases";
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(crate) enum Page {
@@ -371,7 +371,7 @@ fn developer_mode() -> Option<bool> {
 }
 
 fn file_stamp(root: &Path) -> Stamp {
-    let meta = fs::metadata(root.join("lmb.toml")).ok()?;
+    let meta = fs::metadata(root.join(store::CONFIG_FILE)).ok()?;
     Some((meta.modified().ok()?, meta.len()))
 }
 
@@ -580,7 +580,7 @@ impl AppState {
                 self.cfg = cfg;
             }
             Err(e) => {
-                self.log(&format!("lmb.toml unavailable: {e:#}"));
+                self.log(&format!("scarlett.toml unavailable: {e:#}"));
                 if self.banner.is_none() {
                     self.banner = Some(format!("Settings unavailable · {e:#}"));
                 }
@@ -633,7 +633,7 @@ impl AppState {
                 self.stamp = file_stamp(&self.root);
             }
             Err(e) => {
-                self.log(&format!("Could not save lmb.toml: {e:#}"));
+                self.log(&format!("Could not save scarlett.toml: {e:#}"));
                 self.cfg = self.saved.clone();
             }
         }
@@ -759,7 +759,7 @@ impl AppState {
         let result = (|| -> Result<Option<String>> {
             ensure!(
                 file_stamp(&self.root) == self.stamp,
-                "lmb.toml changed outside the launcher"
+                "scarlett.toml changed outside the launcher"
             );
             let summary = self.cfg.diff_summary(&self.saved);
             store::save_lmb(&self.root, &self.cfg, &summary)
@@ -784,9 +784,9 @@ impl AppState {
                 self.save_error = Some(if reason.contains("game already running") {
                     "Could not save · close the game first".into()
                 } else if self.external {
-                    "Could not save · lmb.toml changed outside the launcher".into()
+                    "Could not save · scarlett.toml changed outside the launcher".into()
                 } else {
-                    format!("Could not save lmb.toml · {reason}")
+                    format!("Could not save scarlett.toml · {reason}")
                 });
                 Err(e.context("Could not save changes"))
             }
@@ -799,7 +799,7 @@ impl AppState {
                 self.cfg = cfg;
                 self.save_error = None;
             }
-            Err(e) => self.save_error = Some(format!("Could not read lmb.toml · {e:#}")),
+            Err(e) => self.save_error = Some(format!("Could not read scarlett.toml · {e:#}")),
         }
         self.pending = None;
         self.external = false;
@@ -817,7 +817,7 @@ impl AppState {
         }
         if self.pending.is_none() && self.cfg == self.saved && self.typing.is_none() {
             self.reload_cfg();
-            self.toast("Reloaded lmb.toml changes".into(), None);
+            self.toast("Reloaded scarlett.toml changes".into(), None);
         } else {
             self.external = true;
         }
@@ -1192,7 +1192,7 @@ impl AppState {
                 self.update = None;
                 self.toast(
                     format!(
-                        "Updated {} files · saves and lmb.toml kept · Restart the launcher",
+                        "Updated {} files · saves and scarlett.toml kept · Restart the launcher",
                         r.files_updated
                     ),
                     None,
@@ -1414,7 +1414,7 @@ impl AppState {
         let mut out = vec![];
         if self.external {
             out.push(Banner {
-                text: "lmb.toml changed outside the launcher".into(),
+                text: "scarlett.toml changed outside the launcher".into(),
                 buttons: vec![(EXT_RELOAD, "Reload"), (EXT_KEEP, "Keep mine")],
                 alert: true,
             });
@@ -1462,7 +1462,7 @@ impl AppState {
             if m.migrated {
                 out.push(Banner {
                     text: format!(
-                        "Settings moved to lmb.toml · {} kept",
+                        "Settings moved to scarlett.toml · {} kept",
                         m.migrated_keys.len()
                     ),
                     buttons: vec![(MIG_DISMISS, "Dismiss")],
@@ -1474,7 +1474,7 @@ impl AppState {
             out.push(Banner {
                 text: format!("{} available", u.tag),
                 buttons: vec![if u.asset_url.is_some() {
-                    (UPDATE_APPLY, "Update & preserve saves/lmb.toml")
+                    (UPDATE_APPLY, "Update & preserve saves/scarlett.toml")
                 } else {
                     (UPDATE_OPEN, "Download release")
                 }],
@@ -1579,7 +1579,7 @@ impl AppState {
             })?,
             EXT_RELOAD => {
                 self.reload_cfg();
-                self.toast("Reloaded lmb.toml".into(), None);
+                self.toast("Reloaded scarlett.toml".into(), None);
             }
             EXT_KEEP => {
                 self.external = false;
@@ -1720,17 +1720,17 @@ impl AppState {
                 return Ok(Action::Open(dir));
             }
             LMB_FILE | OVERRIDES => {
-                let path = core::inside(&root, Path::new("lmb.toml"))?;
+                let path = core::inside(&root, Path::new(store::CONFIG_FILE))?;
                 if !path.try_exists()? {
-                    self.save_now("Created lmb.toml", |_| Ok(()))?;
+                    self.save_now("Created scarlett.toml", |_| Ok(()))?;
                     if !path.try_exists()? {
-                        store::save_lmb(&root, &self.cfg, "Created lmb.toml")?;
+                        store::save_lmb(&root, &self.cfg, "Created scarlett.toml")?;
                         self.stamp = file_stamp(&root);
                     }
                 }
                 ensure!(
                     fs::symlink_metadata(&path)?.file_type().is_file(),
-                    "Cannot open lmb.toml"
+                    "Cannot open scarlett.toml"
                 );
                 return Ok(Action::Open(path));
             }

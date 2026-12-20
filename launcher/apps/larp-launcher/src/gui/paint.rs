@@ -8,18 +8,22 @@ use larp_launcher::preflight::HealthSeverity;
 const WHITE: Rgba = Rgba::hex(0xfffaff);
 const SUB: Rgba = Rgba::hex(0xc9c6dc);
 const CYAN: Rgba = Rgba::hex(0x67f4ed);
-const PINK: Rgba = Rgba::hex(0xff94b8);
+const PINK: Rgba = Rgba::hex(0xff5da2);
+const PINK_SOFT: Rgba = Rgba::hex(0xff94b8);
+const MINT: Rgba = Rgba::hex(0x2ee59d);
 const AMBER: Rgba = Rgba::hex(0xffc573);
 const BASE: Rgba = Rgba::hex(0x100e20);
-const PANEL: Rgba = Rgba::hex(0x201c33);
+const PANEL: Rgba = Rgba::hex(0x1d1830);
 const LINE: Rgba = Rgba::hex(0x4a415f);
 const DARK: Rgba = Rgba::hex(0x14090c);
 const ALERT: Rgba = Rgba::hex(0x482239);
 const GRAD: [Rgba; 3] = [
-    Rgba::hex(0xffc573),
+    Rgba::hex(0xff5da2),
     Rgba::hex(0xff9184),
-    Rgba::hex(0xff75b6),
+    Rgba::hex(0xffc573),
 ];
+const EMBEDDED_HERO: &[u8] = include_bytes!("../../../../assets/hero.jpg");
+const EMBEDDED_ICON: &[u8] = include_bytes!("../../../../assets/scarlett_icon.png");
 pub(crate) const LIST_TOP: f32 = 176.;
 pub(crate) const LIST_BOTTOM: f32 = 760.;
 const LIST_X: f32 = 48.;
@@ -30,13 +34,13 @@ const HEAD_H: f32 = 44.;
 const WARP_H: f32 = 112.;
 const SIDE_X: f32 = 844.;
 const SIDE_W: f32 = 388.;
-const TAB_W: [f32; 5] = [104., 128., 172., 204., 104.];
+const TAB_W: [f32; 5] = [84., 104., 140., 162., 82.];
 
 fn ty(size: f32) -> TypeToken {
-    let size = size.max(16.5);
+    let size = size.max(12.0);
     TypeToken {
         size,
-        line: size * 1.43,
+        line: size * 1.40,
         semibold: true,
     }
 }
@@ -68,8 +72,8 @@ fn load_artwork(
 }
 fn shade(img: &mut image::RgbaImage, s: f32, x: f32, y: f32, left: f32, floor: f32) {
     for (u, v, p) in img.enumerate_pixels_mut() {
-        let a = ((u as f32 / s - x - left) / 530.).clamp(0., 1.);
-        let b = ((v as f32 / s - y - 310.) / 237.).clamp(0., 1.);
+        let a = ((u as f32 / s - x - left) / 430.).clamp(0., 1.);
+        let b = ((v as f32 / s - y - 470.) / 290.).clamp(0., 1.);
         let f = (floor + (1. - floor) * a) * (1. - b * b * (3. - 2. * b));
         for (c, k) in p.0[..3].iter_mut().zip([16., 14., 32.]) {
             *c = (k + (*c as f32 - k) * f) as u8
@@ -77,12 +81,31 @@ fn shade(img: &mut image::RgbaImage, s: f32, x: f32, y: f32, left: f32, floor: f
         p.0[3] = 255;
     }
 }
+fn embedded_image(bytes: &[u8]) -> Option<DynamicImage> {
+    image::load_from_memory(bytes).ok()
+}
+fn brand_icon() -> &'static Option<DynamicImage> {
+    static ICON: std::sync::OnceLock<Option<DynamicImage>> = std::sync::OnceLock::new();
+    ICON.get_or_init(|| embedded_image(EMBEDDED_ICON))
+}
+fn stamp_icon(img: &mut image::RgbaImage, s: f32, x: f32, y: f32, filter: FilterType) {
+    if let Some(icon) = brand_icon() {
+        let side = (44. * s).round().max(1.) as u32;
+        let resized = icon.resize_exact(side, side, filter);
+        imageops::overlay(
+            img,
+            &resized,
+            ((x + 36.) * s).round() as i64,
+            ((y + 18.) * s).round() as i64,
+        );
+    }
+}
 pub(crate) fn tab_rects(x: f32, y: f32) -> [Rect; 5] {
-    let total: f32 = TAB_W.iter().sum::<f32>() + 12. * 4.;
-    let mut left = x + 1236. - total;
+    let total: f32 = TAB_W.iter().sum::<f32>() + 8. * 4.;
+    let mut left = x + (1280. - total) * 0.5 - 38.;
     std::array::from_fn(|i| {
-        let r = Rect::new(left, y + 18., TAB_W[i], 44.);
-        left += TAB_W[i] + 12.;
+        let r = Rect::new(left, y + 20., TAB_W[i], 40.);
+        left += TAB_W[i] + 8.;
         r
     })
 }
@@ -114,9 +137,11 @@ impl AppState {
         let game = self.game.clone();
         let art_dir = self.art.clone();
         let (logo, hero) = self.sources.get_or_insert_with(|| {
+            let custom_hero = load_artwork(&root, game.as_deref(), &art_dir, "launcher_hero")
+                .or_else(|| embedded_image(EMBEDDED_HERO));
             (
                 load_artwork(&root, game.as_deref(), &art_dir, "logo"),
-                load_artwork(&root, game.as_deref(), &art_dir, "launcher_hero"),
+                custom_hero,
             )
         });
         let (logo, hero) = (logo.as_ref(), hero.as_ref());
@@ -124,16 +149,22 @@ impl AppState {
         self.logo_art = logo.is_some();
         let mut img = if let Some(hero) = hero {
             let mut out = image::RgbaImage::from_pixel(w, h, image::Rgba([16, 14, 32, 255]));
-            let height = (w as f32 * 9. / 16.).round() as u32;
-            let resized = hero.resize_exact(w, height.max(1), filter);
-            imageops::overlay(&mut out, &resized, 0, 0);
+            let scale_x = w as f32 / hero.width().max(1) as f32;
+            let scale_y = h as f32 / hero.height().max(1) as f32;
+            let cover = scale_x.max(scale_y);
+            let rw = (hero.width() as f32 * cover).round().max(1.) as u32;
+            let rh = (hero.height() as f32 * cover).round().max(1.) as u32;
+            let resized = hero.resize_exact(rw, rh, filter);
+            let ox = (w as i64 - rw as i64) / 2;
+            let oy = (h as i64 - rh as i64) / 2;
+            imageops::overlay(&mut out, &resized, ox, oy);
             out
         } else {
             let dusk = larp_ui::backdrop::dusk(w, h);
             image::RgbaImage::from_raw(w, h, dusk.rgba).unwrap()
         };
         let mut plain = img.clone();
-        shade(&mut img, s, x, y, 70., 0.22);
+        shade(&mut img, s, x, y, 28., 0.16);
         if let Some(logo) = logo {
             shade(&mut plain, s, x, y, 440., 0.09);
             let mark = logo.resize_exact((356. * s) as u32, (200. * s) as u32, filter);
@@ -143,6 +174,8 @@ impl AppState {
                 ((x + 40.) * s) as i64,
                 ((y + 104.) * s) as i64,
             );
+            stamp_icon(&mut img, s, x, y, filter);
+            stamp_icon(&mut plain, s, x, y, filter);
             if !home {
                 std::mem::swap(&mut img, &mut plain)
             }
@@ -151,6 +184,8 @@ impl AppState {
                 height: h,
                 rgba: plain.into_raw(),
             });
+        } else {
+            stamp_icon(&mut img, s, x, y, filter);
         }
         self.backdrop = Image {
             width: w,
@@ -208,32 +243,50 @@ impl AppState {
     }
     fn button(&mut self, p: &mut Painter, id: u32, r: Rect, s: &str, active: bool) {
         let hot = id == PLAY || id == NEXT;
-        if hot {
-            p.gradient(r, GRAD, 12., 13.)
+        let is_tab = (NAV..NAV + 5).contains(&id);
+        let radius = if is_tab { 20. } else { 12. };
+        if hot || (is_tab && active) {
+            p.gradient(r, GRAD, 12., radius);
+            if hot {
+                p.border(r, PINK.alpha(0.55), 1., radius, Some((PINK.alpha(0.28), 8.)));
+            }
         } else {
             p.rect(
                 r,
                 if active {
                     CYAN
                 } else if self.highlighted(id) {
-                    Rgba::hex(0x36314c)
+                    Rgba::hex(0x362d4e)
+                } else if is_tab {
+                    Rgba::hex(0x231d38).with_alpha(200)
                 } else {
-                    PANEL
+                    PANEL.with_alpha(230)
                 },
-                12.,
+                radius,
             );
             if !active {
-                p.border(r, LINE, 1., 12., None)
+                p.border(
+                    r,
+                    if self.highlighted(id) {
+                        PINK.alpha(0.55)
+                    } else {
+                        LINE
+                    },
+                    1.,
+                    radius,
+                    None,
+                )
             }
         }
-        let size = if id == PLAY { 25. } else { 16. };
+        let size = if id == PLAY { 24. } else if is_tab { 15. } else { 16. };
         let t = fit(p, s, r.w - 16., size);
+        let dark_text = hot || active;
         p.text_center(
             &t,
             r.x + r.w * 0.5 + if id == PLAY { 12. } else { 0. },
             r.y + r.h * 0.5 + size * 0.35,
             ty(size),
-            if hot || active { DARK } else { WHITE },
+            if dark_text { DARK } else { WHITE },
         );
         if id == PLAY {
             p.shape(
@@ -250,8 +303,12 @@ impl AppState {
     fn toggle(&mut self, p: &mut Painter, id: u32, x: f32, y: f32, on: bool) {
         let t = if on { 24. } else { 0. };
         let dx = self.spring(1000 + id, t, t, SPRING_TOGGLE);
-        let (track, knob) = if on { (CYAN, BASE) } else { (LINE, WHITE) };
-        p.rect(Rect::new(x, y, 54., 30.), track, 15.);
+        if on {
+            p.gradient(Rect::new(x, y, 54., 30.), GRAD, 0., 15.);
+        } else {
+            p.rect(Rect::new(x, y, 54., 30.), LINE, 15.);
+        }
+        let knob = if on { DARK } else { WHITE };
         p.rect(Rect::new(x + 4. + dx, y + 4., 22., 22.), knob, 11.)
     }
     fn back(&mut self, p: &mut Painter, x: f32, y: f32, title: &str) {
@@ -265,28 +322,40 @@ impl AppState {
             let r = Rect::new(x + i as f32 * 240., y, 226., 110.);
             let on = selected == Some(i);
             let rec = recommended == i;
-            p.rect(r, if on { Rgba::hex(0x14353e) } else { PANEL }, 16.);
+            p.rect(
+                r,
+                if on {
+                    Rgba::hex(0x2d1836).with_alpha(238)
+                } else {
+                    PANEL.with_alpha(224)
+                },
+                16.,
+            );
             p.border(
                 r,
                 if on {
-                    CYAN
+                    PINK
                 } else if rec {
-                    AMBER.alpha(0.7)
+                    AMBER.alpha(0.85)
                 } else {
                     LINE
                 },
                 if on || rec { 2. } else { 1. },
                 16.,
-                None,
+                if on {
+                    Some((PINK.alpha(0.28), 6.))
+                } else {
+                    None
+                },
             );
             if rec {
                 label(p, "RECOMMENDED", r.x + 17., y + 26., 12., AMBER);
             }
             if on {
-                p.rect(Rect::new(r.right() - 28., y + 15., 11., 11.), CYAN, 6.);
+                p.rect(Rect::new(r.right() - 28., y + 15., 11., 11.), PINK, 6.);
             }
-            label(p, name, r.x + 17., y + 59., 20., WHITE);
-            let mut token = ty(16.5);
+            label(p, name, r.x + 17., y + 59., 19., WHITE);
+            let mut token = ty(13.5);
             while token.size > 12. && p.measure(subtitle, token, false) > r.w - 26. {
                 token.size -= 0.5;
             }
@@ -312,12 +381,17 @@ impl AppState {
         p.s = s;
         p.begin_slot(SLOT_MIDDLE);
         if self.page != Page::Home {
+            let top = if matches!(self.page, Page::Setup(_)) {
+                0.
+            } else {
+                y + 80.
+            };
             p.rect(
-                Rect::new(0., 0., w as f32 / s, h as f32 / s),
+                Rect::new(0., top, w as f32 / s, h as f32 / s - top),
                 BASE.with_alpha(if matches!(self.page, Page::Setup(_)) {
                     155
                 } else {
-                    251
+                    244
                 }),
                 0.,
             );
@@ -395,15 +469,26 @@ impl AppState {
         Ok(())
     }
     fn header(&mut self, p: &mut Painter, x: f32, y: f32) {
+        // Leave a clear 44x44 window around the embedded VI/S icon stamped into the backdrop.
+        let bar_bg = BASE.with_alpha(232);
+        p.rect(Rect::new(0., 0., x + 36., y + 80.), bar_bg, 0.);
+        p.rect(Rect::new(x + 36., 0., 44., y + 18.), bar_bg, 0.);
+        p.rect(Rect::new(x + 36., y + 62., 44., 18.), bar_bg, 0.);
         p.rect(
-            Rect::new(0., 0., x * 2. + 1280., y + 80.),
-            BASE.with_alpha(249),
+            Rect::new(x + 80., 0., x + 1200., y + 80.),
+            bar_bg,
             0.,
         );
-        let badge = Rect::new(x + 47., y + 25., 46., 30.);
-        p.gradient(badge, GRAD, 45., 8.);
-        p.text_center("LMB", badge.x + badge.w * 0.5, y + 47., ty(14.), DARK);
-        label(p, "LAUNCHER", badge.right() + 11., y + 48., 22., WHITE);
+        p.rect(Rect::new(0., y + 79., x * 2. + 1280., 1.), LINE.alpha(0.65), 0.);
+        p.border(
+            Rect::new(x + 36., y + 18., 44., 44.),
+            PINK.alpha(0.65),
+            1.,
+            10.,
+            None,
+        );
+        label(p, "PROJECT SCARLETT", x + 90., y + 40., 16., WHITE);
+        p.text("GTA VI UTILITY FORK", x + 90., y + 58., ty(12.0), PINK_SOFT, false);
         if matches!(self.page, Page::Launching | Page::Crash) {
             return;
         }
@@ -411,16 +496,42 @@ impl AppState {
         for (i, (t, r)) in TABS.iter().zip(tab_rects(x, y)).enumerate() {
             self.button(p, NAV + i as u32, r, t, current == Some(i))
         }
+        // Right side: real verification badge + Windows username pill
+        let (badge_text, badge_color) = match &self.release {
+            Some(r) => {
+                let short_ver = r.version.split('-').next().unwrap_or(&r.version);
+                (format!("{short_ver} · Verified"), MINT)
+            }
+            None => ("Read only".to_string(), AMBER),
+        };
+        let user = std::env::var("USERNAME")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| "User".into());
+        let user_fit = fit(p, &user, 108., 13.);
+        let uw = (p.measure(&user_fit, ty(13.), false) + 24.).max(58.);
+        let ur = Rect::new(x + 1244. - uw, y + 25., uw, 30.);
+        p.rect(ur, PANEL.with_alpha(230), 15.);
+        p.border(ur, LINE, 1., 15., None);
+        p.text_center(&user_fit, ur.x + ur.w * 0.5, ur.y + 21., ty(13.), SUB);
+
+        let bw = p.measure(&badge_text, ty(13.), false) + 28.;
+        let br = Rect::new(ur.x - bw - 8., y + 25., bw, 30.);
+        p.rect(br, badge_color.alpha(0.16), 15.);
+        p.border(br, badge_color.alpha(0.55), 1., 15., None);
+        p.rect(Rect::new(br.x + 10., br.y + 11., 8., 8.), badge_color, 4.);
+        p.text(&badge_text, br.x + 23., br.y + 21., ty(13.), badge_color, false);
+
         if self.external && self.page != Page::Home {
             let r = Rect::new(x + 35., y + 82., 1210., 36.);
             p.rect(r, ALERT, 8.);
             label(
                 p,
-                "lmb.toml changed outside the launcher",
+                "scarlett.toml changed outside the launcher",
                 r.x + 16.,
                 r.y + 25.,
                 16.,
-                PINK,
+                PINK_SOFT,
             );
             self.button(
                 p,
@@ -487,12 +598,25 @@ impl AppState {
     }
     fn home(&mut self, p: &mut Painter, x: f32, y: f32) {
         if !self.logo_art {
-            label(p, "Larp More Better", x + 48., y + 210., 46., WHITE);
-            label(p, "Launcher", x + 48., y + 274., 57., PINK);
+            label(p, "PROJECT", x + 48., y + 188., 44., WHITE);
+            label(p, "SCARLETT", x + 48., y + 244., 54., PINK);
+            let hash_line = match &self.release {
+                Some(r) => {
+                    let short_hash: String = r.hash.chars().take(12).collect();
+                    (format!("HASH VERIFIED · {short_hash}"), MINT)
+                }
+                None => ("NO VERIFIED BUILD".to_string(), AMBER),
+            };
+            let hw = p.measure(&hash_line.0, ty(13.), false) + 32.;
+            let hr = Rect::new(x + 48., y + 264., hw, 28.);
+            p.rect(hr, hash_line.1.alpha(0.16), 14.);
+            p.border(hr, hash_line.1.alpha(0.55), 1., 14., None);
+            p.rect(Rect::new(hr.x + 10., hr.y + 10., 8., 8.), hash_line.1, 4.);
+            p.text(&hash_line.0, hr.x + 24., hr.y + 20., ty(13.), hash_line.1, false);
         }
         self.button(p, PLAY, Rect::new(x + 48., y + 318., 304., 72.), "PLAY", false);
         let sub = fit(p, &self.subtitle(), 560., 17.);
-        label(p, &sub, x + 50., y + 420., 17., SUB);
+        label(p, &sub, x + 50., y + 420., 17., WHITE);
         if let Some(game) = &self.game {
             let name = game
                 .parent()
@@ -500,7 +624,7 @@ impl AppState {
                 .map(|n| n.to_string_lossy().into_owned())
                 .unwrap_or_default();
             let t = fit(p, &name, 560., 15.);
-            label(p, &t, x + 50., y + 448., 15., SUB.alpha(0.7));
+            label(p, &t, x + 50., y + 448., 15., SUB.alpha(0.85));
         }
         let mut slot = 0.;
         for b in self.banners() {
@@ -509,18 +633,18 @@ impl AppState {
             } else {
                 1.
             };
-            if slot + rows > 3. {
+            if slot + rows > 2. {
                 break;
             }
             self.banner_strip(
                 p,
-                Rect::new(x + 640., y + 92. + slot * 44., 592., 38. + (rows - 1.) * 24.),
+                Rect::new(x + 748., y + 96. + slot * 44., 488., 38. + (rows - 1.) * 24.),
                 &b,
             );
             slot += rows;
         }
-        self.health_panel(p, Rect::new(x + 640., y + 230., 592., 280.));
-        label(p, "Quality preset", x + 48., y + 531., 17., SUB);
+        self.health_panel(p, Rect::new(x + 748., y + 196., 488., 314.));
+        label(p, "PERFORMANCE PROFILES", x + 48., y + 531., 14., PINK_SOFT);
         let enabled = self.writable();
         self.cards(p, x + 48., y + 551., enabled);
         let mut left = x + 48.;
@@ -549,15 +673,33 @@ impl AppState {
         }
     }
     fn health_panel(&mut self, p: &mut Painter, r: Rect) {
-        boxy(p, r, PANEL.with_alpha(235));
-        label(p, "System health", r.x + 20., r.y + 34., 19., WHITE);
+        boxy(p, r, PANEL.with_alpha(214));
+        label(p, "SYSTEM HEALTH", r.x + 20., r.y + 32., 16., WHITE);
+        // Real hardware summary strip
+        let drv = self
+            .hw
+            .driver_version
+            .clone()
+            .unwrap_or_else(|| "N/A".into());
+        let vram = self
+            .hw
+            .dedicated_mib
+            .map(|m| format!("{:.1} GiB", m as f64 / 1024.))
+            .unwrap_or_else(|| "N/A".into());
+        let commit = self
+            .hw
+            .pagefile_mib
+            .map(|m| format!("{:.1} GiB", m as f64 / 1024.))
+            .unwrap_or_else(|| "N/A".into());
+        let meta = fit(p, &format!("Driver {drv} · VRAM {vram} · Commit {commit}"), r.w - 40., 12.5);
+        p.text(&meta, r.x + 20., r.y + 52., ty(12.5), SUB, false);
         let Some(report) = &self.health else {
             let t = if self.smoke {
                 "Health checks run when the launcher opens"
             } else {
                 "Checking your PC…"
             };
-            label(p, t, r.x + 20., r.y + 74., 16., SUB);
+            label(p, t, r.x + 20., r.y + 92., 16., SUB);
             return;
         };
         let mut checks: Vec<_> = report.checks.clone();
@@ -571,38 +713,38 @@ impl AppState {
             .filter(|c| c.severity != HealthSeverity::Ok)
             .count();
         let (pill, color) = match issues {
-            0 => ("All good".to_string(), CYAN),
+            0 => ("All good".to_string(), MINT),
             1 => ("1 issue".to_string(), AMBER),
             n => (format!("{n} issues"), AMBER),
         };
-        let pw = p.measure(&pill, ty(14.), false) + 24.;
-        let pr = Rect::new(r.right() - pw - 18., r.y + 14., pw, 28.);
-        p.rect(pr, color.alpha(0.2), 14.);
-        p.text_center(&pill, pr.x + pw * 0.5, pr.y + 20., ty(14.), color);
+        let pw = p.measure(&pill, ty(13.), false) + 24.;
+        let pr = Rect::new(r.right() - pw - 18., r.y + 12., pw, 26.);
+        p.rect(pr, color.alpha(0.18), 13.);
+        p.text_center(&pill, pr.x + pw * 0.5, pr.y + 19., ty(13.), color);
         for (i, c) in checks.iter().take(5).enumerate() {
-            let top = r.y + 58. + i as f32 * 44.;
+            let top = r.y + 66. + i as f32 * 47.;
             let dot = match c.severity {
                 HealthSeverity::Critical => PINK,
                 HealthSeverity::Warning => AMBER,
-                HealthSeverity::Ok => CYAN,
+                HealthSeverity::Ok => MINT,
             };
-            p.rect(Rect::new(r.x + 20., top + 12., 10., 10.), dot, 5.);
+            p.rect(Rect::new(r.x + 20., top + 12., 9., 9.), dot, 5.);
             let fix = match (c.id.as_str(), c.severity) {
                 (_, HealthSeverity::Ok) => None,
                 ("nvidia.shader_heap", _) => Some((HEAP, "Fix")),
                 ("windows.developer_mode", _) => Some((DEVELOPER, "Open settings")),
                 _ => None,
             };
-            let room = if fix.is_some() { 390. } else { 530. };
-            let t = fit(p, &c.title, room, 15.);
-            label(p, &t, r.x + 40., top + 21., 15., WHITE);
-            let d = fit(p, &c.detail, room, 13.);
-            p.text(&d, r.x + 40., top + 39., ty(13.), SUB, false);
+            let room = if fix.is_some() { r.w - 196. } else { r.w - 58. };
+            let t = fit(p, &c.title, room, 14.5);
+            label(p, &t, r.x + 38., top + 20., 14.5, WHITE);
+            let d = fit(p, &c.detail, room, 12.5);
+            p.text(&d, r.x + 38., top + 38., ty(12.5), SUB, false);
             if let Some((id, text)) = fix {
                 self.button(
                     p,
                     id,
-                    Rect::new(r.right() - 150., top + 4., 132., 34.),
+                    Rect::new(r.right() - 144., top + 4., 126., 34.),
                     text,
                     false,
                 );
@@ -642,7 +784,7 @@ impl AppState {
     }
     fn setup(&mut self, p: &mut Painter, x: f32, y: f32, n: u8) {
         let left = x + 96.;
-        label(p, "LARP MORE BETTER · SETUP", left, y + 113., 17., PINK);
+        label(p, "PROJECT SCARLETT · SETUP", left, y + 113., 17., PINK);
         for i in 0..3 {
             p.rect(
                 Rect::new(left + i as f32 * 83., y + 145., 73., 5.),
@@ -972,7 +1114,7 @@ impl AppState {
                 let f = ((v - min) as f32 / (max - min).max(1) as f32).clamp(0., 1.);
                 p.hit(id, Part::Row, r);
                 p.rect(track, LINE, 3.);
-                p.rect(Rect::new(track.x, track.y, track.w * f, 6.), CYAN, 3.);
+                p.gradient(Rect::new(track.x, track.y, (track.w * f).max(6.), 6.), GRAD, 0., 3.);
                 p.rect(
                     Rect::new(track.x + track.w * f - 9., r.y + 21., 18., 18.),
                     WHITE,
@@ -1040,36 +1182,116 @@ impl AppState {
         } else {
             self.focus
         };
-        let r = Rect::new(x + SIDE_X, y + LIST_TOP + 22., SIDE_W, 240.);
-        boxy(p, r, PANEL.with_alpha(235));
+        let r = Rect::new(x + SIDE_X, y + LIST_TOP + 22., SIDE_W, 224.);
+        boxy(p, r, PANEL.with_alpha(230));
         let row = (ROW..TITLE)
             .contains(&focus)
             .then(|| (focus - ROW) as usize)
             .and_then(|i| ROWS.get(i));
         if let Some(row) = row {
-            let t = fit(p, row.title, SIDE_W - 40., 19.);
-            label(p, &t, r.x + 20., r.y + 36., 19., WHITE);
-            p.wrap(row.help, r.x + 20., r.y + 68., SIDE_W - 40., ty(15.), SUB);
+            label(p, "SETTINGS OVERVIEW", r.x + 20., r.y + 24., 12., PINK_SOFT);
+            let t = fit(p, row.title, SIDE_W - 40., 18.);
+            label(p, &t, r.x + 20., r.y + 48., 18., WHITE);
+            p.wrap(row.help, r.x + 20., r.y + 78., SIDE_W - 40., ty(14.5), SUB);
             if HDR_DETAIL.contains(&row.key) && !self.cfg.display.hdr {
                 label(
                     p,
                     "Turn on HDR to change this.",
                     r.x + 20.,
-                    r.bottom() - 22.,
-                    14.,
+                    r.bottom() - 42.,
+                    13.5,
                     AMBER,
                 );
             }
         } else {
-            label(p, "Settings", r.x + 20., r.y + 36., 19., WHITE);
+            label(p, "SETTINGS OVERVIEW", r.x + 20., r.y + 24., 12., PINK_SOFT);
+            label(p, "Project Scarlett", r.x + 20., r.y + 48., 18., WHITE);
             p.wrap(
-                "Changes save automatically. Use Undo in the message at the bottom to go back.",
+                "Changes save automatically to scarlett.toml. Use Undo in the toast at the bottom to revert.",
                 r.x + 20.,
-                r.y + 68.,
+                r.y + 78.,
                 SIDE_W - 40.,
-                ty(15.),
+                ty(14.5),
                 SUB,
             );
+        }
+        p.text(
+            "Config: scarlett.toml · Auto-save enabled",
+            r.x + 20.,
+            r.bottom() - 18.,
+            ty(12.5),
+            MINT,
+            false,
+        );
+        if self.page == Page::Display {
+            let pr = Rect::new(x + SIDE_X, r.bottom() + 18., SIDE_W, 186.);
+            boxy(p, pr, PANEL.with_alpha(230));
+            label(p, "HDR CALIBRATION PREVIEW", pr.x + 20., pr.y + 28., 13., PINK_SOFT);
+            let capable = self.hw.selected_hdr_capable(&self.cfg.display.monitor);
+            let status = if !capable {
+                ("Display HDR not reported", AMBER)
+            } else if self.cfg.display.hdr {
+                ("HDR active", MINT)
+            } else {
+                ("HDR capable (off)", SUB)
+            };
+            label(p, status.0, pr.x + 20., pr.y + 54., 15., status.1);
+            let bar = Rect::new(pr.x + 20., pr.y + 74., pr.w - 40., 22.);
+            p.gradient(bar, [Rgba::hex(0x0b0a14), Rgba::hex(0xff5da2), Rgba::hex(0xfff5d6)], 0., 8.);
+            let peak = self.cfg.display.hdr_peak_nits.max(200);
+            let paper = self.cfg.display.hdr_paper_white.min(peak);
+            let marker = (paper as f32 / peak as f32).clamp(0.02, 0.98);
+            p.rect(Rect::new(bar.x + bar.w * marker - 1.5, bar.y - 4., 3., bar.h + 8.), WHITE, 1.);
+            p.text("0 nits", bar.x, bar.bottom() + 20., ty(12.), SUB, false);
+            p.text_right(
+                &format!("Peak {peak} nits"),
+                bar.right(),
+                bar.bottom() + 20.,
+                ty(12.),
+                AMBER,
+                false,
+            );
+            p.text(
+                &format!("Paper white: {paper} nits · Rec.2020 scale"),
+                pr.x + 20.,
+                pr.bottom() - 22.,
+                ty(12.5),
+                SUB,
+                false,
+            );
+            return;
+        }
+        if self.page == Page::Controls {
+            let pr = Rect::new(x + SIDE_X, r.bottom() + 18., SIDE_W, 196.);
+            boxy(p, pr, PANEL.with_alpha(230));
+            label(p, "INPUT DEVICE STATUS", pr.x + 20., pr.y + 28., 13., PINK_SOFT);
+            let ds = self.hw.dualsense_connected;
+            let (st, col) = if ds {
+                ("DualSense Connected (HID)", MINT)
+            } else {
+                ("DualSense Not Detected", SUB)
+            };
+            p.rect(Rect::new(pr.x + 20., pr.y + 44., 10., 10.), col, 5.);
+            label(p, st, pr.x + 38., pr.y + 54., 15., col);
+            // Vector DualSense outline silhouette
+            let cx = pr.x + pr.w * 0.5;
+            let cy = pr.y + 114.;
+            let shell = if ds { PINK.alpha(0.75) } else { LINE };
+            p.border(Rect::new(cx - 72., cy - 26., 144., 46.), shell, 2., 18., None);
+            p.border(Rect::new(cx - 84., cy + 4., 40., 46.), shell, 2., 16., None);
+            p.border(Rect::new(cx + 44., cy + 4., 40., 46.), shell, 2., 16., None);
+            p.rect(Rect::new(cx - 32., cy - 18., 64., 22.), if ds { PINK.alpha(0.18) } else { BASE }, 6.);
+            p.rect(Rect::new(cx - 26., cy + 12., 16., 16.), shell, 8.);
+            p.rect(Rect::new(cx + 10., cy + 12., 16., 16.), shell, 8.);
+            p.text(
+                "Haptics & adaptive triggers via USB / HID",
+                pr.x + 20.,
+                pr.bottom() - 18.,
+                ty(12.5),
+                SUB,
+                false,
+            );
+            return;
         }
         if self.page != Page::Graphics {
             return;
@@ -1198,13 +1420,13 @@ impl AppState {
             (LOGS, "Open logs folder", "Launcher and game logs".into()),
             (
                 LMB_FILE,
-                "Open lmb.toml",
+                "Open scarlett.toml",
                 "All launcher settings in one file".into(),
             ),
             (
                 OVERRIDES,
                 "Developer overrides",
-                format!("{overrides} active · edit [overrides] in lmb.toml"),
+                format!("{overrides} active · edit [overrides] in scarlett.toml"),
             ),
             (
                 INCLUDE_SAVE,

@@ -103,7 +103,7 @@ use windows::Win32::Graphics::Direct3D12::*;
 use crate::descriptor::View;
 
 const BUFFER: u32 = 1;
-/// Default cap on upload bytes waiting for a submission (`LARP_TEX_UPLOAD_BOUND_MB`,
+/// Default cap on upload bytes waiting for a submission (`SCARLETT_TEX_UPLOAD_BOUND_MB`,
 /// 64..=1024 MiB, default 256); past it an event's bytes are read and detiled at the drain.
 const DEFAULT_BOUND_MB: u64 = 256;
 static BOUND_HITS: AtomicU64 = AtomicU64::new(0);
@@ -135,9 +135,9 @@ fn upload_bound() -> u64 {
     static BYTES: OnceLock<u64> = OnceLock::new();
     *BYTES.get_or_init(|| {
         let default_mb = default_bound_mb(crate::heaps::host_vram(), total_ram());
-        let mb = parse_upload_bound_mb(std::env::var("LARP_TEX_UPLOAD_BOUND_MB").ok().as_deref(), default_mb);
+        let mb = parse_upload_bound_mb(std::env::var("SCARLETT_TEX_UPLOAD_BOUND_MB").ok().as_deref(), default_mb);
         if mb != DEFAULT_BOUND_MB {
-            tracing::info!(bound_mb = mb, default_mb, "texture events: queued upload bound set (LARP_TEX_UPLOAD_BOUND_MB)");
+            tracing::info!(bound_mb = mb, default_mb, "texture events: queued upload bound set (SCARLETT_TEX_UPLOAD_BOUND_MB)");
         }
         mb << 20
     })
@@ -503,7 +503,7 @@ pub(crate) struct Hosted {
     rest: D3D12_RESOURCE_STATES,
     /// The first title level from which every level's bytes were there at
     /// its last read that went into a copy (`NEVER_READ`,
-    /// `NONE_THERE`): its views start there (`LARP_FILLED_LEVELS`, [`find`]);
+    /// `NONE_THERE`): its views start there (`SCARLETT_FILLED_LEVELS`, [`find`]);
     /// for `crate::texlevels` too.
     present: std::sync::atomic::AtomicU32,
     heap: AtomicU64,
@@ -1330,7 +1330,7 @@ struct Queue {
     /// Title slots the events wrote, to make at the drain.
     mirrors: Vec<u64>,
     /// Title slots showing a texture whose levels with bytes changed, made
-    /// again at the drain after its copy (`LARP_FILLED_LEVELS`).
+    /// again at the drain after its copy (`SCARLETT_FILLED_LEVELS`).
     remakes: Vec<u64>,
     /// Title slots to make null at the drain if their host slot still shows
     /// that texture (its memory was released).
@@ -1622,7 +1622,7 @@ fn complete_from(address: u64, shape: &Shape) -> u32 {
         .unwrap_or(NONE_THERE)
 }
 
-/// `LARP_FILLED_LEVELS` (on; `=0` or `=off` disables it): a placed texture
+/// `SCARLETT_FILLED_LEVELS` (on; `=0` or `=off` disables it): a placed texture
 /// whose read found pages of its finer levels not yet committed (zeros, black)
 /// is shown from the first level whose bytes were all there ([`find`],
 /// [`shown_from`]); its slots are remade when that level changes
@@ -1632,10 +1632,10 @@ fn filled_on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
         let on = !matches!(
-            std::env::var("LARP_FILLED_LEVELS").ok().as_deref().map(str::trim),
+            std::env::var("SCARLETT_FILLED_LEVELS").ok().as_deref().map(str::trim),
             Some("0") | Some("off") | Some("OFF") | Some("false") | Some("FALSE")
         );
-        tracing::info!(on, "textures: views start at the first level whose bytes are there (LARP_FILLED_LEVELS)");
+        tracing::info!(on, "textures: views start at the first level whose bytes are there (SCARLETT_FILLED_LEVELS)");
         on
     })
 }
@@ -1816,7 +1816,7 @@ fn filled_read(late: &Late, before: u32) {
                 address = format_args!("{:#x}", late.address),
                 held,
                 first_with_bytes = now,
-                "textures: a read found levels without bytes; its views start at the first level with bytes (LARP_FILLED_LEVELS; said at powers of two)"
+                "textures: a read found levels without bytes; its views start at the first level with bytes (SCARLETT_FILLED_LEVELS; said at powers of two)"
             );
         }
     } else if WATCH_STATS[0].load(Relaxed) > 0
@@ -3931,12 +3931,12 @@ mod own_write_tests {
     #[test]
     fn release_before_dispatch_and_storage_switch_off() {
         // Isolate the global registry, queue and once-read environment.
-        const CHILD: &str = "LARP_TEST_STORAGE_WRITE_CHILD";
+        const CHILD: &str = "SCARLETT_TEST_STORAGE_WRITE_CHILD";
         if std::env::var_os(CHILD).is_none() {
             let child = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", "texevents::own_write_tests::release_before_dispatch_and_storage_switch_off"])
                 .env(CHILD, "1")
-                .env("LARP_TEXEVENTS_OURS_ASYNC", "0")
+                .env("SCARLETT_TEXEVENTS_OURS_ASYNC", "0")
                 .output().unwrap();
             assert!(child.status.success() && String::from_utf8_lossy(&child.stdout).contains("1 passed"), "{child:?}");
             return;
@@ -4782,9 +4782,9 @@ fn parse_bink_pool(raw: Option<&str>) -> bool {
 fn bink_pool_on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        let on = parse_bink_pool(std::env::var("LARP_BINK_POOL").ok().as_deref());
+        let on = parse_bink_pool(std::env::var("SCARLETT_BINK_POOL").ok().as_deref());
         if !on {
-            tracing::info!("texture events: dedicated Bink video staging pool disabled (LARP_BINK_POOL=0)");
+            tracing::info!("texture events: dedicated Bink video staging pool disabled (SCARLETT_BINK_POOL=0)");
         }
         on
     })
@@ -5108,7 +5108,7 @@ pub(crate) struct Drained {
     pub(crate) unbind: Vec<(u64, Arc<Hosted>)>,
     pub(crate) uploads: Vec<Upload>,
     pub(crate) mirrors: Vec<u64>,
-    /// Slots made again whatever their record (`LARP_FILLED_LEVELS`).
+    /// Slots made again whatever their record (`SCARLETT_FILLED_LEVELS`).
     pub(crate) remakes: Vec<u64>,
 }
 
@@ -6837,16 +6837,16 @@ thread_local! {
 fn same_placed_record_promotes_live_and_staged_srvs_twice() {
     use crate::descriptor::{self, stage};
 
-    const CHILD: &str = "LARP_TEST_PLACED_MIP_PROMOTION_CHILD";
+    const CHILD: &str = "SCARLETT_TEST_PLACED_MIP_PROMOTION_CHILD";
     if std::env::var_os(CHILD).is_none() {
         let exe = std::env::current_exe().unwrap();
         for mode in ["0", "1"] {
             let output = std::process::Command::new(&exe)
                 .args(["--exact", "texevents::same_placed_record_promotes_live_and_staged_srvs_twice"])
                 .env(CHILD, mode)
-                .env("LARP_W4_PLACED_SRV_CACHE", mode)
-                .env("LARP_FILLED_LEVELS", "1")
-                .env("LARP_ASYNC_RESIDENT", "0")
+                .env("SCARLETT_W4_PLACED_SRV_CACHE", mode)
+                .env("SCARLETT_FILLED_LEVELS", "1")
+                .env("SCARLETT_ASYNC_RESIDENT", "0")
                 .output()
                 .unwrap();
             assert!(output.status.success(), "cache={mode}: {} {}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));

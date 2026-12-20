@@ -273,8 +273,11 @@ fn copy_tree_no_links(
         let entry = entry?;
         let name = entry.file_name();
         let name_str = name.to_string_lossy();
-        // Never copy or clobber lmb.toml or cache folders!
-        if name_str.eq_ignore_ascii_case("lmb.toml") || name_str.eq_ignore_ascii_case("cache") {
+        // Never copy or clobber scarlett.toml, lmb.toml, or cache folders!
+        if name_str.eq_ignore_ascii_case("scarlett.toml")
+            || name_str.eq_ignore_ascii_case("lmb.toml")
+            || name_str.eq_ignore_ascii_case("cache")
+        {
             continue;
         }
         let sp = entry.path();
@@ -368,10 +371,12 @@ pub fn import_saves(
         let Some(rel) = entry.enclosed_name() else {
             bail!("Refusing unsafe zip entry path");
         };
-        // Never allow lmb.toml or cache components in save archive
+        // Never allow scarlett.toml, lmb.toml, or cache components in save archive
         if rel.components().any(|c| {
             let s = c.as_os_str().to_string_lossy();
-            s.eq_ignore_ascii_case("lmb.toml") || s.eq_ignore_ascii_case("cache")
+            s.eq_ignore_ascii_case("scarlett.toml")
+                || s.eq_ignore_ascii_case("lmb.toml")
+                || s.eq_ignore_ascii_case("cache")
         }) {
             continue;
         }

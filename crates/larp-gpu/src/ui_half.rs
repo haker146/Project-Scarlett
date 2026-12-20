@@ -20,8 +20,8 @@ fn toggle(raw: Option<&str>) -> bool {
 fn enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        let on = toggle(std::env::var("LARP_UI_HALF").ok().as_deref());
-        tracing::info!(on, "interface targets: half-size host copies {} (LARP_UI_HALF)", if on { "allowed" } else { "off" });
+        let on = toggle(std::env::var("SCARLETT_UI_HALF").ok().as_deref());
+        tracing::info!(on, "interface targets: half-size host copies {} (SCARLETT_UI_HALF)", if on { "allowed" } else { "off" });
         on
     })
 }
@@ -75,7 +75,7 @@ pub(crate) fn halved(texture: &ID3D12Resource) {
     SAID.call_once(|| {
         tracing::info!(
             "interface targets: host copies made 1920x1080 for a card sharing its alias pool and a 1080p output (4K on the \
-             console; set by LARP_UI_HALF=1)"
+             console; set by SCARLETT_UI_HALF=1)"
         )
     });
 }
@@ -186,7 +186,7 @@ mod tests {
         assert!(!rescales([1, 2]));
     }
 
-    const CHILD: &str = "LARP_TEST_UI_HALF_CHILD";
+    const CHILD: &str = "SCARLETT_TEST_UI_HALF_CHILD";
 
     fn made(flags: u32) -> (u64, u32, bool) {
         let words: [u32; 14] = [3, 0, 0, 0, 3840, 0, 2160, 1 | 1 << 16, 28, 1, 0, 0, flags, 0];
@@ -230,13 +230,13 @@ mod tests {
                 "--nocapture",
             ])
             .env(CHILD, format!("{size}:{halves}"))
-            .env("LARP_ALIAS_SHARE", share);
+            .env("SCARLETT_ALIAS_SHARE", share);
             match opt_in {
-                Some(value) => run.env("LARP_UI_HALF", value),
-                None => run.env_remove("LARP_UI_HALF"),
+                Some(value) => run.env("SCARLETT_UI_HALF", value),
+                None => run.env_remove("SCARLETT_UI_HALF"),
             };
             let status = run.status().expect("a child test run");
-            assert!(status.success(), "share {share}, output {size}, LARP_UI_HALF {opt_in:?}: halved {halves} expected");
+            assert!(status.success(), "share {share}, output {size}, SCARLETT_UI_HALF {opt_in:?}: halved {halves} expected");
         }
     }
 }

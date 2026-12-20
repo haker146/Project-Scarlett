@@ -82,12 +82,12 @@ fn compact_card(dedicated: u64, mid: bool) -> bool {
 
 fn split_card_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    crate::perf_flags::env_bool_default_on(&ON, "LARP_SPLIT_CARD", "isolate RT and geometry card sub-heaps")
+    crate::perf_flags::env_bool_default_on(&ON, "SCARLETT_SPLIT_CARD", "isolate RT and geometry card sub-heaps")
 }
 
 /// Isolate stationary RT/geometry sub-heaps from transient `Kind::Card` heaps
 /// unconditionally across all VRAM tiers (including >=16 GiB GPUs) unless
-/// opted out via `LARP_SPLIT_CARD=0`, so 1-4 MiB tiles cannot pin 128 MiB
+/// opted out via `SCARLETT_SPLIT_CARD=0`, so 1-4 MiB tiles cannot pin 128 MiB
 /// transient buffer heaps.
 fn split_card_with(dedicated: u64, mid: bool, enabled: bool) -> bool {
     enabled || compact_card(dedicated, mid)
@@ -136,7 +136,7 @@ pub(crate) fn idle_pool_ttl() -> Duration {
     Duration::from_secs(if low_ram() { 30 } else { 60 })
 }
 
-/// Clamp LARP_PC_HEAP_MB to 32–128 MiB and round up to a supported size.
+/// Clamp SCARLETT_PC_HEAP_MB to 32–128 MiB and round up to a supported size.
 fn pc_heap_override(raw: Option<&str>) -> Option<u64> {
     let mib = raw?.trim().parse::<u64>().ok()?;
     Some(mib.clamp(32, 128).next_power_of_two() << 20)
@@ -153,7 +153,7 @@ fn heap_size(kind: Kind, dedicated: u64) -> u64 {
         return card_heap_size(kind, dedicated);
     }
     static OVERRIDE: OnceLock<Option<u64>> = OnceLock::new();
-    let override_bytes = *OVERRIDE.get_or_init(|| pc_heap_override(std::env::var("LARP_PC_HEAP_MB").ok().as_deref()));
+    let override_bytes = *OVERRIDE.get_or_init(|| pc_heap_override(std::env::var("SCARLETT_PC_HEAP_MB").ok().as_deref()));
     pc_heap_size(dedicated, physical_ram(), override_bytes)
 }
 
@@ -281,11 +281,11 @@ struct Heap {
 
 /// How long extra empty PC (`Upload`/`ReadBack`/`Shared`) heaps are
 /// retained before release to eliminate `CreateHeap` / OS-zeroing thrash (`#3571`).
-/// `LARP_HEAP_HOLD_S=0` restores immediate release.
+/// `SCARLETT_HEAP_HOLD_S=0` restores immediate release.
 fn pc_empty_hold() -> std::time::Duration {
     static HOLD: std::sync::OnceLock<std::time::Duration> = std::sync::OnceLock::new();
     *HOLD.get_or_init(|| {
-        let secs = std::env::var("LARP_HEAP_HOLD_S")
+        let secs = std::env::var("SCARLETT_HEAP_HOLD_S")
             .ok()
             .and_then(|v| v.trim().parse::<u64>().ok())
             .unwrap_or(60);
@@ -294,12 +294,12 @@ fn pc_empty_hold() -> std::time::Duration {
 }
 
 /// Minimum idle dwell before a periodic soft-pressure sweep releases an empty
-/// `Kind::Card` heap (`LARP_CARD_HEAP_HOLD_S`, default 3 s) to avoid 1 Hz
+/// `Kind::Card` heap (`SCARLETT_CARD_HEAP_HOLD_S`, default 3 s) to avoid 1 Hz
 /// `CreateHeap` / destroy thrash across frame-to-frame transient buffers.
 fn card_empty_hold() -> std::time::Duration {
     static HOLD: std::sync::OnceLock<std::time::Duration> = std::sync::OnceLock::new();
     *HOLD.get_or_init(|| {
-        let secs = std::env::var("LARP_CARD_HEAP_HOLD_S")
+        let secs = std::env::var("SCARLETT_CARD_HEAP_HOLD_S")
             .ok()
             .and_then(|v| v.trim().parse::<u64>().ok())
             .unwrap_or(3);
@@ -658,7 +658,7 @@ fn card_spares() -> usize {
     if let Some(&n) = KEPT.get() {
         return n;
     }
-    let raw = std::env::var("LARP_HEAP_SPARES").ok();
+    let raw = std::env::var("SCARLETT_HEAP_SPARES").ok();
     let vram = dedicated();
     if vram == 0 {
         return card_spares_for(raw.as_deref(), 0);
@@ -1249,7 +1249,7 @@ mod tests {
     #[test]
     fn heap_size_reads_pc_override_for_all_pc_kinds_without_resizing_card_heaps() {
         // The override is read once per process. Test each value in a fresh libtest instance.
-        const EXPECTED_MIB: &str = "LARP_TEST_PC_HEAP_EXPECTED_MIB";
+        const EXPECTED_MIB: &str = "SCARLETT_TEST_PC_HEAP_EXPECTED_MIB";
         let name = concat!(module_path!(), "::heap_size_reads_pc_override_for_all_pc_kinds_without_resizing_card_heaps")
             .split_once("::").unwrap().1;
         if let Ok(mib) = std::env::var(EXPECTED_MIB) {
@@ -1267,12 +1267,12 @@ mod tests {
             let output = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", name, "--nocapture"])
                 .env(EXPECTED_MIB, mib)
-                .env("LARP_PC_HEAP_MB", value)
+                .env("SCARLETT_PC_HEAP_MB", value)
                 .output().unwrap();
             let stdout = String::from_utf8_lossy(&output.stdout);
             assert!(
                 output.status.success() && stdout.contains("1 passed"),
-                "LARP_PC_HEAP_MB={value}: {}
+                "SCARLETT_PC_HEAP_MB={value}: {}
 {stdout}
 {}",
                 output.status,
@@ -1569,7 +1569,7 @@ mod lifetime_heap_tests {
                     piece_len(Kind::CardSlabs, 4 << 20, card_heap_size_with_split(Kind::CardSlabs, vram, mid, true)),
                     Some(4 << 20)
                 );
-                // Opting out (`LARP_SPLIT_CARD=0`) restores legacy collapse on >=16 GiB.
+                // Opting out (`SCARLETT_SPLIT_CARD=0`) restores legacy collapse on >=16 GiB.
                 assert!(!split_card_with(vram, mid, false));
                 for kind in CARD_KINDS {
                     assert_eq!(kind.resolved_with_split(vram, mid, false), Kind::Card);
@@ -1708,7 +1708,7 @@ mod lifetime_heap_tests {
         let start = Instant::now();
         let size = card_heap_size(Kind::Card, 8 << 30);
 
-        // Double OOM refusal with LARP_COMMIT_GIVE_BACK=1: triggers reclaim ONCE, retries ONCE (2 attempts), sets refused_at.
+        // Double OOM refusal with SCARLETT_COMMIT_GIVE_BACK=1: triggers reclaim ONCE, retries ONCE (2 attempts), sets refused_at.
         let mut attempts = 0u32;
         let mut reclaims = 0u32;
         let res = take_with_commit_retry(
@@ -1752,7 +1752,7 @@ mod lifetime_heap_tests {
         assert!(matches!(cooled, Ok(None)));
         assert_eq!(cooled_attempts, 0);
 
-        // LARP_COMMIT_GIVE_BACK=0 skips reclaim and retry completely.
+        // SCARLETT_COMMIT_GIVE_BACK=0 skips reclaim and retry completely.
         let table_off = Mutex::new([const { Pool { heaps: Vec::new(), refused_at: None } }; KIND_COUNT]);
         let (mut attempts_off, mut reclaims_off) = (0u32, 0u32);
         let res_off = take_with_commit_retry(
@@ -1773,7 +1773,7 @@ mod lifetime_heap_tests {
             },
         );
         assert!(matches!(res_off, Ok(None)));
-        assert_eq!((attempts_off, reclaims_off), (1, 0), "LARP_COMMIT_GIVE_BACK=0 must not retry or reclaim");
+        assert_eq!((attempts_off, reclaims_off), (1, 0), "SCARLETT_COMMIT_GIVE_BACK=0 must not retry or reclaim");
         assert!(table_off.lock().unwrap()[Kind::Card as usize].refused_at.is_some());
     }
 

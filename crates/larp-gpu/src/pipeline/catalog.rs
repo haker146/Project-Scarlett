@@ -1,6 +1,6 @@
 //! The pipeline catalogs' bytes: a read-only memory mapping of the file's
 //! length at open, or a private copy where that is not wanted or not
-//! possible (`LARP_CATALOG_MMAP=0`, a system without file mappings).
+//! possible (`SCARLETT_CATALOG_MMAP=0`, a system without file mappings).
 //!
 //! The view covers the file's length at open. Later appends do not extend
 //! the view, and a view must be dropped before its file is truncated. The valid length (the bytes up to the
@@ -82,7 +82,7 @@ enum Source {
 
 impl Catalog {
     /// The file at `path` as a read-only mapping (a private copy when
-    /// `LARP_CATALOG_MMAP=0` or the mapping fails), cut at `valid_len`.
+    /// `SCARLETT_CATALOG_MMAP=0` or the mapping fails), cut at `valid_len`.
     /// A missing file is an empty catalog.
     pub(crate) fn open(path: &Path, valid_len: impl FnOnce(&[u8]) -> u64) -> io::Result<Self> {
         Self::open_with(path, mmap_enabled(), valid_len)
@@ -269,11 +269,11 @@ impl Drop for Mapped {
     }
 }
 
-/// Whether catalogs are mapped: on unless `LARP_CATALOG_MMAP` says off.
+/// Whether catalogs are mapped: on unless `SCARLETT_CATALOG_MMAP` says off.
 /// The environment is read once, on the first catalog.
 fn mmap_enabled() -> bool {
     static ENABLED: OnceLock<bool> = OnceLock::new();
-    *ENABLED.get_or_init(|| parse_mmap(std::env::var("LARP_CATALOG_MMAP").ok().as_deref()))
+    *ENABLED.get_or_init(|| parse_mmap(std::env::var("SCARLETT_CATALOG_MMAP").ok().as_deref()))
 }
 
 pub(super) fn parse_mmap(value: Option<&str>) -> bool {

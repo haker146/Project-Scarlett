@@ -18,7 +18,7 @@ static RECORDERS: AtomicU32 = AtomicU32::new(8);
 static TRACKING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 pub fn configure() {
-    let Some(raw) = std::env::var_os("LARP_CS_SPIN_FLOOR") else {
+    let Some(raw) = std::env::var_os("SCARLETT_CS_SPIN_FLOOR") else {
         return;
     };
     let Some(floor) = raw
@@ -26,7 +26,7 @@ pub fn configure() {
         .and_then(|value| value.trim().parse::<u32>().ok())
         .filter(|&value| value <= MAX_FLOOR)
     else {
-        tracing::warn!(value = %raw.to_string_lossy(), "LARP_CS_SPIN_FLOOR requires an integer from 0 through {MAX_FLOOR}");
+        tracing::warn!(value = %raw.to_string_lossy(), "SCARLETT_CS_SPIN_FLOOR requires an integer from 0 through {MAX_FLOOR}");
         return;
     };
     if floor == 0 {

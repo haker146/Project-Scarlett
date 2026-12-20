@@ -509,7 +509,7 @@ impl Catalog {
             if let Some(e) = &s.env {
                 ensure!(
                     envs.insert(e)
-                        && e.starts_with("LARP_")
+                        && (e.starts_with("SCARLETT_") || e.starts_with("LARP_"))
                         && e.len() > 5
                         && !dormant(e, false)
                         && e.bytes()

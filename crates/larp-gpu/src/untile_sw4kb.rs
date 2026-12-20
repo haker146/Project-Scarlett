@@ -64,8 +64,8 @@ pub(crate) fn mode() -> Mode {
     static MODE: OnceLock<Mode> = OnceLock::new();
     *MODE.get_or_init(|| {
         let m = parse_mode(
-            std::env::var("LARP_GPU_UNTILE_SW4KB").ok().as_deref(),
-            std::env::var("LARP_GPU_UNTILE_BG").ok().as_deref(),
+            std::env::var("SCARLETT_GPU_UNTILE_SW4KB").ok().as_deref(),
+            std::env::var("SCARLETT_GPU_UNTILE_BG").ok().as_deref(),
         );
         if m != Mode::Off {
             tracing::info!(?m, "streamed mip GPU untile mode");

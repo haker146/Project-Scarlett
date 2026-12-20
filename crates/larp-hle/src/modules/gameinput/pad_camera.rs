@@ -37,7 +37,7 @@ pub(super) fn binding() -> Bind {
     if let Some(bind) = Bind::from_choice(BIND.load(Ordering::Relaxed)) {
         return bind;
     }
-    let start = Bind::from_text(&std::env::var("LARP_PAD_FIRST_PERSON").unwrap_or_default());
+    let start = Bind::from_text(&std::env::var("SCARLETT_PAD_FIRST_PERSON").unwrap_or_default());
     let _ = BIND.compare_exchange(UNREAD, start.choice(), Ordering::Relaxed, Ordering::Relaxed);
     Bind::from_choice(BIND.load(Ordering::Relaxed)).unwrap_or(start)
 }

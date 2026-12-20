@@ -106,7 +106,7 @@ pub(crate) struct Shadow {
     /// span during the once-per-frame heap views pass.
     whole_refresh_frame: AtomicU64,
     /// Serializes concurrent whole-frame refreshes of this single unwatched
-    /// shadow under `LARP_WHOLE_ATOMIC=1` (eliminating the global `WHOLE`
+    /// shadow under `SCARLETT_WHOLE_ATOMIC=1` (eliminating the global `WHOLE`
     /// mutex while ensuring losing threads wait until the winner's `refresh`
     /// finishes before submitting).
     whole_refresh_lock: Mutex<u64>,
@@ -133,7 +133,7 @@ pub(crate) struct Shadow {
     /// written; what shaders write stays in it.
     fed: bool,
     /// Persistently mapped ReBAR `GPU_UPLOAD` pointer for [`Shadow::fed_copy`]
-    /// when `LARP_REBAR_FED_HEAP` is active (`0` when backed by `DEFAULT`).
+    /// when `SCARLETT_REBAR_FED_HEAP` is active (`0` when backed by `DEFAULT`).
     pub(crate) fed_mapped: usize,
     /// Of the fed heap: the host heap `buffer` is placed over, for buffers
     /// of the same bytes on another element grid ([`Shadow::on_element`]).
@@ -1136,7 +1136,7 @@ fn workers() -> &'static Workers {
 
 /// Runs `jobs` (about `work` in all) on the kept threads and on this one,
 /// and returns when all of them are done. The jobs copy and compare memory;
-/// they do not panic. With `LARP_WIDE_SMALL` (default ON), work below the
+/// they do not panic. With `SCARLETT_WIDE_SMALL` (default ON), work below the
 /// fan-out threshold runs inline and larger work wakes only as many helpers
 /// as the estimate justifies.
 fn wide(work: Work, jobs: Vec<Job>) {
@@ -1662,7 +1662,7 @@ fn back_piece(
     (!runs.is_empty()).then_some(first)
 }
 
-/// Zero-fill-free variant of [`back_piece`] used when `LARP_SHADOW_FAST_LOOKUP=1`:
+/// Zero-fill-free variant of [`back_piece`] used when `SCARLETT_SHADOW_FAST_LOOKUP=1`:
 /// reserves `n` bytes in `title` and writes directly into `spare_capacity_mut()[..n]`,
 /// setting `title.len() = n` only after `read` confirms every byte was written.
 /// # Safety
@@ -2188,7 +2188,7 @@ pub(crate) fn memory() -> [u64; 6] {
 
 // SAFETY: D3D12 resources are free-threaded; `data` is a persistent mapping
 // written only on the submitting thread.
-/// Per-shadow whole-frame refresh gate (`LARP_WHOLE_ATOMIC=1`):
+/// Per-shadow whole-frame refresh gate (`SCARLETT_WHOLE_ATOMIC=1`):
 /// lock-free `Acquire` fast path once `frame` is covered; per-shadow mutex
 /// completion barrier on miss so concurrent callers wait for `f()` to finish.
 fn refresh_frame_once(
@@ -2299,7 +2299,7 @@ impl Shadow {
         claim_frame(&self.whole_refresh_frame, frame, every)
     }
 
-    /// Per-shadow whole-frame refresh gate (`LARP_WHOLE_ATOMIC=1`):
+    /// Per-shadow whole-frame refresh gate (`SCARLETT_WHOLE_ATOMIC=1`):
     /// - Fast path: single `Acquire` atomic load returns immediately once
     ///   `frame` is within `every` of the last completed refresh (zero locks).
     /// - Slow path: acquires only this shadow's `whole_refresh_lock`, runs `f`
@@ -2659,11 +2659,11 @@ impl Shadow {
     fn fed_copy(start: u64, len: u64) -> Option<Shadow> {
         let size = len.next_multiple_of(1 << 16);
         let host = host()?;
-        // `LARP_REBAR_FED_HEAP`: back the fed graphics heap in ReBAR
+        // `SCARLETT_REBAR_FED_HEAP`: back the fed graphics heap in ReBAR
         // `D3D12_HEAP_TYPE_GPU_UPLOAD` VRAM (default ON when supported;
-        // set `LARP_REBAR_FED_HEAP=0` to force `DEFAULT` + copy queue).
+        // set `SCARLETT_REBAR_FED_HEAP=0` to force `DEFAULT` + copy queue).
         let rebar = !matches!(
-            std::env::var("LARP_REBAR_FED_HEAP").ok().as_deref().map(str::trim),
+            std::env::var("SCARLETT_REBAR_FED_HEAP").ok().as_deref().map(str::trim),
             Some("0" | "false" | "off" | "no")
         );
         let (buffer, heap, fed_mapped) = if rebar
@@ -4398,15 +4398,15 @@ fn lock_shard_on() -> bool {
                 _ => None,
             }
         };
-        let on = parse_opt("LARP_LOCK_SHARD").or_else(|| parse_opt("W5-LOCK-SHARD")).unwrap_or(true);
+        let on = parse_opt("SCARLETT_LOCK_SHARD").or_else(|| parse_opt("W5-LOCK-SHARD")).unwrap_or(true);
         if on {
-            tracing::info!("shadow: 32-entry table-validated TLS kept-answer cache enabled (LARP_LOCK_SHARD=1)");
+            tracing::info!("shadow: 32-entry table-validated TLS kept-answer cache enabled (SCARLETT_LOCK_SHARD=1)");
         }
         on
     })
 }
 
-/// Answers a thread keeps at a time (default vs `LARP_LOCK_SHARD=1`).
+/// Answers a thread keeps at a time (default vs `SCARLETT_LOCK_SHARD=1`).
 const KEPT: usize = 4;
 const KEPT_SHARDED: usize = 32;
 
@@ -5789,7 +5789,7 @@ fn lookup(address: u64, len: u64, end: u64, allow_taken_loose_window: bool) -> O
             (key, Seen::of(entry), plan)
         };
         let bytes = seen.end - key.0;
-        // `LARP_ONE_MAKER`: deduplicate concurrent copy creation for the same
+        // `SCARLETT_ONE_MAKER`: deduplicate concurrent copy creation for the same
         // buffer across recording threads (`Plan::Fed` has its own lock).
         let _maker = if matches!(plan, Plan::Fed(..)) {
             None
@@ -7184,7 +7184,7 @@ mod fast_lookup_tests {
 pub(crate) mod copy_memo_precedence_tests {
     use super::*;
 
-    const CHILD: &str = "LARP_TEST_COPY_MEMO_PRECEDENCE_CHILD";
+    const CHILD: &str = "SCARLETT_TEST_COPY_MEMO_PRECEDENCE_CHILD";
     const NAME: &str = "shadow::copy_memo_precedence_tests::an_owned_buffer_inside_the_fed_heap_answers_the_same_through_the_list_memo_as_through_the_table";
     const HEAP: usize = 0x1_0000;
     const OUTER: u64 = 0x1000;
@@ -7238,7 +7238,7 @@ pub(crate) mod copy_memo_precedence_tests {
 
     pub(crate) fn fed_heap() -> Option<(u64, Arc<Shadow>)> {
         let Some(_) = crate::host::host() else {
-            assert!(std::env::var_os("LARP_TEST_REQUIRE_GPU").is_none(), "LARP_TEST_REQUIRE_GPU is set and no D3D12 device");
+            assert!(std::env::var_os("SCARLETT_TEST_REQUIRE_GPU").is_none(), "SCARLETT_TEST_REQUIRE_GPU is set and no D3D12 device");
             println!("skip: no D3D12 device");
             return None;
         };
@@ -7299,12 +7299,12 @@ pub(crate) mod copy_memo_precedence_tests {
         let out = std::process::Command::new(std::env::current_exe().expect("test executable"))
             .args(["--exact", NAME, "--test-threads=1", "--nocapture"])
             .env(CHILD, "1")
-            .env("LARP_COPY_MEMO", memo)
+            .env("SCARLETT_COPY_MEMO", memo)
             .output()
             .expect("precedence test child");
         let stdout = String::from_utf8_lossy(&out.stdout);
-        eprintln!("LARP_COPY_MEMO={memo} child:\n{stdout}{}", String::from_utf8_lossy(&out.stderr));
-        assert!(out.status.success(), "the LARP_COPY_MEMO={memo} child failed");
+        eprintln!("SCARLETT_COPY_MEMO={memo} child:\n{stdout}{}", String::from_utf8_lossy(&out.stderr));
+        assert!(out.status.success(), "the SCARLETT_COPY_MEMO={memo} child failed");
         stdout
             .lines()
             .filter_map(|l| ["answer: ", "skip: ", "copy memo "].iter().filter_map(|m| l.find(m)).min().map(|at| l[at..].to_owned()))
@@ -7324,7 +7324,7 @@ pub(crate) mod copy_memo_precedence_tests {
         }
         assert_eq!(on.last().map(String::as_str), Some("copy memo on"));
         assert_eq!(off.last().map(String::as_str), Some("copy memo off"));
-        assert_eq!(on[..on.len() - 1], off[..off.len() - 1], "LARP_COPY_MEMO=1 answers every ask as LARP_COPY_MEMO=0 does");
+        assert_eq!(on[..on.len() - 1], off[..off.len() - 1], "SCARLETT_COPY_MEMO=1 answers every ask as SCARLETT_COPY_MEMO=0 does");
         assert_eq!(on.len(), 8);
     }
 }

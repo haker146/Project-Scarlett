@@ -22,7 +22,7 @@ const MOST: usize = 4096;
 /// Default grace window when the switch is unset.
 const GRACE_MS: u64 = 3000;
 
-/// Default per-frame worker wait budget when `LARP_PIPELINE_WAIT_MS` is unset
+/// Default per-frame worker wait budget when `SCARLETT_PIPELINE_WAIT_MS` is unset
 /// and the grace window is active.
 const BUDGET_MS: &str = "1";
 

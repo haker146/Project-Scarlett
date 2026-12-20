@@ -1641,7 +1641,7 @@ pub fn heap_events(blake3_hex: &str, base: usize) {
         }
     }
     heapfeed::hooked();
-    // Bounded probe guard on `frameheap_view_finish_fill_items` (LARP_VIEW_FINISH_GUARD=0 disables).
+    // Bounded probe guard on `frameheap_view_finish_fill_items` (SCARLETT_VIEW_FINISH_GUARD=0 disables).
     // SAFETY: mapped title image; no title thread runs yet.
     unsafe { view_guard::install(blake3_hex, base) };
     tracing::debug!("hook: heap events: all 17 hooks in; the title's statements that a range of the graphics heap is written are heard");

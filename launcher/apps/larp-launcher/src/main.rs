@@ -298,7 +298,7 @@ fn main() -> ExitCode {
                         "Could not start the game.\n\n{e:#}\n\nSee logs/play.log.err for details."
                     )
                 } else {
-                    format!("Could not open LMB Launcher.\n\n{e:#}")
+                    format!("Could not open Project Scarlett Launcher.\n\n{e:#}")
                 };
                 if let Ok(path) = env::current_exe()
                     && let Some(root) = path.parent()
@@ -306,7 +306,7 @@ fn main() -> ExitCode {
                     let _ = launch::log_failure(root, &message);
                 }
                 #[cfg(windows)]
-                if env::var_os("LMB_LAUNCHER_PARENT").is_none() {
+                if env::var_os("SCARLETT_LAUNCHER_PARENT").is_none() {
                     use windows::{
                         Win32::UI::WindowsAndMessaging::*,
                         core::{HSTRING, w},
@@ -315,7 +315,7 @@ fn main() -> ExitCode {
                         let _ = MessageBoxW(
                             None,
                             &HSTRING::from(message),
-                            w!("LMB Launcher"),
+                            w!("Project Scarlett"),
                             MB_OK | MB_ICONERROR,
                         );
                     }

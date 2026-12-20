@@ -22,7 +22,7 @@
 //! its SPIR-V in the host's memory for the whole run (11.7 GB resident in
 //! one run, the size of the blobs on disk), for the few thousand a
 //! session draws with. Set `keep_graphics_pipelines = on` or
-//! `LARP_KEEP_GRAPHICS_PIPELINES=1` to retain those pipelines through first use.
+//! `SCARLETT_KEEP_GRAPHICS_PIPELINES=1` to retain those pipelines through first use.
 //!
 //! A compute pipeline is kept from its making on, as the title holds its
 //! own: it creates each of its few thousand before its world. They are the
@@ -417,9 +417,9 @@ static QUAD_COMMIT_LOW: AtomicBool = AtomicBool::new(false);
 fn keep_lasting_pipelines_enabled() -> bool {
     static ENABLED: OnceLock<bool> = OnceLock::new();
     *ENABLED.get_or_init(|| {
-        let value = std::env::var("LARP_KEEP_LASTING_PIPELINES").ok();
+        let value = std::env::var("SCARLETT_KEEP_LASTING_PIPELINES").ok();
         let on = !offline_preload() && keep_lasting_pipelines(value.as_deref(), total_ram_mib);
-        tracing::info!(on, "pipelines: retain blocking graphics pipelines (LARP_KEEP_LASTING_PIPELINES)");
+        tracing::info!(on, "pipelines: retain blocking graphics pipelines (SCARLETT_KEEP_LASTING_PIPELINES)");
         on
     })
 }
@@ -441,14 +441,14 @@ fn keep_drawn_pipelines_enabled() -> bool {
     static ENABLED: OnceLock<bool> = OnceLock::new();
     *ENABLED.get_or_init(|| {
         !offline_preload()
-            && parse_keep_drawn_pipelines(std::env::var("LARP_KEEP_DRAWN_PIPELINES").ok().as_deref())
+            && parse_keep_drawn_pipelines(std::env::var("SCARLETT_KEEP_DRAWN_PIPELINES").ok().as_deref())
     })
 }
 
 /// Offline preload exits after writing blobs. Only gameplay benefits from
 /// making a live pipeline when the blob is already on disk.
 fn offline_preload() -> bool {
-    preload_asked(std::env::var("LARP_PRELOAD").ok().as_deref())
+    preload_asked(std::env::var("SCARLETT_PRELOAD").ok().as_deref())
 }
 
 #[cfg(test)]
@@ -544,7 +544,7 @@ fn drawn_before(key: &str) -> bool {
             let drawn = super::created::drawn();
             tracing::info!(
                 count = drawn.len(),
-                "pipelines: graphics pipelines draws asked for in earlier runs are kept resident (LARP_KEEP_DRAWN_PIPELINES=0 to disable)"
+                "pipelines: graphics pipelines draws asked for in earlier runs are kept resident (SCARLETT_KEEP_DRAWN_PIPELINES=0 to disable)"
             );
             drawn
         })
@@ -756,7 +756,7 @@ enum BudgetedWait {
 }
 
 /// A quad mask variant that is not lasting is never waited for unless
-/// `LARP_QUAD_VARIANT_WAIT=1` ([`quad_variant_waits`]), with or without a
+/// `SCARLETT_QUAD_VARIANT_WAIT=1` ([`quad_variant_waits`]), with or without a
 /// wait budget: its draw has the base pipeline meanwhile
 /// (`draw::State::quad_pipeline`). A lasting one (its pixel program bakes
 /// into a target kept across frames) keeps the default wait: drawn whole
@@ -782,7 +782,7 @@ fn budgeted_wait(
 }
 
 /// Whether a draw waits for its quad mask variant (`Pending::quad_of`)
-/// being made, `LARP_QUAD_VARIANT_WAIT=1` (the earlier behaviour). By
+/// being made, `SCARLETT_QUAD_VARIANT_WAIT=1` (the earlier behaviour). By
 /// default it does not: a variant not made yet is made on the thread that
 /// waits for it, the title's, a graphics compile of up to 2.7 s in one run
 /// at sea with the whole frame held. Drawn with its base pipeline meanwhile,
@@ -791,9 +791,9 @@ fn budgeted_wait(
 fn quad_variant_waits() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        let on = std::env::var("LARP_QUAD_VARIANT_WAIT").as_deref() == Ok("1");
+        let on = std::env::var("SCARLETT_QUAD_VARIANT_WAIT").as_deref() == Ok("1");
         if on {
-            tracing::info!("pipelines: draws wait for their quad mask variant being made (LARP_QUAD_VARIANT_WAIT)");
+            tracing::info!("pipelines: draws wait for their quad mask variant being made (SCARLETT_QUAD_VARIANT_WAIT)");
         }
         on
     })
@@ -804,18 +804,18 @@ fn parse_wait_budget(raw: Option<&str>) -> Option<Duration> {
     (ms > 0).then(|| Duration::from_millis(ms))
 }
 
-/// Opt-in per-frame wait budget (`LARP_PIPELINE_WAIT_MS=<ms>`) for
+/// Opt-in per-frame wait budget (`SCARLETT_PIPELINE_WAIT_MS=<ms>`) for
 /// non-lasting graphics pipelines. Unset or 0 keeps the default wait path.
 fn pipeline_wait_budget() -> Option<Duration> {
     static BUDGET: OnceLock<Option<Duration>> = OnceLock::new();
     *BUDGET.get_or_init(|| {
         let budget = parse_wait_budget(
-            crate::viking_drop::budget(std::env::var("LARP_PIPELINE_WAIT_MS").ok()).as_deref(),
+            crate::viking_drop::budget(std::env::var("SCARLETT_PIPELINE_WAIT_MS").ok()).as_deref(),
         );
         if let Some(d) = budget {
             tracing::info!(
                 budget_ms = d.as_millis() as u64,
-                "pipelines: graphics pipelines use per-frame worker wait budget (LARP_PIPELINE_WAIT_MS)"
+                "pipelines: graphics pipelines use per-frame worker wait budget (SCARLETT_PIPELINE_WAIT_MS)"
             );
         }
         budget
@@ -864,7 +864,7 @@ pub(crate) fn feed_watchdog_at(at: usize) {
 
 /// Whether the watchdog is fed for the whole run and not only while a title
 /// thread waits for a pipeline: with GPU-based validation on
-/// (`LARP_D3D12_GBV` with the debug layer; [`crate::host::d3d12_gbv_on`]). Validation
+/// (`SCARLETT_D3D12_GBV` with the debug layer; [`crate::host::d3d12_gbv_on`]). Validation
 /// patches every shader, a pipeline's first use then takes a third of a
 /// second to a second with no title thread in [`wait_for`], and the
 /// world's first frame outlasts the watchdog's 30 seconds (one run
@@ -1403,7 +1403,7 @@ pub(crate) fn shared(p: Pending) -> Arc<Pending> {
 }
 
 /// Hands `p` to the workers unless it is queued or made, or one of its
-/// shaders is skipped (`LARP_SKIP_PIPELINES`).
+/// shaders is skipped (`SCARLETT_SKIP_PIPELINES`).
 fn queue(p: &Arc<Pending>) {
     // One made and released already has its blob: its first draw makes it.
     if p.warmed.load(Ordering::Relaxed) {
@@ -1442,11 +1442,11 @@ const DRAIN_RETRY: Duration = Duration::from_secs(1);
 fn deferred_drain() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        let on = parse_deferred_drain(std::env::var("LARP_DEFERRED_DRAIN").ok().as_deref());
+        let on = parse_deferred_drain(std::env::var("SCARLETT_DEFERRED_DRAIN").ok().as_deref());
         tracing::info!(
             on,
             "pipelines: pipelines the prewarm tier leaves out are made in the background once the title has its \
-             input (LARP_DEFERRED_DRAIN=0 to disable)"
+             input (SCARLETT_DEFERRED_DRAIN=0 to disable)"
         );
         on
     })
@@ -1474,8 +1474,8 @@ fn say_deferred_drained() {
 fn prewarm_tier() -> PrewarmTier {
     static TIER: OnceLock<PrewarmTier> = OnceLock::new();
     *TIER.get_or_init(|| {
-        let tier = parse_prewarm_tier(std::env::var("LARP_PREWARM_TIER").ok().as_deref());
-        tracing::info!(?tier, "pipelines: prewarm tier (LARP_PREWARM_TIER=full|essential|fast|off)");
+        let tier = parse_prewarm_tier(std::env::var("SCARLETT_PREWARM_TIER").ok().as_deref());
+        tracing::info!(?tier, "pipelines: prewarm tier (SCARLETT_PREWARM_TIER=full|essential|fast|off)");
         tier
     })
 }
@@ -1512,7 +1512,7 @@ fn fast_or_essential(
             tracing::info!(
                 syncs_first_dispatch,
                 dispatched = dispatched.len(),
-                "pipelines: LARP_PREWARM_TIER=fast prewarms the essential tier (no watchdog heartbeat or no dispatched \
+                "pipelines: SCARLETT_PREWARM_TIER=fast prewarms the essential tier (no watchdog heartbeat or no dispatched \
                  compute list yet)"
             );
         });
@@ -1567,13 +1567,13 @@ pub(crate) fn created(p: Pending) -> Arc<Pending> {
 /// keys a previous draw requested. Many pipelines share render targets
 /// with fading draws but never use the mask. A first request for a new
 /// variant is handled by [`ready`], including its usual cache lookup.
-/// Opt-in `LARP_PIPELINE_DEMAND_ONLY=1`: skip menu hold and speculative
+/// Opt-in `SCARLETT_PIPELINE_DEMAND_ONLY=1`: skip menu hold and speculative
 /// background precompilation so only scene-requested pipelines are compiled.
 fn demand_only() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
         matches!(
-            std::env::var("LARP_PIPELINE_DEMAND_ONLY").ok().as_deref().map(str::trim),
+            std::env::var("SCARLETT_PIPELINE_DEMAND_ONLY").ok().as_deref().map(str::trim),
             Some("1" | "true" | "on" | "yes")
         )
     })
@@ -1583,7 +1583,7 @@ fn listed() {
     if demand_only() {
         LISTED_QUEUED.store(true, Ordering::Relaxed);
         crate::drivercache::gameplay_entered_unheld();
-        tracing::info!("pipelines: demand-only mode active (LARP_PIPELINE_DEMAND_ONLY=1)");
+        tracing::info!("pipelines: demand-only mode active (SCARLETT_PIPELINE_DEMAND_ONLY=1)");
         return;
     }
     QUEUE.set_hold(true);
@@ -1659,10 +1659,10 @@ const HOLD_EMPTY: Duration = Duration::from_secs(3);
 /// every pipeline made, thousands at world entry.
 static DRAINED: (Mutex<()>, Condvar) = (Mutex::new(()), Condvar::new());
 
-/// Whether [`wait_until_all_made`] waits for queued pipelines (`LARP_PIPELINE_WAIT=0`: no).
+/// Whether [`wait_until_all_made`] waits for queued pipelines (`SCARLETT_PIPELINE_WAIT=0`: no).
 fn waits_for_phases() -> bool {
     static WAITS: OnceLock<bool> = OnceLock::new();
-    *WAITS.get_or_init(|| std::env::var_os("LARP_PIPELINE_WAIT").is_none_or(|v| v != "0"))
+    *WAITS.get_or_init(|| std::env::var_os("SCARLETT_PIPELINE_WAIT").is_none_or(|v| v != "0"))
 }
 
 /// With at most this many pipelines left and no progress for [`STUCK_AFTER`],
@@ -1803,7 +1803,7 @@ fn progress() {
                         created_without_blob = super::blobs::MADE.load(Ordering::Relaxed),
                         "pipelines: every queued one is made, the title gets its input"
                     );
-                    if preload_asked(std::env::var("LARP_PRELOAD").ok().as_deref()) {
+                    if preload_asked(std::env::var("SCARLETT_PRELOAD").ok().as_deref()) {
                         preload_done(made);
                     }
                     super::start_post_warmup();
@@ -1886,11 +1886,11 @@ pub(crate) fn prewarm_look(hold: bool, waiting: u64, of: u64, loading_screen: bo
 }
 
 /// Whether the shader-compile banner may appear during active gameplay (`!hold`).
-/// Hidden by default so background compiles do not intrude during play; opt in via `LARP_COMPILE_BANNER=1`.
+/// Hidden by default so background compiles do not intrude during play; opt in via `SCARLETT_COMPILE_BANNER=1`.
 fn show_compile_banner_in_gameplay() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        std::env::var("LARP_COMPILE_BANNER")
+        std::env::var("SCARLETT_COMPILE_BANNER")
             .ok()
             .is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "on" | "true" | "yes"))
     })
@@ -2396,14 +2396,14 @@ fn start(p: &Arc<Pending>, priority: u8) {
 /// Fewer on a PC with less memory ([`default_workers_for`]), and more
 /// while the title is held at its menu ([`hold_workers_for`]): the second
 /// count, of which those past the active limit sleep until bulk compilation.
-/// `LARP_PRELOAD_THREADS`, `LARP_PIPELINE_WORKERS` or `LARP_PRELOAD_CPU` sets one count for both:
+/// `SCARLETT_PRELOAD_THREADS`, `SCARLETT_PIPELINE_WORKERS` or `SCARLETT_PRELOAD_CPU` sets one count for both:
 /// `low`, `medium`, `high`, `max` or a number.
 fn worker_count() -> (usize, usize) {
     let logical = std::thread::available_parallelism().map_or(4, |n| n.get());
     let ram_gib = total_ram_gib();
-    let env_val = std::env::var("LARP_PRELOAD_THREADS")
-        .or_else(|_| std::env::var("LARP_PIPELINE_WORKERS"))
-        .or_else(|_| std::env::var("LARP_PRELOAD_CPU"))
+    let env_val = std::env::var("SCARLETT_PRELOAD_THREADS")
+        .or_else(|_| std::env::var("SCARLETT_PIPELINE_WORKERS"))
+        .or_else(|_| std::env::var("SCARLETT_PRELOAD_CPU"))
         .ok();
     let vendor = larp_core::thread_policy::cpu_vendor();
     let (workers, while_held) = worker_policy(logical, ram_gib, vendor, env_val.as_deref());
@@ -2463,7 +2463,7 @@ fn memory_cap(ram_gib: Option<u64>) -> usize {
 /// Prevents 24-28 concurrent `nvgpucomp64.dll` threads on 28-32T CPUs (which
 /// spike RAM to ~29 GB and trigger Raptor Lake all-core Vmin instability),
 /// while leaving <=16T CPUs (e.g. 9800X3D) unchanged and honoring explicit
-/// `LARP_PIPELINE_WORKERS` / `LARP_PRELOAD_THREADS` overrides.
+/// `SCARLETT_PIPELINE_WORKERS` / `SCARLETT_PRELOAD_THREADS` overrides.
 const INTEL_BULK_COMPILER_CAP: usize = 16;
 const STEADY_COMPILER_CAP: usize = 24;
 const HOLD_COMPILER_CAP: usize = 28;
@@ -2494,7 +2494,7 @@ pub(crate) fn busy() -> bool {
     BUSY.load(Ordering::Relaxed) > 0
 }
 
-/// `LARP_IN_PLAY_WORKERS`: caps active background pipeline compiler workers once
+/// `SCARLETT_IN_PLAY_WORKERS`: caps active background pipeline compiler workers once
 /// gameplay is running (`!holding_input()` and `presented >= 120`) so
 /// `nvgpucomp64.dll` does not spawn 8–12 threads mid-play and starve render
 /// workers (`#3740`). Default `2`; set `0` to keep all steady workers.
@@ -2524,11 +2524,11 @@ fn active_workers(pool: usize, steady: usize, play_cap: usize, presented: u64, h
 /// The host driver compiles on these threads: under Wine, vkd3d-proton's
 /// DXIL to SPIR-V translation recurses deep enough to pass 2 MiB on some of
 /// the title's programs.
-/// `LARP_WORKER_STACK_MB=<n>` sets it (`0`: the default); unset, 64 MiB
+/// `SCARLETT_WORKER_STACK_MB=<n>` sets it (`0`: the default); unset, 64 MiB
 /// under Wine, the default elsewhere. Reserved, not committed: it costs
 /// address space, not memory.
 fn worker_stack() -> Option<usize> {
-    let mb = std::env::var("LARP_WORKER_STACK_MB").ok().and_then(|v| v.trim().parse::<usize>().ok());
+    let mb = std::env::var("SCARLETT_WORKER_STACK_MB").ok().and_then(|v| v.trim().parse::<usize>().ok());
     match mb {
         Some(0) => None,
         Some(mb) => Some(mb.min(1024) << 20),
@@ -2601,7 +2601,7 @@ pub(super) fn blob_writers_raised() -> bool {
 
 fn preload_run() -> bool {
     static PRELOAD: OnceLock<bool> = OnceLock::new();
-    *PRELOAD.get_or_init(|| preload_asked(std::env::var("LARP_PRELOAD").ok().as_deref()))
+    *PRELOAD.get_or_init(|| preload_asked(std::env::var("SCARLETT_PRELOAD").ok().as_deref()))
 }
 
 fn set_blob_writer_priority(raised: bool) -> bool {
@@ -2854,7 +2854,7 @@ fn workers() -> bool {
     static RUNNING: OnceLock<bool> = OnceLock::new();
     *RUNNING.get_or_init(|| {
         let (steady, while_held) = worker_count();
-        let play_cap = in_play_worker_cap(steady, std::env::var("LARP_IN_PLAY_WORKERS").ok().as_deref());
+        let play_cap = in_play_worker_cap(steady, std::env::var("SCARLETT_IN_PLAY_WORKERS").ok().as_deref());
         let mut launched = 0;
         for _ in 0..while_held {
             let i = launched;
@@ -2952,10 +2952,10 @@ fn workers() -> bool {
 
 /// Whether the workers run at normal priority while the title is held at
 /// its menu ([`holding_input`]), and below normal only from then on.
-/// `LARP_PIPELINE_HOLD_PRIORITY=normal|below`.
+/// `SCARLETT_PIPELINE_HOLD_PRIORITY=normal|below`.
 fn raise_in_hold() -> bool {
     static RAISE: OnceLock<bool> = OnceLock::new();
-    *RAISE.get_or_init(|| parse_raise_in_hold(std::env::var("LARP_PIPELINE_HOLD_PRIORITY").ok().as_deref()))
+    *RAISE.get_or_init(|| parse_raise_in_hold(std::env::var("SCARLETT_PIPELINE_HOLD_PRIORITY").ok().as_deref()))
 }
 
 fn parse_raise_in_hold(value: Option<&str>) -> bool {
@@ -2971,7 +2971,7 @@ const RAISE_IN_HOLD_DEFAULT: bool = true;
 fn donate_boost() -> bool {
     static DONATE: OnceLock<bool> = OnceLock::new();
     *DONATE.get_or_init(|| {
-        parse_donate_boost(std::env::var("LARP_PIPELINE_DONATE_BOOST").ok().as_deref())
+        parse_donate_boost(std::env::var("SCARLETT_PIPELINE_DONATE_BOOST").ok().as_deref())
     })
 }
 
@@ -2986,10 +2986,10 @@ fn parse_donate_boost(value: Option<&str>) -> bool {
 /// during gameplay, outside the startup hold and render-phase waits.
 ///
 /// Default OFF (`false`).
-/// Set `LARP_PIPELINE_IN_PLAY_BOOST=1` to restore mid-game priority boosts.
+/// Set `SCARLETT_PIPELINE_IN_PLAY_BOOST=1` to restore mid-game priority boosts.
 fn in_play_boost() -> bool {
     static BOOST: OnceLock<bool> = OnceLock::new();
-    *BOOST.get_or_init(|| parse_in_play_boost(std::env::var("LARP_PIPELINE_IN_PLAY_BOOST").ok().as_deref()))
+    *BOOST.get_or_init(|| parse_in_play_boost(std::env::var("SCARLETT_PIPELINE_IN_PLAY_BOOST").ok().as_deref()))
 }
 
 fn parse_in_play_boost(value: Option<&str>) -> bool {
@@ -3248,13 +3248,13 @@ fn say_drained() {
 
 /// Breakable-glass alpha prepass pixel shader that crashes AMD's `amdxc64`
 /// shader compiler on RX 9060 XT / 9070 XT (RDNA 3/4). Skipped automatically
-/// on AMD GPUs unless `LARP_AMD_GLASS_PREPASS=1`.
+/// on AMD GPUs unless `SCARLETT_AMD_GLASS_PREPASS=1`.
 const AMD_GLASS_PREPASS: &str = "cad3ecfdcdcf2a7d";
 /// Explosion mesh shader that triggers AMD Windows driver TDR (`0x887A0006`)
-/// on RDNA 3/4 GPUs. Skipped on native Windows AMD unless `LARP_AMD_LEAVE_OUT=off`.
+/// on RDNA 3/4 GPUs. Skipped on native Windows AMD unless `SCARLETT_AMD_LEAVE_OUT=off`.
 const AMD_EXPLOSION_MESH: &str = "06a8af4c912176a2";
 
-/// Parses `LARP_LEAVE_OUT` hashes (with an optional `0x` prefix) and invalid entries.
+/// Parses `SCARLETT_LEAVE_OUT` hashes (with an optional `0x` prefix) and invalid entries.
 fn parse_leave_out(value: Option<&str>) -> (Vec<String>, Vec<String>) {
     let mut hashes = Vec::new();
     let mut invalid = Vec::new();
@@ -3279,17 +3279,17 @@ fn parse_leave_out(value: Option<&str>) -> (Vec<String>, Vec<String>) {
     (hashes, invalid)
 }
 
-/// Shader hashes whose pipelines are skipped via `LARP_LEAVE_OUT=<hash>[,...]`.
+/// Shader hashes whose pipelines are skipped via `SCARLETT_LEAVE_OUT=<hash>[,...]`.
 fn leave_out() -> &'static [String] {
     static HASHES: OnceLock<Vec<String>> = OnceLock::new();
     HASHES.get_or_init(|| {
-        let value = std::env::var("LARP_LEAVE_OUT").ok();
+        let value = std::env::var("SCARLETT_LEAVE_OUT").ok();
         let (hashes, invalid) = parse_leave_out(value.as_deref());
         if !invalid.is_empty() {
             tracing::warn!(
                 invalid = ?invalid,
                 valid = hashes.len(),
-                "LARP_LEAVE_OUT ignored invalid shader hash entries"
+                "SCARLETT_LEAVE_OUT ignored invalid shader hash entries"
             );
         }
         hashes
@@ -3298,7 +3298,7 @@ fn leave_out() -> &'static [String] {
 
 fn amd_glass_left_out(shaders: &[Arc<Shader>]) -> bool {
     static KEEP: OnceLock<bool> = OnceLock::new();
-    if *KEEP.get_or_init(|| std::env::var_os("LARP_AMD_GLASS_PREPASS").is_some_and(|v| v == "1")) {
+    if *KEEP.get_or_init(|| std::env::var_os("SCARLETT_AMD_GLASS_PREPASS").is_some_and(|v| v == "1")) {
         return false;
     }
     static IS_AMD: OnceLock<bool> = OnceLock::new();
@@ -3306,7 +3306,7 @@ fn amd_glass_left_out(shaders: &[Arc<Shader>]) -> bool {
     is_amd && shaders.iter().any(|s| s.hash.eq_ignore_ascii_case(AMD_GLASS_PREPASS))
 }
 
-/// Parses `LARP_AMD_LEAVE_OUT` on an AMD host:
+/// Parses `SCARLETT_AMD_LEAVE_OUT` on an AMD host:
 /// - unset / empty / `default`: [`AMD_EXPLOSION_MESH`] on native Windows AMD, empty otherwise;
 /// - `0` / `off` / `none` / `false` / `no`: empty;
 /// - `1` / `on`: [`AMD_EXPLOSION_MESH`] on any AMD host;
@@ -3349,7 +3349,7 @@ fn parse_amd_leave_out(value: Option<&str>, is_amd: bool, is_amd_win: bool) -> V
                 } else {
                     tracing::warn!(
                         token = %other,
-                        "LARP_AMD_LEAVE_OUT: ignoring unrecognized token (expected default, on, off, or 16-hex hash)"
+                        "SCARLETT_AMD_LEAVE_OUT: ignoring unrecognized token (expected default, on, off, or 16-hex hash)"
                     );
                     continue;
                 }
@@ -3370,7 +3370,7 @@ fn amd_leave_out_hashes() -> &'static [String] {
     HASHES.get_or_init(|| {
         let is_amd = crate::host::host().is_some_and(|h| h.is_amd());
         let is_amd_win = is_amd && !crate::host::on_wine();
-        parse_amd_leave_out(std::env::var("LARP_AMD_LEAVE_OUT").ok().as_deref(), is_amd, is_amd_win)
+        parse_amd_leave_out(std::env::var("SCARLETT_AMD_LEAVE_OUT").ok().as_deref(), is_amd, is_amd_win)
     })
 }
 
@@ -3383,18 +3383,18 @@ fn amd_leave_out_match(shaders: &[Arc<Shader>]) -> Option<&'static str> {
         .iter()
         .find(|s| hashes.iter().any(|h| s.hash.eq_ignore_ascii_case(h)))?;
     if hit.hash.eq_ignore_ascii_case(AMD_EXPLOSION_MESH) {
-        Some("AMD Windows RDNA 3/4 explosion mesh TDR workaround (LARP_AMD_LEAVE_OUT=off keeps it)")
+        Some("AMD Windows RDNA 3/4 explosion mesh TDR workaround (SCARLETT_AMD_LEAVE_OUT=off keeps it)")
     } else {
-        Some("AMD: named in LARP_AMD_LEAVE_OUT")
+        Some("AMD: named in SCARLETT_AMD_LEAVE_OUT")
     }
 }
 
 fn left_out(shaders: &[Arc<Shader>]) -> Option<&'static str> {
     if !leave_out().is_empty() && shaders.iter().any(|s| leave_out().contains(&s.hash)) {
-        return Some("named in LARP_LEAVE_OUT");
+        return Some("named in SCARLETT_LEAVE_OUT");
     }
     if amd_glass_left_out(shaders) {
-        return Some("AMD amdxc64 breakable-glass prepass crash workaround (LARP_AMD_GLASS_PREPASS=1 keeps it)");
+        return Some("AMD amdxc64 breakable-glass prepass crash workaround (SCARLETT_AMD_GLASS_PREPASS=1 keeps it)");
     }
     if let Some(why) = amd_leave_out_match(shaders) {
         return Some(why);
@@ -3402,15 +3402,15 @@ fn left_out(shaders: &[Arc<Shader>]) -> Option<&'static str> {
     None
 }
 
-/// `LARP_PRELOAD=1` (off unless set): the run only makes the pipelines the
+/// `SCARLETT_PRELOAD=1` (off unless set): the run only makes the pipelines the
 /// list of earlier runs names, then leaves before any input, once the
 /// list and the blobs are on disk; the next start finds them all and its
-/// hold at the menu is short. `LARP_PRELOAD_FLUSH_S` (default 120): how long
+/// hold at the menu is short. `SCARLETT_PRELOAD_FLUSH_S` (default 120): how long
 /// it waits at most for the blob writer before leaving.
 fn preload_done(made: u64) -> ! {
     super::blobs::save_created();
     // The blobs are written by their own thread: until it has none left.
-    let limit = Duration::from_secs(flush_limit_s(std::env::var("LARP_PRELOAD_FLUSH_S").ok().as_deref()));
+    let limit = Duration::from_secs(flush_limit_s(std::env::var("SCARLETT_PRELOAD_FLUSH_S").ok().as_deref()));
     let began = Instant::now();
     while !flushed(super::blobs::queued_writes(), began.elapsed(), limit) {
         std::thread::sleep(Duration::from_millis(100));
@@ -3424,16 +3424,16 @@ fn preload_done(made: u64) -> ! {
 
 const PRELOAD_FLUSH_S: u64 = 120;
 
-/// Whether `LARP_PRELOAD`'s value asks for a preload run, which leaves
+/// Whether `SCARLETT_PRELOAD`'s value asks for a preload run, which leaves
 /// before any input: only `1` (or `on`, `true`, `yes`), case and
 /// surrounding whitespace ignored. Anything else, empty and `0 ` (cmd
-/// keeps the space in `set LARP_PRELOAD=0 && ...`) among them, is a
+/// keeps the space in `set SCARLETT_PRELOAD=0 && ...`) among them, is a
 /// normal run.
 fn preload_asked(value: Option<&str>) -> bool {
     value.is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "on" | "true" | "yes"))
 }
 
-/// `LARP_PRELOAD_FLUSH_S`'s value in seconds, [`PRELOAD_FLUSH_S`] when unset or not a number.
+/// `SCARLETT_PRELOAD_FLUSH_S`'s value in seconds, [`PRELOAD_FLUSH_S`] when unset or not a number.
 fn flush_limit_s(value: Option<&str>) -> u64 {
     value.and_then(|s| s.trim().parse().ok()).unwrap_or(PRELOAD_FLUSH_S)
 }
@@ -3740,7 +3740,7 @@ mod tests {
     #[test]
     fn preload_runs_only_when_asked_for() {
         assert!(!preload_asked(None));
-        // `set LARP_PRELOAD=0 && larp ...` in cmd keeps the space before `&&`.
+        // `set SCARLETT_PRELOAD=0 && larp ...` in cmd keeps the space before `&&`.
         for off in ["0", "0 ", " 0", "", " ", "off", "OFF", "false", "no"] {
             assert!(!preload_asked(Some(off)), "{off:?}");
         }
@@ -3949,7 +3949,7 @@ mod tests {
             fn SetInformationJobObject(job: HANDLE, class: i32, limits: *const JobLimits, bytes: u32) -> i32;
             fn AssignProcessToJobObject(job: HANDLE, process: HANDLE) -> i32;
         }
-        const CHILD: &str = "LARP_TEST_PIPELINE_JOB_CHILD";
+        const CHILD: &str = "SCARLETT_TEST_PIPELINE_JOB_CHILD";
         if let Ok(mode) = std::env::var(CHILD) {
             // Parent assigns the Job before letting this child allocate.
             std::io::stdin().read_exact(&mut [0]).unwrap();
@@ -3982,7 +3982,7 @@ mod tests {
             let mut child = Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", "pipeline::make::tests::job_object_low_commit_pipeline_wait_never_deadlocks",
                     "--include-ignored", "--nocapture"])
-                .env(CHILD, mode).env("LARP_PRELOAD_THREADS", "4")
+                .env(CHILD, mode).env("SCARLETT_PRELOAD_THREADS", "4")
                 .env_remove("LARP_WARP")
                 .stdin(Stdio::piped()).spawn().unwrap();
             if let Some(job) = &job {
@@ -4828,7 +4828,7 @@ mod tests {
             GetCurrentThread, GetThreadPriority, THREAD_PRIORITY_BELOW_NORMAL, THREAD_PRIORITY_NORMAL,
         };
 
-        const CHILD: &str = "LARP_TEST_PIPELINE_DONATION_CHILD";
+        const CHILD: &str = "SCARLETT_TEST_PIPELINE_DONATION_CHILD";
         let flag = if in_play { "1" } else { "0" };
         if let Ok(child) = std::env::var(CHILD) {
             if child != flag {
@@ -4839,14 +4839,14 @@ mod tests {
             command
                 .arg("--exact")
                 .arg(format!("pipeline::make::tests::{name}"))
-                .env("LARP_PIPELINE_IN_PLAY_BOOST", flag)
-                .env("LARP_PIPELINE_WAIT_MS", "1")
-                .env("LARP_PRELOAD_THREADS", "1")
+                .env("SCARLETT_PIPELINE_IN_PLAY_BOOST", flag)
+                .env("SCARLETT_PIPELINE_WAIT_MS", "1")
+                .env("SCARLETT_PRELOAD_THREADS", "1")
                 .env(CHILD, flag);
             if donate {
-                command.env_remove("LARP_PIPELINE_DONATE_BOOST");
+                command.env_remove("SCARLETT_PIPELINE_DONATE_BOOST");
             } else {
-                command.env("LARP_PIPELINE_DONATE_BOOST", "0");
+                command.env("SCARLETT_PIPELINE_DONATE_BOOST", "0");
             }
             let result = command.output().unwrap();
             let stdout = String::from_utf8_lossy(&result.stdout);
@@ -4919,22 +4919,22 @@ mod tests {
 
     #[test]
     fn blocking_graphics_hydrate_blobs_unless_disabled_or_low_on_commit() {
-        const CHILD: &str = "LARP_TEST_LASTING_RESIDENCY";
+        const CHILD: &str = "SCARLETT_TEST_LASTING_RESIDENCY";
         let Ok(mode) = std::env::var(CHILD) else {
             for mode in ["default", "off", "no-shadow-or-cull", "preload"] {
                 let mut cmd = std::process::Command::new(std::env::current_exe().unwrap());
                 cmd.arg("--exact")
                     .arg("pipeline::make::tests::blocking_graphics_hydrate_blobs_unless_disabled_or_low_on_commit")
                     .env(CHILD, mode)
-                    .env("LARP_KEEP_DRAWN_PIPELINES", "0")
-                    .env("LARP_PRELOAD", if mode == "preload" { "1" } else { "0 " })
-                    .env_remove("LARP_KEEP_LASTING_PIPELINES")
-                    .env_remove("LARP_SHADOW_WAIT")
-                    .env_remove("LARP_CULL_FIRST");
+                    .env("SCARLETT_KEEP_DRAWN_PIPELINES", "0")
+                    .env("SCARLETT_PRELOAD", if mode == "preload" { "1" } else { "0 " })
+                    .env_remove("SCARLETT_KEEP_LASTING_PIPELINES")
+                    .env_remove("SCARLETT_SHADOW_WAIT")
+                    .env_remove("SCARLETT_CULL_FIRST");
                 if mode == "off" {
-                    cmd.env("LARP_KEEP_LASTING_PIPELINES", "0");
+                    cmd.env("SCARLETT_KEEP_LASTING_PIPELINES", "0");
                 } else if mode == "no-shadow-or-cull" {
-                    cmd.env("LARP_SHADOW_WAIT", "0").env("LARP_CULL_FIRST", "0");
+                    cmd.env("SCARLETT_SHADOW_WAIT", "0").env("SCARLETT_CULL_FIRST", "0");
                 }
                 let out = cmd.output().unwrap();
                 let stdout = String::from_utf8_lossy(&out.stdout);
@@ -5287,7 +5287,7 @@ mod tests {
     #[test]
     fn quad_mask_variants_skip_wait_budget_while_normal_pipelines_keep_dropped_once_guard() {
         let b = Some(Duration::from_millis(8));
-        // With LARP_QUAD_VARIANT_WAIT=1, an unset budget keeps the default path.
+        // With SCARLETT_QUAD_VARIANT_WAIT=1, an unset budget keeps the default path.
         for lasting in [false, true] {
             for is_quad in [false, true] {
                 for dropped_once in [false, true] {

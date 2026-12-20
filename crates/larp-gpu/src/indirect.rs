@@ -477,7 +477,7 @@ pub(crate) enum Bound {
 }
 
 /// How an [`OVER`] program's indirect dispatch X group count scales with
-/// resolution, for Loom C53 (`LARP_SMART_SPLIT=1`) resolution-aware clamp
+/// resolution, for Loom C53 (`SCARLETT_SMART_SPLIT=1`) resolution-aware clamp
 /// elision and split trimming.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum OverKind {
@@ -504,7 +504,7 @@ static OUTPUT_SIZE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64:
 static SMART_SPLIT_STATS: [std::sync::atomic::AtomicU64; 2] =
     [const { std::sync::atomic::AtomicU64::new(0) }; 2];
 
-/// Records the active swap chain output resolution for Loom C53 (`LARP_SMART_SPLIT`).
+/// Records the active swap chain output resolution for Loom C53 (`SCARLETT_SMART_SPLIT`).
 pub(crate) fn set_output_size(width: u32, height: u32) {
     let packed = (u64::from(width) << 32) | u64::from(height);
     OUTPUT_SIZE.store(packed, std::sync::atomic::Ordering::Relaxed);
@@ -557,7 +557,7 @@ fn split_parts_for(kind: OverKind, width: u32, height: u32) -> u32 {
     max_groups.div_ceil(u128::from(PART)).clamp(1, u128::from(SPLIT)) as u32
 }
 
-/// Loom C53 (`LARP_SMART_SPLIT`): how many split parts `hash` needs at the
+/// Loom C53 (`SCARLETT_SMART_SPLIT`): how many split parts `hash` needs at the
 /// active output resolution. `None` means `groups <= PART` is guaranteed so
 /// the clamp compute dispatch, clamp barrier, and extra `ExecuteIndirect`
 /// calls are elided completely.
@@ -941,8 +941,8 @@ mod tests {
     }
 }
 
-/// Resolves the `(width, height)` passed to `LARP_SMART_SPLIT`: when
-/// `use_render_res` (`LARP_FIX_BOUND_SPLIT_RENDER_RES=1`) is enabled and live
+/// Resolves the `(width, height)` passed to `SCARLETT_SMART_SPLIT`: when
+/// `use_render_res` (`SCARLETT_FIX_BOUND_SPLIT_RENDER_RES=1`) is enabled and live
 /// DLSS/upscaler render dimensions exist, uses the internal render size (e.g.
 /// `1920x1088` instead of `3840x2160` swapchain output); otherwise falls back
 /// to `output_size`.

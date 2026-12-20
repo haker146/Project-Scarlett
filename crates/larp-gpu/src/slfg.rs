@@ -3,7 +3,7 @@
 //! its Linux/NVIDIA fork "ultimate"), where it is the path that shows
 //! generated frames under Proton.
 //!
-//! `LARP_FG_BACKEND` picks the backend of DLSS frame generation:
+//! `SCARLETT_FG_BACKEND` picks the backend of DLSS frame generation:
 //!
 //! - `streamline`: Streamline's `sl.interposer.dll`
 //!   and its plugins (`sl.dlss_g.dll`, `sl.reflex.dll`, `sl.pcl.dll`,
@@ -17,18 +17,18 @@
 //!   constants made from the same camera. Reflex's sleep and PCL markers
 //!   ([`crate::reflex`]) go through Streamline (DLSS-G needs them).
 //!
-//! `LARP_STREAMLINE_DIR` names the folder; without it the first of
+//! `SCARLETT_STREAMLINE_DIR` names the folder; without it the first of
 //! `<exe>\streamline` and `<exe>\dlss` that
-//! holds `sl.interposer.dll`. `LARP_STREAMLINE_VERIFY=0` skips the
-//! signature check of the interposer and the Ada DLSS-G preload. `LARP_STREAMLINE_LOG=<folder>`:
-//! Streamline's own verbose log there. `LARP_SL_BUFFERS` (2..8, default 3):
+//! holds `sl.interposer.dll`. `SCARLETT_STREAMLINE_VERIFY=0` skips the
+//! signature check of the interposer and the Ada DLSS-G preload. `SCARLETT_STREAMLINE_LOG=<folder>`:
+//! Streamline's own verbose log there. `SCARLETT_SL_BUFFERS` (2..8, default 3):
 //! back buffers of the swap chain while Streamline owns it.
 //!
 //! How many frames are generated follows the layer's frame generation
 //! setting (its menu: 2x to 6x), within what DLSS-G says this card gives.
 //! Anything missing leaves our plain present as it was, with a warning.
 //!
-//! With MFG Unlocker asked for (`LARP_MFG_UNLOCKER`), `LARP_FG_BACKEND` not
+//! With MFG Unlocker asked for (`SCARLETT_MFG_UNLOCKER`), `SCARLETT_FG_BACKEND` not
 //! set and Streamline's files found ([`find_runtime`]), `larp run` picks
 //! this backend itself ([`prefer`]): the unlocker lets DLSS frame generation
 //! through only once Streamline has started (`slInit`, `slSetD3DDevice`),
@@ -108,7 +108,7 @@ fn edit_needs_proxy_restart(backend: BackendAsk, armed: bool) -> bool {
 
 pub(crate) fn dlss_edit_needs_restart(proxied: bool) -> bool {
     static BACKEND: OnceLock<BackendAsk> = OnceLock::new();
-    let backend = *BACKEND.get_or_init(|| backend_ask(std::env::var("LARP_FG_BACKEND").ok().as_deref()));
+    let backend = *BACKEND.get_or_init(|| backend_ask(std::env::var("SCARLETT_FG_BACKEND").ok().as_deref()));
     edit_needs_proxy_restart(backend, proxied)
 }
 
@@ -129,7 +129,7 @@ fn backend_streamline_from(env: Option<&str>, preferred: bool, inputs: BackendIn
 pub fn backend_streamline() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        let env = std::env::var("LARP_FG_BACKEND").ok();
+        let env = std::env::var("SCARLETT_FG_BACKEND").ok();
         let preferred = PREFERRED.load(Acquire);
         let ask = backend_ask(env.as_deref());
         let wine = crate::host::on_wine();
@@ -154,9 +154,9 @@ pub fn backend_streamline() -> bool {
                 "frame generation: Streamline swap-chain proxy disabled while Reflex 2 Frame Warp is active; using native host-paced presenter"
             );
         } else if active && ask == BackendAsk::Streamline {
-            tracing::info!("frame generation: Streamline backend asked for (LARP_FG_BACKEND=streamline)");
+            tracing::info!("frame generation: Streamline backend asked for (SCARLETT_FG_BACKEND=streamline)");
         } else if active {
-            tracing::info!("frame generation: Streamline backend picked by default (LARP_FG_BACKEND=ngx keeps the native NGX path)");
+            tracing::info!("frame generation: Streamline backend picked by default (SCARLETT_FG_BACKEND=ngx keeps the native NGX path)");
         } else if skipped_while_fg_is_off(ask, inputs) {
             tracing::info!(?ask, "frame generation: Streamline skipped at startup (FG is off; restart after enabling FG to use Streamline)");
         } else {
@@ -179,7 +179,7 @@ static PICKED_BY_DEFAULT: AtomicBool = AtomicBool::new(false);
 /// [`prefer`] was called.
 static PREFERRED: AtomicBool = AtomicBool::new(false);
 
-/// Picks the Streamline backend without `LARP_FG_BACKEND`: `larp run` does
+/// Picks the Streamline backend without `SCARLETT_FG_BACKEND`: `larp run` does
 /// when MFG Unlocker is asked for, the variable is not set and
 /// [`find_runtime`] found Streamline (the unlocker lets DLSS frame
 /// generation through only after Streamline's start). Call before the host
@@ -288,10 +288,10 @@ fn parse_sl_buffers(raw: Option<&str>) -> u32 {
         .unwrap_or(DEFAULT_SL_BUFFERS)
 }
 
-/// The back buffers of a swap chain Streamline owns (`LARP_SL_BUFFERS`, 2..=8, default 3).
+/// The back buffers of a swap chain Streamline owns (`SCARLETT_SL_BUFFERS`, 2..=8, default 3).
 pub(crate) fn buffers() -> u32 {
     static N: OnceLock<u32> = OnceLock::new();
-    *N.get_or_init(|| parse_sl_buffers(std::env::var("LARP_SL_BUFFERS").ok().as_deref()))
+    *N.get_or_init(|| parse_sl_buffers(std::env::var("SCARLETT_SL_BUFFERS").ok().as_deref()))
 }
 
 /// Consecutive transient untagged frames to hold `DLSSG_ON` (while still clearing
@@ -305,21 +305,21 @@ fn parse_tag_drop_grace(raw: Option<&str>) -> u32 {
 fn tag_drop_grace() -> u32 {
     static GRACE: OnceLock<u32> = OnceLock::new();
     *GRACE.get_or_init(|| {
-        let g = parse_tag_drop_grace(std::env::var("LARP_SL_TAG_DROP_GRACE").ok().as_deref());
+        let g = parse_tag_drop_grace(std::env::var("SCARLETT_SL_TAG_DROP_GRACE").ok().as_deref());
         if g > 0 {
             tracing::info!(
                 grace_frames = g,
-                "Streamline: transient tag-drop grace active (LARP_SL_TAG_DROP_GRACE; null tags cleared each untagged frame, history reset on return)"
+                "Streamline: transient tag-drop grace active (SCARLETT_SL_TAG_DROP_GRACE; null tags cleared each untagged frame, history reset on return)"
             );
         }
         g
     })
 }
 
-/// The folder Streamline is loaded from: `LARP_STREAMLINE_DIR`, else the
+/// The folder Streamline is loaded from: `SCARLETT_STREAMLINE_DIR`, else the
 /// first of the usual places that holds the interposer.
 pub fn dir() -> Option<PathBuf> {
-    if let Some(v) = std::env::var_os("LARP_STREAMLINE_DIR").filter(|v| !v.is_empty()) {
+    if let Some(v) = std::env::var_os("SCARLETT_STREAMLINE_DIR").filter(|v| !v.is_empty()) {
         return Some(PathBuf::from(v));
     }
     usual_dirs().into_iter().find(|d| d.join(INTERPOSER).is_file())
@@ -332,7 +332,7 @@ fn usual_dirs() -> Vec<PathBuf> {
         candidates.push(exe_dir.join("streamline"));
         candidates.push(exe_dir.join("dlss"));
     }
-    if let Some(dlss) = std::env::var_os("LARP_DLSS_PATH").filter(|v| !v.is_empty()) {
+    if let Some(dlss) = std::env::var_os("SCARLETT_DLSS_PATH").filter(|v| !v.is_empty()) {
         candidates.push(PathBuf::from(dlss));
     }
     candidates
@@ -355,7 +355,7 @@ pub struct MissingFile {
 /// verified here: [`init`] does both.
 pub fn find_runtime() -> Result<PathBuf, MissingFile> {
     let Some(dir) = dir().filter(|d| d.join(INTERPOSER).is_file()) else {
-        let searched = match std::env::var_os("LARP_STREAMLINE_DIR").filter(|v| !v.is_empty()) {
+        let searched = match std::env::var_os("SCARLETT_STREAMLINE_DIR").filter(|v| !v.is_empty()) {
             Some(v) => vec![PathBuf::from(v)],
             None => usual_dirs(),
         };
@@ -384,7 +384,7 @@ pub(crate) fn init() {
         match load_and_init() {
             Ok(()) => {}
             Err(why) => {
-                tracing::warn!("Streamline frame generation (LARP_FG_BACKEND=streamline): {why}; larp's own present stays");
+                tracing::warn!("Streamline frame generation (SCARLETT_FG_BACKEND=streamline): {why}; larp's own present stays");
                 let _ = WHY_NOT.set(why);
             }
         }
@@ -441,17 +441,17 @@ pub(crate) fn check_nvidia_adapter(interposer: &str) -> Result<(), String> {
 fn load_and_init() -> Result<(), String> {
     check_nvidia_adapter(INTERPOSER)?;
     let dir = dir().ok_or_else(|| {
-        format!("no {INTERPOSER} found (LARP_STREAMLINE_DIR, <exe>\\streamline, <exe>\\dlss)")
+        format!("no {INTERPOSER} found (SCARLETT_STREAMLINE_DIR, <exe>\\streamline, <exe>\\dlss)")
     })?;
     let path = std::path::absolute(dir.join(INTERPOSER)).map_err(|e| e.to_string())?;
     if !path.is_file() {
         return Err(format!("no {INTERPOSER} in {}", dir.display()));
     }
-    let verify = !std::env::var("LARP_STREAMLINE_VERIFY").is_ok_and(|v| v.trim() == "0");
+    let verify = !std::env::var("SCARLETT_STREAMLINE_VERIFY").is_ok_and(|v| v.trim() == "0");
     if verify {
         verify_signature(&path)?;
     } else {
-        tracing::warn!("Streamline: DLL signatures are not checked (LARP_STREAMLINE_VERIFY=0)");
+        tracing::warn!("Streamline: DLL signatures are not checked (SCARLETT_STREAMLINE_VERIFY=0)");
     }
     let loaded = load(&path)?;
     let _ = SL.set(loaded);
@@ -460,7 +460,7 @@ fn load_and_init() -> Result<(), String> {
     let search_dirs = plugin_search_paths(&dir, dlss_dir.as_deref());
     let wide_dirs: Vec<Vec<u16>> = search_dirs.iter().map(|p| wide(p)).collect();
     let paths: Vec<*const u16> = wide_dirs.iter().map(|w| w.as_ptr()).collect();
-    let log_dir = std::env::var_os("LARP_STREAMLINE_LOG").filter(|v| !v.is_empty() && v != "0").map(PathBuf::from);
+    let log_dir = std::env::var_os("SCARLETT_STREAMLINE_LOG").filter(|v| !v.is_empty() && v != "0").map(PathBuf::from);
     let log_wide = log_dir.as_deref().map(wide);
     let features = [abi::FEATURE_DLSS_G, abi::FEATURE_REFLEX, abi::FEATURE_PCL];
     let preferences = abi::Preferences {
@@ -822,7 +822,7 @@ fn wide(path: &Path) -> Vec<u16> {
 
 /// Plugin and NGX feature search folders passed to `slInit`: Streamline's own
 /// folder always comes first (so Streamline loads its plugins from there),
-/// followed by the DLSS model folder (`LARP_DLSS_PATH` / `<exe>\dlss`) when
+/// followed by the DLSS model folder (`SCARLETT_DLSS_PATH` / `<exe>\dlss`) when
 /// distinct. Streamline's `sl.common` forwards all `paths_to_plugins` entries
 /// to `NVSDK_NGX_FeatureCommonInfo::PathListInfo` on `slSetD3DDevice`, so
 /// omitting the DLSS folder causes larp's subsequent NGX DLSS Super Resolution
@@ -883,7 +883,7 @@ pub(crate) fn verify_signature(path: &Path) -> Result<(), String> {
         Ok(())
     } else {
         Err(format!(
-            "{} is not validly signed ({:#x}; LARP_STREAMLINE_VERIFY=0 skips the check)",
+            "{} is not validly signed ({:#x}; SCARLETT_STREAMLINE_VERIFY=0 skips the check)",
             path.display(),
             code as u32
         ))
@@ -1069,17 +1069,17 @@ pub(crate) fn swap_chain_made(proxied: bool, error: Option<&windows::core::Error
     SWAP_CHAIN_PROXIED.store(proxied, Release);
     if proxied {
         let sl_bufs = buffers();
-        let sl_explicit = std::env::var("LARP_SL_BUFFERS").ok().is_some_and(|v| !v.trim().is_empty());
-        let swap_env = std::env::var("LARP_SWAPCHAIN_BUFFERS").ok().filter(|v| !v.trim().is_empty());
+        let sl_explicit = std::env::var("SCARLETT_SL_BUFFERS").ok().is_some_and(|v| !v.trim().is_empty());
+        let swap_env = std::env::var("SCARLETT_SWAPCHAIN_BUFFERS").ok().filter(|v| !v.trim().is_empty());
         tracing::info!(
             buffers = sl_bufs,
-            "Streamline: our swap chain is Streamline's proxy; DLSS Frame Generation runs on its presents (controlled by LARP_SL_BUFFERS)"
+            "Streamline: our swap chain is Streamline's proxy; DLSS Frame Generation runs on its presents (controlled by SCARLETT_SL_BUFFERS)"
         );
         if !sl_explicit && let Some(asked) = swap_env {
             tracing::info!(
                 sl_buffers = sl_bufs,
                 larp_swapchain_buffers = asked,
-                "Streamline: proxy swap chain uses LARP_SL_BUFFERS (not LARP_SWAPCHAIN_BUFFERS); set LARP_SL_BUFFERS to change proxy buffer count"
+                "Streamline: proxy swap chain uses SCARLETT_SL_BUFFERS (not SCARLETT_SWAPCHAIN_BUFFERS); set SCARLETT_SL_BUFFERS to change proxy buffer count"
             );
         }
     } else {
@@ -1278,7 +1278,7 @@ static FORCE_RESET: AtomicBool = AtomicBool::new(false);
 static LAST_FOCUSED: AtomicBool = AtomicBool::new(true);
 static MENU_FG_PAUSE: AtomicBool = AtomicBool::new(false);
 static MENU_FG_PAUSE_ENV: OnceLock<bool> = OnceLock::new();
-/// 0 = inherit `LARP_MENU_FG_PAUSE`, 1 = forced off, 2 = forced on (dev hot-reload).
+/// 0 = inherit `SCARLETT_MENU_FG_PAUSE`, 1 = forced off, 2 = forced on (dev hot-reload).
 static MENU_FG_PAUSE_OVERRIDE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
 static WATCHDOG_REARMS: AtomicU64 = AtomicU64::new(0);
 static LAST_VRAM_BYTES: AtomicU64 = AtomicU64::new(0);
@@ -1298,7 +1298,7 @@ fn menu_fg_pause_enabled() -> bool {
         1 => false,
         2 => true,
         _ => *MENU_FG_PAUSE_ENV.get_or_init(|| {
-            parse_menu_fg_pause_env(std::env::var("LARP_MENU_FG_PAUSE").ok().as_deref())
+            parse_menu_fg_pause_env(std::env::var("SCARLETT_MENU_FG_PAUSE").ok().as_deref())
         }),
     }
 }
@@ -1309,7 +1309,7 @@ pub fn set_menu_fg_pause(paused: bool) {
     MENU_FG_PAUSE.store(paused, Release);
 }
 
-/// Runtime dev override for `LARP_MENU_FG_PAUSE` (`None` restores env/default).
+/// Runtime dev override for `SCARLETT_MENU_FG_PAUSE` (`None` restores env/default).
 pub fn set_menu_fg_pause_enabled_override(enabled: Option<bool>) {
     let raw = match enabled {
         None => 0,
@@ -2690,7 +2690,7 @@ pub(crate) mod tests {
 
     #[test]
     fn the_restart_guard_reads_the_armed_streamline_proxy() {
-        let native = backend_ask(std::env::var("LARP_FG_BACKEND").ok().as_deref()) == BackendAsk::Native;
+        let native = backend_ask(std::env::var("SCARLETT_FG_BACKEND").ok().as_deref()) == BackendAsk::Native;
         testing::LIVE.set(false);
         assert_eq!(dlss_edit_needs_restart(live()), !native);
         testing::LIVE.set(true);
@@ -2781,20 +2781,20 @@ pub(crate) mod tests {
 
     #[test]
     fn the_backend_is_decided_from_the_frame_generation_asked_for_at_startup() {
-        const CHILD: &str = "LARP_TEST_FG_AT_STARTUP";
+        const CHILD: &str = "SCARLETT_TEST_FG_AT_STARTUP";
         let Ok(scenario) = std::env::var(CHILD) else {
             for (asked, backend) in [("0", "streamline"), ("0", "auto"), ("1", "streamline"), ("3", "sl")] {
                 let status = std::process::Command::new(std::env::current_exe().unwrap())
                     .args(["--exact", "slfg::tests::the_backend_is_decided_from_the_frame_generation_asked_for_at_startup"])
                     .env(CHILD, asked)
-                    .env("LARP_FG_BACKEND", backend)
-                    .env_remove("LARP_FRAME_WARP")
-                    .env_remove("LARP_REFLEX2")
-                    .env_remove("LARP_FRAME_WARP_BACKEND")
-                    .env_remove("LARP_XESS_FG")
+                    .env("SCARLETT_FG_BACKEND", backend)
+                    .env_remove("SCARLETT_FRAME_WARP")
+                    .env_remove("SCARLETT_REFLEX2")
+                    .env_remove("SCARLETT_FRAME_WARP_BACKEND")
+                    .env_remove("SCARLETT_XESS_FG")
                     .status()
                     .unwrap();
-                assert!(status.success(), "asked {asked} with LARP_FG_BACKEND={backend}");
+                assert!(status.success(), "asked {asked} with SCARLETT_FG_BACKEND={backend}");
             }
             return;
         };

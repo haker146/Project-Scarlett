@@ -141,7 +141,7 @@ fn write_zip(dest: &Path, entries: &[(String, Vec<u8>)]) -> Result<()> {
 }
 
 /// The controls file larp reads, the first of its places that is a file,
-/// in the order `gameinput::mouse` tries them: `LARP_CONTROLS_INI`
+/// in the order `gameinput::mouse` tries them: `SCARLETT_CONTROLS_INI`
 /// (`explicit`, trimmed), `<root>\controls.ini`,
 /// `<root>\data\<title_id>\controls.ini`, `<bin>\controls.ini`, then the working folder's (`cwd`).
 fn controls_file(
@@ -179,7 +179,7 @@ fn controls_file(
 
 /// The data folders to take each title's `crashes.log` and `settings.ini`
 /// from, with the folder name they get in the zip: the one larp uses
-/// (`configured`, `larp_core::Config`'s: `LARP_DATA_DIR`, else the user's
+/// (`configured`, `larp_core::Config`'s: `SCARLETT_DATA_DIR`, else the user's
 /// folder) as `data`, and without the variable (`env_set`) the folder beside
 /// larp as well, which the launchers point the variable at.
 fn data_dirs(configured: Option<PathBuf>, env_set: bool, root: &Path) -> Vec<(&'static str, PathBuf)> {
@@ -218,14 +218,14 @@ pub fn run() -> Result<()> {
     if options.is_file() {
         add_file("options.ini".to_owned(), &options);
     }
-    let explicit = std::env::var("LARP_CONTROLS_INI").ok();
+    let explicit = std::env::var("SCARLETT_CONTROLS_INI").ok();
     if let Some(controls) = controls_file(explicit.as_deref(), root, bin_dir, std::env::current_dir().ok().as_deref()) {
         add_file("controls.ini".to_owned(), &controls);
     }
 
     // 3. data\*\crashes.log & settings.ini
     let configured = larp_core::Config::load().ok().map(|c| c.data_dir);
-    let env_set = std::env::var_os("LARP_DATA_DIR").is_some_and(|v| !v.is_empty());
+    let env_set = std::env::var_os("SCARLETT_DATA_DIR").is_some_and(|v| !v.is_empty());
     for (prefix, data_dir) in data_dirs(configured, env_set, root) {
         if let Ok(rd) = fs::read_dir(&data_dir) {
             for ent in rd.flatten() {
@@ -348,7 +348,7 @@ mod place_tests {
         dir
     }
 
-    /// The controls file larp loads, in larp's order: `LARP_CONTROLS_INI`,
+    /// The controls file larp loads, in larp's order: `SCARLETT_CONTROLS_INI`,
     /// beside the folder of `bin`, the title's data folder there, then `bin`.
     #[test]
     fn the_controls_file_is_the_one_larp_reads() {
@@ -380,7 +380,7 @@ mod place_tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
-    /// Without `LARP_DATA_DIR` larp keeps its data in the user's folder
+    /// Without `SCARLETT_DATA_DIR` larp keeps its data in the user's folder
     /// (`larp_core::Config`): that one is taken, and the folder beside larp
     /// too, as the launchers use it. With the variable, that folder only.
     #[test]

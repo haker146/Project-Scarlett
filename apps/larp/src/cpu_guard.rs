@@ -391,7 +391,7 @@ unsafe extern "system" {
 }
 
 #[cfg(windows)]
-static NO_MESSAGEBOX: [u8; 19] = *b"LARP_NO_MESSAGEBOX\0";
+static NO_MESSAGEBOX: [u8; 19] = *b"SCARLETT_NO_MESSAGEBOX\0";
 
 #[cfg(windows)]
 static TITLE: [u8; 23] = *b"larp: incompatible CPU\0";

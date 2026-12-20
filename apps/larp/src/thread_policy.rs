@@ -46,27 +46,27 @@ fn parse_queue_wake(raw: Option<&str>) -> QueueWake {
 fn render_park_enabled() -> bool {
     static ENABLED: OnceLock<bool> = OnceLock::new();
     *ENABLED
-        .get_or_init(|| parse_render_park(std::env::var("LARP_SYSDEP_RENDER_PARK").ok().as_deref()))
+        .get_or_init(|| parse_render_park(std::env::var("SCARLETT_SYSDEP_RENDER_PARK").ok().as_deref()))
 }
 
 fn phase_aware_enabled() -> bool {
     static ENABLED: OnceLock<bool> = OnceLock::new();
-    *ENABLED.get_or_init(|| parse_default_on(std::env::var("LARP_PHASE_AWARE_SPIN").ok().as_deref()))
+    *ENABLED.get_or_init(|| parse_default_on(std::env::var("SCARLETT_PHASE_AWARE_SPIN").ok().as_deref()))
 }
 
 pub(crate) fn exact_wake_enabled() -> bool {
     static ENABLED: OnceLock<bool> = OnceLock::new();
-    *ENABLED.get_or_init(|| parse_default_on(std::env::var("LARP_SYSDEP_EXACT_WAKE").ok().as_deref()))
+    *ENABLED.get_or_init(|| parse_default_on(std::env::var("SCARLETT_SYSDEP_EXACT_WAKE").ok().as_deref()))
 }
 
 pub(crate) fn linked_recheck_enabled() -> bool {
     static ENABLED: OnceLock<bool> = OnceLock::new();
-    *ENABLED.get_or_init(|| parse_default_on(std::env::var("LARP_SYSDEP_LINKED_RECHECK").ok().as_deref()))
+    *ENABLED.get_or_init(|| parse_default_on(std::env::var("SCARLETT_SYSDEP_LINKED_RECHECK").ok().as_deref()))
 }
 
 pub(crate) fn queue_wake() -> QueueWake {
     static MODE: OnceLock<QueueWake> = OnceLock::new();
-    *MODE.get_or_init(|| parse_queue_wake(std::env::var("LARP_SYSDEP_QUEUE_WAKE").ok().as_deref()))
+    *MODE.get_or_init(|| parse_queue_wake(std::env::var("SCARLETT_SYSDEP_QUEUE_WAKE").ok().as_deref()))
 }
 
 unsafe fn queue_head_published(queue: usize) -> bool {
@@ -293,15 +293,15 @@ pub(crate) fn start() {
         tracing::info!(
             update = UPDATE_SPIN_ITERS,
             render = 0,
-            "LARP_PHASE_AWARE_SPIN=1: SysDependency spin before futex wait depends on run_phases"
+            "SCARLETT_PHASE_AWARE_SPIN=1: SysDependency spin before futex wait depends on run_phases"
         );
     } else if render_park {
-        tracing::info!("LARP_SYSDEP_RENDER_PARK requested for SysDependency futex waits");
+        tracing::info!("SCARLETT_SYSDEP_RENDER_PARK requested for SysDependency futex waits");
     }
-    tracing::info!(enabled = linked_recheck_enabled(), "LARP_SYSDEP_LINKED_RECHECK: SysDependency workers recheck the linked pool before sleeping");
+    tracing::info!(enabled = linked_recheck_enabled(), "SCARLETT_SYSDEP_LINKED_RECHECK: SysDependency workers recheck the linked pool before sleeping");
     tracing::info!(
         mode = ?queue_wake(),
-        "LARP_SYSDEP_QUEUE_WAKE: pool 0 published-work policy"
+        "SCARLETT_SYSDEP_QUEUE_WAKE: pool 0 published-work policy"
     );
 }
 

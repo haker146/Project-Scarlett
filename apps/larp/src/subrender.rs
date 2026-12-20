@@ -1,6 +1,6 @@
-//! The logical CPU count sets the default recorder budget. `LARP_SUBRENDER_WORKERS` (or
-//! `LARP_RECORDER_WORKERS`) selects an explicit count, and
-//! `LARP_SUBRENDER_CAP` limits it. The native launch count supports 1–5.
+//! The logical CPU count sets the default recorder budget. `SCARLETT_SUBRENDER_WORKERS` (or
+//! `SCARLETT_RECORDER_WORKERS`) selects an explicit count, and
+//! `SCARLETT_SUBRENDER_CAP` limits it. The native launch count supports 1–5.
 //!
 //! The title records its parallel render phases on five threads, a count
 //! compiled into it: its per-thread data are static arrays of five (by the
@@ -560,7 +560,7 @@ extern "system" fn run_phases(list: usize, b: usize, c: usize, d: usize) -> u64 
     result
 }
 
-/// Subrender worker-queue scheduling mode (`LARP_SUBRENDER_LPT`):
+/// Subrender worker-queue scheduling mode (`SCARLETT_SUBRENDER_LPT`):
 /// - `Off`: passthrough FIFO (baseline).
 /// - `TopN(n)`: hoist the `n` heaviest independent phases to the front of the
 ///   parallel batch while keeping remaining tasks in original FIFO order.
@@ -577,7 +577,7 @@ enum LptMode {
 
 fn lpt_mode() -> LptMode {
     static MODE: OnceLock<LptMode> = OnceLock::new();
-    *MODE.get_or_init(|| match std::env::var("LARP_SUBRENDER_LPT") {
+    *MODE.get_or_init(|| match std::env::var("SCARLETT_SUBRENDER_LPT") {
         Ok(val) => {
             let s = val.trim().to_ascii_lowercase();
             match s.as_str() {
@@ -603,7 +603,7 @@ static UNLOCK_WAKE_READY: AtomicBool = AtomicBool::new(false);
 static mut LPT_PENDING_EVENTS: [usize; 16] = [0; 16];
 
 /// Lock-free EMA duration table (microseconds) for dynamic full-wave LPT.
-/// Slots `0..499` = mixed `(pid, fn_rva)` (or `pid & 0x7F` when `LARP_LPT_DYNAMIC_POP=0`);
+/// Slots `0..499` = mixed `(pid, fn_rva)` (or `pid & 0x7F` when `SCARLETT_LPT_DYNAMIC_POP=0`);
 /// `500..506` = split sub-phases.
 const EMA_LIGHT_A: usize = 500;
 const EMA_LIGHT_A2: usize = 501;
@@ -630,12 +630,12 @@ const EMA_WRITE_DONE: u64 = 1 << 16;
 fn fast_pop_enabled() -> bool {
     static ENABLED: OnceLock<bool> = OnceLock::new();
     CREDIT_HOOKS_READY.load(Ordering::Relaxed)
-        && *ENABLED.get_or_init(|| std::env::var("LARP_SUBRENDER_FAST_POP").as_deref() == Ok("1"))
+        && *ENABLED.get_or_init(|| std::env::var("SCARLETT_SUBRENDER_FAST_POP").as_deref() == Ok("1"))
 }
 
 fn a2_first_enabled() -> bool {
     static ENABLED: OnceLock<bool> = OnceLock::new();
-    *ENABLED.get_or_init(|| std::env::var("LARP_SUBRENDER_A2_FIRST").as_deref() == Ok("1"))
+    *ENABLED.get_or_init(|| std::env::var("SCARLETT_SUBRENDER_A2_FIRST").as_deref() == Ok("1"))
 }
 
 fn order_lighting_producer(tasks: &mut [usize], a2: usize, b: usize) {
@@ -963,10 +963,10 @@ fn lpt_dynamic_pop_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
         let on = !matches!(
-            std::env::var("LARP_LPT_DYNAMIC_POP").ok().as_deref().map(str::trim),
+            std::env::var("SCARLETT_LPT_DYNAMIC_POP").ok().as_deref().map(str::trim),
             Some("0" | "false" | "off" | "no")
         );
-        tracing::info!("perf: dynamic ready-aware subrender pop + collision-free EMA (LARP_LPT_DYNAMIC_POP) on={on}");
+        tracing::info!("perf: dynamic ready-aware subrender pop + collision-free EMA (SCARLETT_LPT_DYNAMIC_POP) on={on}");
         on
     })
 }
@@ -1142,14 +1142,14 @@ extern "system" fn lpt_lock_and_wake(mutex: usize) -> usize {
                 let count = bounded - pinned;
                 let mut tasks: [(usize, u32, u8); 128] = [(0, 0, 0); 128];
                 let use_ema = matches!(mode, LptMode::Dynamic | LptMode::All);
-                // `LARP_LPT_HOIST_DEP`:
+                // `SCARLETT_LPT_HOIST_DEP`:
                 //   "0"/"off"  -> never hoist `dep_sem != 0` phases
                 //   "cap6"     -> hoist ready `dep_sem != 0` phases but cap total hoisted
                 //                 ahead of FIFO task[0] to 6 (keeping 2 workers draining FIFO!)
                 //   "ready"    -> hoist all ready (`sem_val < 0`) `dep_sem != 0` phases
                 static DEP_CFG: OnceLock<(bool, usize, &'static str)> = OnceLock::new();
                 let &(allow_dep, cap_hoist, dep_mode_name) = DEP_CFG.get_or_init(|| {
-                    let s = std::env::var("LARP_LPT_HOIST_DEP")
+                    let s = std::env::var("SCARLETT_LPT_HOIST_DEP")
                         .ok()
                         .unwrap_or_else(|| "cap6".to_string())
                         .trim()
@@ -1348,7 +1348,7 @@ fn unlock_wake_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
         !matches!(
-            std::env::var("LARP_SUBRENDER_UNLOCK_WAKE").ok().as_deref().map(str::trim),
+            std::env::var("SCARLETT_SUBRENDER_UNLOCK_WAKE").ok().as_deref().map(str::trim),
             Some("0" | "false" | "off" | "no")
         )
     })
@@ -1570,7 +1570,7 @@ fn lighting_boost_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
         !matches!(
-            std::env::var("LARP_LIGHTING_BOOST").ok().as_deref().map(str::trim),
+            std::env::var("SCARLETT_LIGHTING_BOOST").ok().as_deref().map(str::trim),
             Some("0" | "false" | "off" | "no")
         )
     })
@@ -1580,8 +1580,8 @@ fn boost_priority() -> i32 {
     use windows_sys::Win32::System::Threading::{THREAD_PRIORITY_HIGHEST, THREAD_PRIORITY_TIME_CRITICAL};
     static PRIORITY: OnceLock<i32> = OnceLock::new();
     *PRIORITY.get_or_init(|| {
-        let capped = boost_capped(std::env::var("LARP_BOOST_CAP").ok().as_deref());
-        tracing::info!("perf: lighting/RT phase boost priority capped at HIGHEST (LARP_BOOST_CAP) on={capped}");
+        let capped = boost_capped(std::env::var("SCARLETT_BOOST_CAP").ok().as_deref());
+        tracing::info!("perf: lighting/RT phase boost priority capped at HIGHEST (SCARLETT_BOOST_CAP) on={capped}");
         if capped { THREAD_PRIORITY_HIGHEST } else { THREAD_PRIORITY_TIME_CRITICAL }
     })
 }
@@ -1594,7 +1594,7 @@ fn lighting_split_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
         !matches!(
-            std::env::var("LARP_LIGHTING_SPLIT").ok().as_deref().map(str::trim),
+            std::env::var("SCARLETT_LIGHTING_SPLIT").ok().as_deref().map(str::trim),
             Some("0" | "false" | "off" | "no")
         )
     })
@@ -1605,7 +1605,7 @@ fn lighting_split_3way_enabled() -> bool {
     *ON.get_or_init(|| {
         lighting_split_enabled()
             && !matches!(
-                std::env::var("LARP_LIGHTING_SPLIT_3WAY").ok().as_deref().map(str::trim),
+                std::env::var("SCARLETT_LIGHTING_SPLIT_3WAY").ok().as_deref().map(str::trim),
                 Some("0" | "false" | "off" | "no")
             )
     })
@@ -1616,7 +1616,7 @@ fn lighting_split_4way_enabled() -> bool {
     *ON.get_or_init(|| {
         lighting_split_3way_enabled()
             && !matches!(
-                std::env::var("LARP_LIGHTING_SPLIT_4WAY").ok().as_deref().map(str::trim),
+                std::env::var("SCARLETT_LIGHTING_SPLIT_4WAY").ok().as_deref().map(str::trim),
                 Some("0" | "false" | "off" | "no")
             )
     })
@@ -1626,15 +1626,15 @@ fn rt_phase_boost_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
         let on = !matches!(
-            std::env::var("LARP_RT_PHASE_BOOST").ok().as_deref().map(str::trim),
+            std::env::var("SCARLETT_RT_PHASE_BOOST").ok().as_deref().map(str::trim),
             Some("0" | "false" | "off" | "no")
         );
-        tracing::info!("perf: critical-path priority boost + heap-pass deferral for RT phase=78 (LARP_RT_PHASE_BOOST) on={on}");
+        tracing::info!("perf: critical-path priority boost + heap-pass deferral for RT phase=78 (SCARLETT_RT_PHASE_BOOST) on={on}");
         on
     })
 }
 
-/// Pure parser for `LARP_P11_SPLIT`.
+/// Pure parser for `SCARLETT_P11_SPLIT`.
 ///
 /// Defaults OFF (opt-in via `1`/`true`/`on`/`yes`): splitting `phase=11`
 /// (`0x1258ad0`) lets `P11-B` (`0x6d..0x6f`) skip 21 markers (`0x58..0x6c`) on
@@ -1650,13 +1650,13 @@ fn parse_p11_split(raw: Option<&str>) -> bool {
 
 fn p11_split_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| parse_p11_split(std::env::var("LARP_P11_SPLIT").ok().as_deref()))
+    *ON.get_or_init(|| parse_p11_split(std::env::var("SCARLETT_P11_SPLIT").ok().as_deref()))
 }
 
 fn parity_phase_id() -> u32 {
     static PID: OnceLock<u32> = OnceLock::new();
     *PID.get_or_init(|| {
-        std::env::var("LARP_PARITY_PHASE")
+        std::env::var("SCARLETT_PARITY_PHASE")
             .ok()
             .and_then(|s| s.trim().parse::<u32>().ok())
             .unwrap_or(1)
@@ -1673,7 +1673,7 @@ enum ThreeWaySync {
 
 fn lighting_3way_sync() -> ThreeWaySync {
     static MODE: OnceLock<ThreeWaySync> = OnceLock::new();
-    *MODE.get_or_init(|| match std::env::var("LARP_LIGHTING_3WAY_SYNC") {
+    *MODE.get_or_init(|| match std::env::var("SCARLETT_LIGHTING_3WAY_SYNC") {
         Ok(val) => match val.trim().to_ascii_lowercase().as_str() {
             "none" | "0" | "off" => ThreeWaySync::None,
             "past46" | "46" => ThreeWaySync::Past46,
@@ -1689,7 +1689,7 @@ fn lighting_prof_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
         matches!(
-            std::env::var("LARP_LIGHTING_PROF").ok().as_deref().map(str::trim),
+            std::env::var("SCARLETT_LIGHTING_PROF").ok().as_deref().map(str::trim),
             Some("1" | "true" | "on" | "yes")
         )
     })
@@ -1792,7 +1792,7 @@ static LIGHT_5120_TARGET: AtomicUsize = AtomicUsize::new(0);
 #[unsafe(no_mangle)]
 static LIGHT_63B4_TARGET: AtomicUsize = AtomicUsize::new(0);
 
-// Lightweight optional profiler counters (`LARP_LIGHTING_PROF=1`)
+// Lightweight optional profiler counters (`SCARLETT_LIGHTING_PROF=1`)
 static LIGHT_PROF_FRAMES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 static LIGHT_PROF_A_US: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 static LIGHT_PROF_A2_US: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
@@ -2540,7 +2540,7 @@ extern "system" fn light_at_49b(a: usize, b: usize, c: usize, d: usize) -> u64 {
 
 /// Replaces `0x15b644a: call 0x369a50` (`Marker 0x4e`). In 2-way mode, Part B
 /// waits for `PART_A_DONE`; in 3-way mode, Part C syncs at `0x15b63b4` via
-/// `LARP_LIGHTING_3WAY_SYNC` (default `none`).
+/// `SCARLETT_LIGHTING_3WAY_SYNC` (default `none`).
 extern "system" fn light_at_4e(ctx: usize, marker_id: u32) -> u64 {
     let role = TLS_LIGHT_ROLE.with(|c| c.get());
     if role == 2 || role == 3 {
@@ -2550,7 +2550,7 @@ extern "system" fn light_at_4e(ctx: usize, marker_id: u32) -> u64 {
     f(ctx, marker_id)
 }
 
-/// Optional detour on `0x369a50` installed ONLY when `LARP_LIGHTING_PARITY` is
+/// Optional detour on `0x369a50` installed ONLY when `SCARLETT_LIGHTING_PARITY` is
 /// enabled, so every recorded draw/dispatch carries its exact lighting marker ID.
 extern "system" fn light_parity_marker(ctx: usize, marker_id: u32) -> u64 {
     larp_core::phase::parity_set_marker(marker_id as u8);
@@ -2993,12 +2993,12 @@ fn install_lpt_scheduler(s: &Subrender, base: usize, threads: usize) {
             let ready = unlock.is_ok() && unlock_full.is_ok();
             UNLOCK_WAKE_READY.store(ready, Ordering::Release);
             if ready {
-                tracing::info!("subrender LPT: worker wakes fire after queue_mutex unlock (LARP_SUBRENDER_UNLOCK_WAKE=1)");
+                tracing::info!("subrender LPT: worker wakes fire after queue_mutex unlock (SCARLETT_SUBRENDER_UNLOCK_WAKE=1)");
             } else {
                 tracing::warn!("subrender LPT: unlock hooks not placed ({unlock:?}, {unlock_full:?}); wakes stay under queue_mutex");
             }
         } else {
-            tracing::info!("subrender LPT: worker wakes fire under queue_mutex (LARP_SUBRENDER_UNLOCK_WAKE=0)");
+            tracing::info!("subrender LPT: worker wakes fire under queue_mutex (SCARLETT_SUBRENDER_UNLOCK_WAKE=0)");
         }
         let pop = larp_loader::call_site(base + 0x43C_42AC, &POP_LOCK_OLD, lpt_worker_lock_and_pick as *const () as usize);
         let exec = larp_loader::call_site(base + 0x43C_430F, &EXEC_OLD, lpt_exec_task as *const () as usize);
@@ -3330,7 +3330,7 @@ fn tag_stub(s: &Subrender) -> Vec<u8> {
 fn worker_setting(name: &str, most: usize) -> Option<usize> {
     let text = std::env::var(name).ok()?;
     match text.trim().parse::<usize>() {
-        Ok(0) if name == "LARP_SUBRENDER_CAP" => None,
+        Ok(0) if name == "SCARLETT_SUBRENDER_CAP" => None,
         Ok(n) if (1..=most).contains(&n) => Some(n),
         _ => {
             tracing::warn!("{name}={text} is outside 1..={most}; ignoring it");
@@ -3358,14 +3358,14 @@ fn worker_count(requested: Option<usize>, cap: Option<usize>, most: usize, logic
 }
 
 fn asked(most: usize) -> usize {
-    let count = if std::env::var_os("LARP_SUBRENDER_WORKERS").is_some() {
-        Some(worker_setting("LARP_SUBRENDER_WORKERS", most).unwrap_or(BUILT))
+    let count = if std::env::var_os("SCARLETT_SUBRENDER_WORKERS").is_some() {
+        Some(worker_setting("SCARLETT_SUBRENDER_WORKERS", most).unwrap_or(BUILT))
     } else {
-        worker_setting("LARP_RECORDER_WORKERS", most)
+        worker_setting("SCARLETT_RECORDER_WORKERS", most)
     };
     worker_count_for_topology(
         count,
-        worker_setting("LARP_SUBRENDER_CAP", most),
+        worker_setting("SCARLETT_SUBRENDER_CAP", most),
         most,
         std::thread::available_parallelism().ok().map(std::num::NonZeroUsize::get),
         larp_core::thread_policy::hybrid_topology(),

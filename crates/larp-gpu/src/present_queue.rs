@@ -2,7 +2,7 @@
 //! frame generation and Frame Warp only (leaving low-VRAM non-FG swap chains
 //! on the primary graphics queue so capture hooks like NVIDIA ShadowPlay work
 //! without a black screen and without an extra full-screen staging copy).
-//! `LARP_PRESENT_QUEUE=0` disables it and `1` or `fallback` enables it.
+//! `SCARLETT_PRESENT_QUEUE=0` disables it and `1` or `fallback` enables it.
 //! Ported from AMER v5.2.5 (`43caa0d`) and extended for UAV-capable
 //! Reflex 2 Frame Warp swap chains (`framewarp.rs`).
 //!
@@ -234,13 +234,13 @@ fn wanted(value: Option<&str>, _dedicated: u64, frame_generation: bool, frame_wa
     }
 }
 
-/// `LARP_PRESENT_QUEUE=fallback`: swap chain on `PresentQueue`, frame generation
+/// `SCARLETT_PRESENT_QUEUE=fallback`: swap chain on `PresentQueue`, frame generation
 /// renders strictly into `staging` on `GRAPHICS` (NEVER directly into a
 /// `PresentQueue` back buffer) and copies `staging -> backbuffer` on `PresentQueue`.
 pub(crate) fn fallback_forced() -> bool {
     static FORCED: OnceLock<bool> = OnceLock::new();
     *FORCED.get_or_init(|| {
-        std::env::var("LARP_PRESENT_QUEUE")
+        std::env::var("SCARLETT_PRESENT_QUEUE")
             .is_ok_and(|v| v.trim().eq_ignore_ascii_case("fallback"))
     })
 }
@@ -274,9 +274,9 @@ fn out_of_band_asked(value: Option<&str>) -> bool {
 fn out_of_band_wanted() -> bool {
     static WANTED: OnceLock<bool> = OnceLock::new();
     *WANTED.get_or_init(|| {
-        let wanted = out_of_band_asked(std::env::var("LARP_PRESENT_QUEUE_OOB").ok().as_deref());
+        let wanted = out_of_band_asked(std::env::var("SCARLETT_PRESENT_QUEUE_OOB").ok().as_deref());
         if !wanted {
-            tracing::info!("presents: PresentQueue stays in-band for Reflex; LARP_PRESENT_QUEUE_OOB=1 tags it out-of-band");
+            tracing::info!("presents: PresentQueue stays in-band for Reflex; SCARLETT_PRESENT_QUEUE_OOB=1 tags it out-of-band");
         }
         wanted
     })
@@ -334,7 +334,7 @@ pub(crate) fn create(
     frame_warp: bool,
 ) -> Option<Arc<PresentQueue>> {
     static LOGGED: OnceLock<()> = OnceLock::new();
-    let value = std::env::var("LARP_PRESENT_QUEUE").ok();
+    let value = std::env::var("SCARLETT_PRESENT_QUEUE").ok();
     if !wanted(value.as_deref(), dedicated, frame_generation, frame_warp) {
         LOGGED.get_or_init(|| {
             tracing::info!(
@@ -351,7 +351,7 @@ pub(crate) fn create(
         Ok(made) => {
             LOGGED.get_or_init(|| {
                 tracing::info!(
-                    "presents: dedicated high-priority PresentQueue active (LARP_PRESENT_QUEUE)"
+                    "presents: dedicated high-priority PresentQueue active (SCARLETT_PRESENT_QUEUE)"
                 );
             });
             Some(Arc::new(made))
@@ -998,7 +998,7 @@ mod tests {
             unsafe { DefWindowProcW(hwnd, msg, w, l) }
         }
 
-        let require_gpu = std::env::var("LARP_REQUIRE_GPU_TEST").as_deref() == Ok("1");
+        let require_gpu = std::env::var("SCARLETT_REQUIRE_GPU_TEST").as_deref() == Ok("1");
         let factory: IDXGIFactory4 = match unsafe { CreateDXGIFactory1() } {
             Ok(f) => f,
             Err(e) if !require_gpu => {

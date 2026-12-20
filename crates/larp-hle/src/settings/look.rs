@@ -828,8 +828,8 @@ fn view(s: &State) -> View {
                 .to_owned();
             let about = larp_core::i18n::lookup(&about_key)
                 .unwrap_or_else(|| match o.key {
-                    "depth_of_field" => "Toggles depth of field blur passes live (LARP_DOF).",
-                    "mixed_input" => "Uses controller and keyboard/mouse together; off lets an active controller take over (LARP_MIXED_INPUT).",
+                    "depth_of_field" => "Toggles depth of field blur passes live (SCARLETT_DOF).",
+                    "mixed_input" => "Uses controller and keyboard/mouse together; off lets an active controller take over (SCARLETT_MIXED_INPUT).",
                     _ => t(&about_key),
                 })
                 .to_owned();
@@ -1916,11 +1916,11 @@ mod tests {
         assert!(px.iter().any(|p| p[3] == 204));
     }
 
-    /// A picture of the look in `LARP_MENU_SHOT` (a .ppm file) for visual inspection.
+    /// A picture of the look in `SCARLETT_MENU_SHOT` (a .ppm file) for visual inspection.
     #[test]
-    #[ignore = "writes a picture; run with LARP_MENU_SHOT"]
+    #[ignore = "writes a picture; run with SCARLETT_MENU_SHOT"]
     fn look_picture() {
-        let Some(path) = std::env::var_os("LARP_MENU_SHOT") else { return };
+        let Some(path) = std::env::var_os("SCARLETT_MENU_SHOT") else { return };
         let (w, h, px) = paint(&sample(false), 1920, 1080).unwrap();
         let mut ppm = format!("P6\n{w} {h}\n255\n").into_bytes();
         for p in px {

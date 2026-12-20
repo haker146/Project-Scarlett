@@ -520,7 +520,7 @@ impl Shader {
                 let _ = cs_canon::cs_bank0();
                 let zone = larp_tracy::zone!("shader translation", "{} {}", self.stage, self.hash);
                 let active = crate::shader_replace::has_active_replacement(&self.hash, self.stage);
-                let save = std::env::var_os("LARP_SHADER_SAVE");
+                let save = std::env::var_os("SCARLETT_SHADER_SAVE");
                 let mut done = if active && save.is_none() && let Some(t) = self.direct_replacement() {
                     Ok(t)
                 } else if active {
@@ -548,7 +548,7 @@ impl Shader {
                     done = Ok(t);
                     without = true;
                 }
-                // `LARP_SHADER_SAVE=<dir>`: each shader as the title gave it (`.cdxil`) and as
+                // `SCARLETT_SHADER_SAVE=<dir>`: each shader as the title gave it (`.cdxil`) and as
                 // translated (`.dxil`), by the hash crash reports name it with
                 if let Some(dir) = save {
                     let dir = std::path::PathBuf::from(dir);
@@ -768,7 +768,7 @@ impl Shader {
                 run()
             }
         } else {
-            // Exact `691ab69` fallback behavior when `LARP_W42_PS_ULDC_PRESERVE` is off.
+            // Exact `691ab69` fallback behavior when `SCARLETT_W42_PS_ULDC_PRESERVE` is off.
             let flat = !drop_flat && larp_shader::emit::flat_table_uldc_enabled();
             let promo = !drop_promo && larp_shader::emit::promo_cbv_uldc_enabled();
             larp_shader::emit::with_flat_table_uldc(flat, || {
@@ -1116,11 +1116,11 @@ struct Pipeline {
     quad: OnceLock<Arc<make::Pending>>,
     /// One of the ray-tracing structure builder's ([`of_builder`]): never made nor run.
     builder: bool,
-    /// One of its shaders is in `LARP_SKIP_PIPELINES` ([`skipped_shader`]),
+    /// One of its shaders is in `SCARLETT_SKIP_PIPELINES` ([`skipped_shader`]),
     /// decided once at creation rather than scanning on every draw/dispatch.
     skipped: bool,
     /// Runtime Depth of Field toggle action (`crate::dof`, #108). Purely runtime;
-    /// never affects shader cache keys, PSO blob keys, or `LARP_SKIP_PIPELINES`.
+    /// never affects shader cache keys, PSO blob keys, or `SCARLETT_SKIP_PIPELINES`.
     dof_action: crate::dof::Action,
 }
 
@@ -1248,7 +1248,7 @@ fn parse_skip_hashes(value: &str) -> Vec<String> {
             } else {
                 tracing::warn!(
                     hash,
-                    "LARP_SKIP_PIPELINES: expects 16-digit shader hashes, this one is ignored"
+                    "SCARLETT_SKIP_PIPELINES: expects 16-digit shader hashes, this one is ignored"
                 );
                 None
             }
@@ -1259,13 +1259,13 @@ fn parse_skip_hashes(value: &str) -> Vec<String> {
 fn skipped_shader(shaders: &[Arc<Shader>]) -> Option<&str> {
     static HASHES: OnceLock<Vec<String>> = OnceLock::new();
     let hashes = HASHES.get_or_init(|| {
-        let value = std::env::var("LARP_SKIP_PIPELINES").unwrap_or_default();
+        let value = std::env::var("SCARLETT_SKIP_PIPELINES").unwrap_or_default();
         parse_skip_hashes(&value)
     });
     if hashes.is_empty() {
         return None;
     }
-    // (`LARP_CULL_FIRST`) The culling chain is never skipped: draws would read another frame's counts.
+    // (`SCARLETT_CULL_FIRST`) The culling chain is never skipped: draws would read another frame's counts.
     if crate::cullfirst::on() && shaders.iter().any(|shader| shader.cull) {
         return None;
     }
@@ -1315,7 +1315,7 @@ pub(crate) fn note_drop(this: This) {
             .map(|hash| format!("skipped shader {hash}"))
             .or_else(|| {
                 dof_should_skip(p.dof_action, crate::dof::enabled(), dof_skip_composite_ready())
-                    .then(|| "depth of field disabled (LARP_DOF=0)".to_owned())
+                    .then(|| "depth of field disabled (SCARLETT_DOF=0)".to_owned())
             })
             .or_else(|| {
                 let why = make::missing(&p.host);

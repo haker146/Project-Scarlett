@@ -238,7 +238,7 @@ extern "system" fn create_queue(
 fn staging_override() -> Option<u64> {
     static BYTES: OnceLock<Option<u64>> = OnceLock::new();
     *BYTES.get_or_init(|| {
-        std::env::var("LARP_DSTORAGE_STAGING_MB")
+        std::env::var("SCARLETT_DSTORAGE_STAGING_MB")
             .ok()
             .and_then(|s| s.trim().parse::<u64>().ok())
             .map(|mb| mb.clamp(16, 512) << 20)
@@ -308,7 +308,7 @@ fn low_io_priority(value: Option<&str>, wine: bool) -> bool {
 fn low_io_priority_enabled() -> bool {
     static ENABLED: OnceLock<bool> = OnceLock::new();
     *ENABLED.get_or_init(|| {
-        low_io_priority(std::env::var("LARP_DSTORAGE_LOW_IO_PRIO").ok().as_deref(), on_wine())
+        low_io_priority(std::env::var("SCARLETT_DSTORAGE_LOW_IO_PRIO").ok().as_deref(), on_wine())
     })
 }
 
@@ -327,7 +327,7 @@ pub fn log_low_io_priority_summary() {
         low_io_prio_accepted,
         low_io_prio_rejected,
         enabled = low_io_priority_enabled(),
-        "dstorage: LARP_DSTORAGE_LOW_IO_PRIO session totals"
+        "dstorage: SCARLETT_DSTORAGE_LOW_IO_PRIO session totals"
     );
 }
 
@@ -346,7 +346,7 @@ fn hint_bulk_reader(reader: &std::fs::File) -> std::io::Result<()> {
         tracing::info!(
             accepted,
             error = ?result.as_ref().err(),
-            "dstorage: LARP_DSTORAGE_LOW_IO_PRIO first pooled handle"
+            "dstorage: SCARLETT_DSTORAGE_LOW_IO_PRIO first pooled handle"
         );
     });
     result
@@ -729,7 +729,7 @@ fn scheduler() -> Option<&'static Scheduler> {
         .as_ref()?;
     STARTED.call_once(|| {
         let parallelism = std::thread::available_parallelism().map_or(4, |n| n.get());
-        let workers = std::env::var("LARP_DSTORAGE_WORKERS").ok();
+        let workers = std::env::var("SCARLETT_DSTORAGE_WORKERS").ok();
         let workers = dstorage_workers_for(total_ram_mib(), parallelism, workers.as_deref(), None);
         let started = (0..workers)
             .filter(|i| {
@@ -808,7 +808,7 @@ fn work(scheduler: &'static Scheduler) {
     #[cfg(windows)]
     static MIP_NORMAL_PRIO: OnceLock<bool> = OnceLock::new();
     #[cfg(windows)]
-    let mip_normal_prio = default_on(&MIP_NORMAL_PRIO, "LARP_DSTORAGE_MIP_NORMAL_PRIO");
+    let mip_normal_prio = default_on(&MIP_NORMAL_PRIO, "SCARLETT_DSTORAGE_MIP_NORMAL_PRIO");
     let mut lanes = scheduler.lock();
     loop {
         let Some(mut job) = lanes.start() else {
@@ -1254,7 +1254,7 @@ pub fn destination_in_flight(at: usize, len: usize) -> bool {
         return false;
     };
     static FAST: OnceLock<bool> = OnceLock::new();
-    scheduler.destination_in_flight(at, len, default_on(&FAST, "LARP_DSTORAGE_FAST_EMPTY_PROBE"))
+    scheduler.destination_in_flight(at, len, default_on(&FAST, "SCARLETT_DSTORAGE_FAST_EMPTY_PROBE"))
 }
 
 // Request options.
@@ -1413,7 +1413,7 @@ extern "system" fn submit(this: QueueRef) {
         return;
     };
     static SKIP_EMPTY: OnceLock<bool> = OnceLock::new();
-    let skip_empty = default_on(&SKIP_EMPTY, "LARP_DSTORAGE_SKIP_EMPTY_WAKE");
+    let skip_empty = default_on(&SKIP_EMPTY, "SCARLETT_DSTORAGE_SKIP_EMPTY_WAKE");
     let mut lanes = scheduler.lock();
     let pending = lanes.lanes.get(&id).map_or(0, |l| l.unsubmitted.len());
     tracing::trace!(commands = pending, "dstorage: submit");
@@ -1714,13 +1714,13 @@ fn inflate(source: &[u8], out: &mut [u8]) -> Result<usize, HRESULT> {
     stats::timed(Phase::Inflate, || inflate_into(source, out))
 }
 
-/// `LARP_INFLATE`: `libdeflate` / `1` / unset (default ON) uses libdeflate 1.27
+/// `SCARLETT_INFLATE`: `libdeflate` / `1` / unset (default ON) uses libdeflate 1.27
 /// whole-buffer SIMD inflate; `0` / `off` / `zlib` / `zlib_rs` uses `zlib_rs`;
 /// `check` runs both and logs any byte mismatch.
 fn inflate_mode() -> u8 {
     static MODE: OnceLock<u8> = OnceLock::new();
     *MODE.get_or_init(|| {
-        let m = match std::env::var("LARP_INFLATE")
+        let m = match std::env::var("SCARLETT_INFLATE")
             .ok()
             .as_deref()
             .map(|s| s.trim().to_ascii_lowercase())
@@ -1730,14 +1730,14 @@ fn inflate_mode() -> u8 {
             Some("check") => 2,
             Some("0") | Some("off") | Some("zlib") | Some("zlib_rs") => 0,
             Some(other) => {
-                tracing::warn!("dstorage: unknown LARP_INFLATE={other}; using libdeflate");
+                tracing::warn!("dstorage: unknown SCARLETT_INFLATE={other}; using libdeflate");
                 1
             }
         };
         if m != 0 {
             tracing::info!(
                 mode = if m == 1 { "libdeflate" } else { "check" },
-                "dstorage: zlib streams inflated with libdeflate 1.27 (LARP_INFLATE)"
+                "dstorage: zlib streams inflated with libdeflate 1.27 (SCARLETT_INFLATE)"
             );
         }
         m
@@ -1769,7 +1769,7 @@ fn inflate_into(source: &[u8], out: &mut [u8]) -> Result<usize, HRESULT> {
                         room = out.len(),
                         zlib_rs = ?r,
                         libdeflate = ?s,
-                        "dstorage (LARP_INFLATE=check): libdeflate and zlib_rs differ"
+                        "dstorage (SCARLETT_INFLATE=check): libdeflate and zlib_rs differ"
                     );
                 }
             });

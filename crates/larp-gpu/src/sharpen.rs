@@ -76,7 +76,7 @@ pub fn strength() -> f32 {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
 pub enum Mode {
-    /// NVIDIA Image Scaling sharpen-only pass, selectable via `LARP_SHARPEN_MODE=nis`.
+    /// NVIDIA Image Scaling sharpen-only pass, selectable via `SCARLETT_SHARPEN_MODE=nis`.
     Nis = 0,
     /// AMD FidelityFX Contrast Adaptive Sharpening (CAS; default).
     Cas = 1,
@@ -126,8 +126,8 @@ pub fn resolve_mode(sharpen_mode: Option<&str>, cas_sharpen: Option<&str>) -> Mo
 fn default_mode() -> Mode {
     *DEFAULT_MODE.get_or_init(|| {
         let mode = resolve_mode(
-            std::env::var("LARP_SHARPEN_MODE").ok().as_deref(),
-            std::env::var("LARP_CAS_SHARPEN").ok().as_deref(),
+            std::env::var("SCARLETT_SHARPEN_MODE").ok().as_deref(),
+            std::env::var("SCARLETT_CAS_SHARPEN").ok().as_deref(),
         );
         if mode == Mode::Cas {
             tracing::info!("sharpening: FidelityFX CAS enabled for DLSS post-upscale pass");
@@ -136,8 +136,8 @@ fn default_mode() -> Mode {
     })
 }
 
-/// Current post-DLSS sharpening mode (`Mode::Cas` by default unless `LARP_SHARPEN_MODE=nis`
-/// or `LARP_CAS_SHARPEN=0` is set, or switched via [`set_mode`]).
+/// Current post-DLSS sharpening mode (`Mode::Cas` by default unless `SCARLETT_SHARPEN_MODE=nis`
+/// or `SCARLETT_CAS_SHARPEN=0` is set, or switched via [`set_mode`]).
 pub fn mode() -> Mode {
     let raw = MODE_STATE.load(Relaxed);
     match raw {

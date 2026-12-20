@@ -46,7 +46,7 @@ pub(crate) fn load(stage: &Stage, bytecode: &[u8]) -> Option<Candidate> {
 }
 
 fn precompiled(stage: &Stage, bytecode: &[u8], assumptions: &ConstAssumptions) -> Option<Vec<u8>> {
-    let dir = PathBuf::from(std::env::var_os("LARP_UBER_PRECOMPILED_DIR")?);
+    let dir = PathBuf::from(std::env::var_os("SCARLETT_UBER_PRECOMPILED_DIR")?);
     let base = blake3::hash(bytecode);
     let spec = blake3::Hash::from_bytes(assumptions.cache_key());
     let path = dir.join(format!("{}.{base}.{spec}.dxil", stage.shader.hash));

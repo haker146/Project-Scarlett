@@ -152,7 +152,7 @@ fn owned_ids_from(raw: Option<&str>) -> Vec<String> {
 }
 
 fn owned_ids() -> Vec<String> {
-    owned_ids_from(std::env::var("LARP_OWNED").ok().as_deref())
+    owned_ids_from(std::env::var("SCARLETT_OWNED").ok().as_deref())
 }
 
 fn durable_owned(store_id: &str, owned: &[String]) -> bool {

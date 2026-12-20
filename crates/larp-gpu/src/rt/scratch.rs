@@ -1,4 +1,4 @@
-//! Per-thread scratch vector reuse for `rt::record_jobs` (`LARP_RT_RECORD_SCRATCH`,
+//! Per-thread scratch vector reuse for `rt::record_jobs` (`SCARLETT_RT_RECORD_SCRATCH`,
 //! on by default; `0` disables).
 //!
 //! Lifetimes: every vector is cleared (in reverse declaration order, matching local
@@ -14,11 +14,11 @@ use windows::Win32::Graphics::Direct3D12::*;
 
 use super::{Holds, Range, Span};
 
-/// Whether `LARP_RT_RECORD_SCRATCH` is enabled (on by default; `0`/`off`/`false`/`no` disables).
+/// Whether `SCARLETT_RT_RECORD_SCRATCH` is enabled (on by default; `0`/`off`/`false`/`no` disables).
 pub(super) fn on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        !std::env::var("LARP_RT_RECORD_SCRATCH")
+        !std::env::var("SCARLETT_RT_RECORD_SCRATCH")
             .is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false" | "no"))
     })
 }

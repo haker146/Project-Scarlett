@@ -1,7 +1,7 @@
 //! The flags of the title's file opens (`CreateFileW`, `CreateFileA`,
 //! `CreateFile2`), outside DirectStorage.
 //!
-//! `LARP_FILES_BUFFERED` (on by default; `0` or `off` turns it off): the
+//! `SCARLETT_FILES_BUFFERED` (on by default; `0` or `off` turns it off): the
 //! title's opens for reading (read access, no write access) lose
 //! `FILE_FLAG_NO_BUFFERING` and gain `FILE_FLAG_SEQUENTIAL_SCAN` unless
 //! `FILE_FLAG_RANDOM_ACCESS` is set, so their reads go through the system's
@@ -22,21 +22,21 @@ pub(super) const RANDOM_ACCESS: u32 = 0x1000_0000;
 pub(super) const SEQUENTIAL_SCAN: u32 = 0x0800_0000;
 
 /// Whether the title's opens for reading go through the file cache
-/// ([`flags_for`]): `LARP_FILES_BUFFERED`, read once.
+/// ([`flags_for`]): `SCARLETT_FILES_BUFFERED`, read once.
 pub(super) fn buffered() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        let on = asked(std::env::var_os("LARP_FILES_BUFFERED").as_deref());
+        let on = asked(std::env::var_os("SCARLETT_FILES_BUFFERED").as_deref());
         if !on {
             tracing::info!(
-                "files: the title's opens for reading keep FILE_FLAG_NO_BUFFERING (LARP_FILES_BUFFERED=0)"
+                "files: the title's opens for reading keep FILE_FLAG_NO_BUFFERING (SCARLETT_FILES_BUFFERED=0)"
             );
         }
         on
     })
 }
 
-/// Whether `LARP_FILES_BUFFERED`'s value asks for buffered reads: unset or
+/// Whether `SCARLETT_FILES_BUFFERED`'s value asks for buffered reads: unset or
 /// anything but `0` and `off`.
 fn asked(value: Option<&std::ffi::OsStr>) -> bool {
     value.is_none_or(|v| v != "0" && !v.eq_ignore_ascii_case("off"))
@@ -86,7 +86,7 @@ pub(super) fn note(access: u32, flags: u32, given: u32) {
             flags = format_args!("{flags:#x}"),
             given = format_args!("{given:#x}"),
             "files: the title opens files for reading with FILE_FLAG_NO_BUFFERING (the first; \
-             LARP_FILES_BUFFERED gives them the file cache, now {})",
+             SCARLETT_FILES_BUFFERED gives them the file cache, now {})",
             if given & NO_BUFFERING == 0 {
                 "on"
             } else {

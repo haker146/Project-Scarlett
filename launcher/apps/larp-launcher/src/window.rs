@@ -458,7 +458,7 @@ impl Surface {
     pub fn new(smoke: bool) -> Result<Self> {
         unsafe {
             let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-            let class = w!("LarpLauncherWindow");
+            let class = w!("ProjectScarlettLauncherWindow");
             let instance: HINSTANCE = GetModuleHandleW(None)?.into();
             let wc = WNDCLASSW {
                 hInstance: instance,
@@ -489,7 +489,7 @@ impl Surface {
             let hwnd = CreateWindowExW(
                 WINDOW_EX_STYLE(0),
                 class,
-                w!("LMB Launcher"),
+                w!("Project Scarlett"),
                 WS_OVERLAPPEDWINDOW,
                 area.left + (area.right - area.left - width) / 2,
                 area.top + (area.bottom - area.top - height) / 2,
@@ -508,7 +508,7 @@ impl Surface {
                 4,
             );
             let _ = ShowWindow(hwnd, if smoke { SW_SHOWNOACTIVATE } else { SW_SHOW });
-            let tier = match std::env::var("LARP_GUI_RENDERER").as_deref() {
+            let tier = match std::env::var("SCARLETT_GUI_RENDERER").as_deref() {
                 Ok("warp") => 1,
                 Ok("soft") => 2,
                 _ => 0,
@@ -1064,7 +1064,7 @@ fn handoff(root: &Path, hw: &discover::Hardware) -> Result<std::process::Child> 
     Ok(std::process::Command::new(exe)
         .args(["--play", "--hardware"])
         .arg(serde_json::to_string(hw)?)
-        .env("LMB_LAUNCHER_PARENT", "1")
+        .env("SCARLETT_LAUNCHER_PARENT", "1")
         .current_dir(root)
         .spawn()?)
 }
@@ -1199,9 +1199,9 @@ mod tests {
         ));
     }
     #[test]
-    #[ignore = "requires isolated output of tools/play-fixture.sh in LARP_SIGNED_ROOT"]
+    #[ignore = "requires isolated output of tools/play-fixture.sh in SCARLETT_SIGNED_ROOT"]
     fn signed_play_handoff() -> Result<()> {
-        let root = PathBuf::from(std::env::var_os("LARP_SIGNED_ROOT").context("signed fixture")?);
+        let root = PathBuf::from(std::env::var_os("SCARLETT_SIGNED_ROOT").context("signed fixture")?);
         ensure!(
             root.join("launcher-manifest.json.sig").is_file()
                 && root.join("title.exe").metadata()?.len() == 0
@@ -1218,18 +1218,18 @@ mod tests {
             }
         }
         let mut gui = KillOnDrop(
-            std::process::Command::new(root.join("larp-launcher.exe"))
+            std::process::Command::new(core::current_launcher_exe(&root))
                 .current_dir(&root)
-                .env("LARP_TEST_REMOVE", "old")
-                .env("LARP_TEXTURE_BIAS", "0.75")
-                .env("LARP_CORES", "title")
-                .env("LARP_UNKNOWN_PARENT", "old")
+                .env("SCARLETT_TEST_REMOVE", "old")
+                .env("SCARLETT_TEXTURE_BIAS", "0.75")
+                .env("SCARLETT_CORES", "title")
+                .env("SCARLETT_UNKNOWN_PARENT", "old")
                 .spawn()?,
         );
         let start = Instant::now();
         let window = loop {
             ensure!(start.elapsed().as_secs() < 15, "No launcher window");
-            if let Ok(hwnd) = unsafe { FindWindowW(w!("LarpLauncherWindow"), None) } {
+            if let Ok(hwnd) = unsafe { FindWindowW(w!("ProjectScarlettLauncherWindow"), None) } {
                 let mut pid = 0;
                 unsafe {
                     GetWindowThreadProcessId(hwnd, Some(&mut pid));
@@ -1298,7 +1298,8 @@ mod tests {
             sys.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
             let child = sys.processes().values().find(|p| {
                 p.parent().is_some_and(|id| id.as_u32() == gui.0.id())
-                    && p.name().eq_ignore_ascii_case("larp-launcher.exe")
+                    && (p.name().eq_ignore_ascii_case("scarlett-launcher.exe")
+                        || p.name().eq_ignore_ascii_case("larp-launcher.exe"))
             });
             if let Some(child) = child {
                 break child.pid().as_u32();

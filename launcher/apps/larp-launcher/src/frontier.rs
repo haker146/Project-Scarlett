@@ -52,7 +52,7 @@ impl Host {
             inherited: std::env::vars_os()
                 .filter_map(|(k, v)| {
                     let k = k.to_str()?.to_ascii_uppercase();
-                    if !k.starts_with("LARP_") && k != "MIMALLOC_PURGE_DELAY" {
+                    if !k.starts_with("SCARLETT_") && !k.starts_with("LARP_") && k != "MIMALLOC_PURGE_DELAY" {
                         return None;
                     }
                     Some((k, v.into_string().ok()?))
@@ -314,7 +314,7 @@ pub(crate) fn core_placement_with_lpe(
     hybrid: bool,
     lpe_cores: usize,
 ) {
-    const KEY: &str = "LARP_CORES";
+    const KEY: &str = "SCARLETT_CORES";
     if env.contains_key(KEY) {
         return;
     }
@@ -331,24 +331,24 @@ pub(crate) fn core_placement_with_lpe(
 }
 
 pub const LOW_RAM: [(&str, &str); 8] = [
-    ("LARP_PREWARM_TIER", "essential"),
-    ("LARP_KEEP_DRAWN_PIPELINES", "1"),
-    ("LARP_KEEP_LASTING_PIPELINES", "0"),
+    ("SCARLETT_PREWARM_TIER", "essential"),
+    ("SCARLETT_KEEP_DRAWN_PIPELINES", "1"),
+    ("SCARLETT_KEEP_LASTING_PIPELINES", "0"),
     ("LARP_SHED_DXIL", "1"),
-    ("LARP_INFLATE_CACHE_MB", "0"),
-    ("LARP_TEX_UPLOAD_BOUND_MB", "64"),
-    ("LARP_COPY_SLABS_MB", "64"),
-    ("LARP_WC_KEEP", "16"),
+    ("SCARLETT_INFLATE_CACHE_MB", "0"),
+    ("SCARLETT_TEX_UPLOAD_BOUND_MB", "64"),
+    ("SCARLETT_COPY_SLABS_MB", "64"),
+    ("SCARLETT_WC_KEEP", "16"),
 ];
 pub const MEMORY_VARS: [&str; 9] = [
-    "LARP_PREWARM_TIER",
-    "LARP_KEEP_DRAWN_PIPELINES",
-    "LARP_KEEP_LASTING_PIPELINES",
+    "SCARLETT_PREWARM_TIER",
+    "SCARLETT_KEEP_DRAWN_PIPELINES",
+    "SCARLETT_KEEP_LASTING_PIPELINES",
     "LARP_SHED_DXIL",
-    "LARP_INFLATE_CACHE_MB",
-    "LARP_TEX_UPLOAD_BOUND_MB",
-    "LARP_COPY_SLABS_MB",
-    "LARP_WC_KEEP",
+    "SCARLETT_INFLATE_CACHE_MB",
+    "SCARLETT_TEX_UPLOAD_BOUND_MB",
+    "SCARLETT_COPY_SLABS_MB",
+    "SCARLETT_WC_KEEP",
     "MIMALLOC_PURGE_DELAY",
 ];
 pub fn memory_summary(low_ram: bool, vars: &Map<String>) -> String {
@@ -506,7 +506,7 @@ pub(crate) fn game_seeds(
         seeds.insert("resolution".into(), size);
     }
     let upscaler = vars
-        .get("LARP_UPSCALER")
+        .get("SCARLETT_UPSCALER")
         .filter(|s| !s.trim().is_empty())
         .or_else(|| game.get("upscaler"));
     if upscaler.is_some_and(|v| needs_rr_default(v, game)) {
@@ -584,9 +584,9 @@ fn warp_backend<'a>(o: &'a Map<String>, opt: &Map<String>) -> &'a str {
 }
 
 fn live_xess(xess: bool, warp: &str, env: &Map<String>) -> bool {
-    xess && env.get("LARP_XESS_FG").map_or_else(
+    xess && env.get("SCARLETT_XESS_FG").map_or_else(
         || {
-            !env.get("LARP_FRAME_WARP")
+            !env.get("SCARLETT_FRAME_WARP")
                 .map_or_else(|| warp != "off", |v| v06::warp_enabled(v))
         },
         |v| matches!(v.trim(), "2" | "3" | "4"),
@@ -653,7 +653,7 @@ fn facts(
 }
 
 fn is_skodar_selected(game: &Map<String>, env: &Map<String>) -> bool {
-    env.get("LARP_FRAME_GENERATOR")
+    env.get("SCARLETT_FRAME_GENERATOR")
         .map(String::as_str)
         .filter(|s| !s.trim().is_empty())
         .or_else(|| game.get("frame_generator").map(String::as_str))
@@ -672,7 +672,7 @@ pub fn preview(
     let skodar = is_skodar_selected(game, env);
     let warp_on = warp_backend(&o, opt) != "off"
         || env
-            .get("LARP_FRAME_WARP")
+            .get("SCARLETT_FRAME_WARP")
             .is_some_and(|v| v06::warp_enabled(v));
     let mfg = v06::Mfg::detect_with_context(
         root,
@@ -1171,7 +1171,7 @@ pub fn resolved_cache_dir(
     }
     if let Some(ovr) = cfg
         .overrides
-        .get("LARP_CACHE_DIR")
+        .get("SCARLETT_CACHE_DIR")
         .filter(|s| !s.trim().is_empty())
     {
         return PathBuf::from(ovr.trim());
@@ -1346,7 +1346,7 @@ pub fn reconcile_cache_epoch(
     let custom = !cfg.meta.cache_dir.trim().is_empty()
         || cfg
             .overrides
-            .get("LARP_CACHE_DIR")
+            .get("SCARLETT_CACHE_DIR")
             .is_some_and(|s| !s.trim().is_empty());
     let mut changed = false;
     if cfg.meta.cache_slot != epoch {
@@ -1459,9 +1459,9 @@ pub fn move_cache(src: &Path, dst: &Path) -> Result<u64> {
 ///
 /// Crucially:
 /// - Does NOT freeze 77 engine runtime defaults (Rust `larp.exe` owns engine defaults).
-/// - Does NOT export locking `LARP_DLSS_PRESET`, `LARP_FG_BACKEND`, `LARP_RT_ULTRA`, `LARP_HDR`,
-///   `LARP_FRAME_WARP`, `LARP_DLSS_NR`, `LARP_MFG_UNLOCKER`, `LARP_CONTROLS`, `LARP_PROMPTS`,
-///   or `LARP_DS_TRIGGERS` from normal `lmb.toml` settings so F10 stays 100% live and unlocked!
+/// - Does NOT export locking `SCARLETT_DLSS_PRESET`, `SCARLETT_FG_BACKEND`, `SCARLETT_RT_ULTRA`, `SCARLETT_HDR`,
+///   `SCARLETT_FRAME_WARP`, `SCARLETT_DLSS_NR`, `SCARLETT_MFG_UNLOCKER`, `SCARLETT_CONTROLS`, `SCARLETT_PROMPTS`,
+///   or `SCARLETT_DS_TRIGGERS` from normal `lmb.toml` settings so F10 stays 100% live and unlocked!
 /// - Only exports process bootstrap vars + explicit `[overrides]` (which ARE locking).
 pub fn v07_env(root: &Path, cfg: &LmbConfig, host: &Host) -> Result<(Map<String>, Vec<String>)> {
     let mut out = Map::new();
@@ -1470,70 +1470,70 @@ pub fn v07_env(root: &Path, cfg: &LmbConfig, host: &Host) -> Result<(Map<String>
     // Dynamic cache dir
     let cache_dir = resolved_cache_dir(root, cfg, host.local.as_deref());
     out.insert(
-        "LARP_CACHE_DIR".into(),
+        "SCARLETT_CACHE_DIR".into(),
         cache_dir.to_string_lossy().into_owned(),
     );
     out.insert(
-        "LARP_DATA_DIR".into(),
+        "SCARLETT_DATA_DIR".into(),
         root.join("data").to_string_lossy().into_owned(),
     );
 
-    // Addons -> LARP_OWNED
+    // Addons -> SCARLETT_OWNED
     let addons = cfg.owned_addon_ids();
     if !addons.is_empty() {
-        out.insert("LARP_OWNED".into(), addons.join(","));
+        out.insert("SCARLETT_OWNED".into(), addons.join(","));
     }
 
     // Selected monitor (only when non-primary)
     let mon = cfg.display.monitor.trim();
     if !mon.is_empty() && !mon.eq_ignore_ascii_case("primary") && !mon.eq_ignore_ascii_case("default")
     {
-        out.insert("LARP_MONITOR".into(), mon.to_string());
+        out.insert("SCARLETT_MONITOR".into(), mon.to_string());
     }
 
     // Display swapchain bootstrap flags
     if cfg.display.no_tearing {
-        out.insert("LARP_NO_TEARING".into(), "1".into());
+        out.insert("SCARLETT_NO_TEARING".into(), "1".into());
     }
 
     if cfg.controls.ds_haptics_gain != 0 {
         out.insert(
-            "LARP_HAPTICS_GAIN_DB".into(),
+            "SCARLETT_HAPTICS_GAIN_DB".into(),
             cfg.controls.ds_haptics_gain.to_string(),
         );
     }
     if cfg.controls.ds_trigger_strength != 100 {
         out.insert(
-            "LARP_DS_TRIGGER_STRENGTH".into(),
+            "SCARLETT_DS_TRIGGER_STRENGTH".into(),
             cfg.controls.ds_trigger_strength.min(100).to_string(),
         );
     }
     if !cfg.controls.ds_trigger_rumble {
-        out.insert("LARP_DS_TRIGGER_RUMBLE".into(), "0".into());
+        out.insert("SCARLETT_DS_TRIGGER_RUMBLE".into(), "0".into());
     }
     if !cfg.controls.ds_lightbar {
-        out.insert("LARP_DS_LIGHTBAR".into(), "off".into());
+        out.insert("SCARLETT_DS_LIGHTBAR".into(), "off".into());
     }
 
     // DualSense audio bootstrap flags (match engine & launch.ps1: "0" when false)
     if !cfg.controls.ds_speaker {
-        out.insert("LARP_DS_SPEAKER".into(), "0".into());
+        out.insert("SCARLETT_DS_SPEAKER".into(), "0".into());
     }
     if cfg.controls.ds_speaker_gain != 0 {
         out.insert(
-            "LARP_DS_SPEAKER_GAIN_DB".into(),
+            "SCARLETT_DS_SPEAKER_GAIN_DB".into(),
             cfg.controls.ds_speaker_gain.to_string(),
         );
     }
     if !cfg.controls.ds_police_radio {
-        out.insert("LARP_DS_POLICE_RADIO".into(), "0".into());
+        out.insert("SCARLETT_DS_POLICE_RADIO".into(), "0".into());
     }
 
-    // DLSS 5 Neural Rendering directory bootstrap (never sets locking LARP_DLSS_NR)
+    // DLSS 5 Neural Rendering directory bootstrap (never sets locking SCARLETT_DLSS_NR)
     if cfg.graphics.dlss_nr {
         if let Some(dir) = v06::find_dlss_nr_dir(root, &cfg.graphics.dlss_nr_build, &host.gpu) {
             out.insert(
-                "LARP_DLSS_NR_PATH".into(),
+                "SCARLETT_DLSS_NR_PATH".into(),
                 dir.to_string_lossy().into_owned(),
             );
         } else {
@@ -1545,13 +1545,13 @@ pub fn v07_env(root: &Path, cfg: &LmbConfig, host: &Host) -> Result<(Map<String>
     let sl_dir = root.join("bin/streamline");
     if sl_dir.join("sl.interposer.dll").is_file() {
         out.insert(
-            "LARP_STREAMLINE_DIR".into(),
+            "SCARLETT_STREAMLINE_DIR".into(),
             sl_dir.to_string_lossy().into_owned(),
         );
     }
     if xess_ready(root) {
         out.insert(
-            "LARP_XESS_PATH".into(),
+            "SCARLETT_XESS_PATH".into(),
             root.join("bin/xess").to_string_lossy().into_owned(),
         );
     }
@@ -1580,13 +1580,13 @@ pub fn v07_env(root: &Path, cfg: &LmbConfig, host: &Host) -> Result<(Map<String>
 
     // UI overlay bootstrap flags
     if !cfg.ui.advisor {
-        out.insert("LARP_NO_ADVISOR".into(), "1".into());
+        out.insert("SCARLETT_NO_ADVISOR".into(), "1".into());
     }
     if cfg.ui.hud_specs {
-        out.insert("LARP_HUD_SPECS".into(), "1".into());
+        out.insert("SCARLETT_HUD_SPECS".into(), "1".into());
     }
 
-    // Auto VRR pacing (never exports competing LARP_FRAME_PACING and LARP_FRAME_RATE together!)
+    // Auto VRR pacing (never exports competing SCARLETT_FRAME_PACING and SCARLETT_FRAME_RATE together!)
     if cfg.display.frame_pacing == "auto_vrr" {
         if let Some(hz) = host.gpu.selected_refresh(&cfg.display.monitor) {
             let mut fg_map = Map::new();
@@ -1595,7 +1595,7 @@ pub fn v07_env(root: &Path, cfg: &LmbConfig, host: &Host) -> Result<(Map<String>
                 cfg.graphics.frame_generation.clone(),
             );
             if let Some(cap) = crate::launch::vrr_rate(hz, &fg_map) {
-                out.insert("LARP_FRAME_RATE".into(), cap.to_string());
+                out.insert("SCARLETT_FRAME_RATE".into(), cap.to_string());
             }
         }
     }
@@ -1613,8 +1613,8 @@ pub fn v07_env(root: &Path, cfg: &LmbConfig, host: &Host) -> Result<(Map<String>
         }
     }
 
-    // Heatwave distortion off -> append hashes to LARP_SKIP_PIPELINES without clobbering user entries
-    const SKIP: &str = "LARP_SKIP_PIPELINES";
+    // Heatwave distortion off -> append hashes to SCARLETT_SKIP_PIPELINES without clobbering user entries
+    const SKIP: &str = "SCARLETT_SKIP_PIPELINES";
     if !cfg.graphics.heatwave && !cfg.overrides.get(SKIP).is_some_and(String::is_empty) {
         let mut hashes = Vec::new();
         for item in host
@@ -1633,11 +1633,11 @@ pub fn v07_env(root: &Path, cfg: &LmbConfig, host: &Host) -> Result<(Map<String>
         out.insert(SKIP.into(), hashes.join(","));
     }
 
-    // Guard: never export both LARP_FRAME_PACING and LARP_FRAME_RATE simultaneously
-    if out.contains_key("LARP_FRAME_PACING") {
-        out.remove("LARP_FRAME_RATE");
-    } else if out.contains_key("LARP_FRAME_RATE") {
-        out.remove("LARP_FRAME_PACING_FPS");
+    // Guard: never export both SCARLETT_FRAME_PACING and SCARLETT_FRAME_RATE simultaneously
+    if out.contains_key("SCARLETT_FRAME_PACING") {
+        out.remove("SCARLETT_FRAME_RATE");
+    } else if out.contains_key("SCARLETT_FRAME_RATE") {
+        out.remove("SCARLETT_FRAME_PACING_FPS");
     }
 
     for g in evaluate_guardrails(root, cfg, &host.gpu) {
@@ -1672,10 +1672,10 @@ pub fn scoped_env(
     } else {
         let reduced = (1..=32768).contains(&h.ram);
         if reduced || o["pipeline_hold"] == "drawn" {
-            out.insert("LARP_KEEP_LASTING_PIPELINES".into(), "0".into());
+            out.insert("SCARLETT_KEEP_LASTING_PIPELINES".into(), "0".into());
         }
         if (22528..=32768).contains(&h.ram) {
-            out.insert("LARP_INFLATE_CACHE_MB".into(), "192".into());
+            out.insert("SCARLETT_INFLATE_CACHE_MB".into(), "192".into());
         }
     }
     v06::adapter_defaults(&h.gpu, &mut out);
@@ -1686,10 +1686,10 @@ pub fn scoped_env(
     }
     let path = |v: &str| root.join(v).to_string_lossy().into_owned();
     for (k, v) in &p.paths {
-        if k != "LARP_CACHE_DIR" {
+        if k != "SCARLETT_CACHE_DIR" {
             inside(root, Path::new(v))?;
         }
-        if k == "LARP_STREAMLINE_DIR" && !root.join(v).join("sl.interposer.dll").is_file() {
+        if k == "SCARLETT_STREAMLINE_DIR" && !root.join(v).join("sl.interposer.dll").is_file() {
             continue;
         }
         if k == "LARP_SHADER_TUNE_JSON" && !root.join(v).is_file() {
@@ -1700,7 +1700,7 @@ pub fn scoped_env(
     let skodar = is_skodar_selected(game, env);
     let warp_on = warp_backend(&o, opt) != "off"
         || env
-            .get("LARP_FRAME_WARP")
+            .get("SCARLETT_FRAME_WARP")
             .is_some_and(|v| v06::warp_enabled(v));
     let mfg = v06::Mfg::detect_with_context(root, &o["mfg_unlocker"], env, h, skodar, warp_on);
     let xess = o["xess_fg"] != "off" && xess_ready(root);
@@ -1772,7 +1772,7 @@ pub fn scoped_env(
     }
     if val("frame_pacing") == "static"
         && val("pacing_fps") != "auto"
-        && !h.inherited.contains_key("LARP_FRAME_PACING_FPS")
+        && !h.inherited.contains_key("SCARLETT_FRAME_PACING_FPS")
     {
         set("FRAME_PACING_FPS", val("pacing_fps"))
     }
@@ -1780,7 +1780,7 @@ pub fn scoped_env(
     if let (Some(size), _) = resolution(val("resolution"), selected_screen.as_deref(), h.series_s)
         && !h
             .inherited
-            .get("LARP_RESOLUTION")
+            .get("SCARLETT_RESOLUTION")
             .is_some_and(|v| !v.is_empty())
     {
         set("RESOLUTION", &size);
@@ -1828,7 +1828,7 @@ pub fn scoped_env(
         .map(|s| s.to_ascii_lowercase())
         .filter(|s| matches!(s.as_str(), "full" | "essential"))
     {
-        out.insert("LARP_PREWARM_TIER".into(), tier);
+        out.insert("SCARLETT_PREWARM_TIER".into(), tier);
     }
     // Earlier installations used named strengths and lightbar colors. Keep those
     // projections, and accept the percentage and boolean forms on explicit input.
@@ -1837,18 +1837,18 @@ pub fn scoped_env(
         .and_then(|v| v.parse::<i32>().ok())
         .filter(|v| (-12..=24).contains(v))
     {
-        out.insert("LARP_HAPTICS_GAIN_DB".into(), gain.to_string());
+        out.insert("SCARLETT_HAPTICS_GAIN_DB".into(), gain.to_string());
     }
     if let Some(strength) = opt
         .get("ds_trigger_strength")
         .and_then(|v| v.parse::<u32>().ok())
         .filter(|v| *v <= 100)
     {
-        out.insert("LARP_DS_TRIGGER_STRENGTH".into(), strength.to_string());
+        out.insert("SCARLETT_DS_TRIGGER_STRENGTH".into(), strength.to_string());
     }
     for (option, key, disabled) in [
-        ("ds_trigger_rumble", "LARP_DS_TRIGGER_RUMBLE", "0"),
-        ("ds_lightbar", "LARP_DS_LIGHTBAR", "off"),
+        ("ds_trigger_rumble", "SCARLETT_DS_TRIGGER_RUMBLE", "0"),
+        ("ds_lightbar", "SCARLETT_DS_LIGHTBAR", "off"),
     ] {
         if opt.get(option).is_some_and(|v| {
             matches!(
@@ -1865,7 +1865,7 @@ pub fn scoped_env(
         .get("rt_gi_ultra")
         .is_some_and(|v| v.eq_ignore_ascii_case("on"))
     {
-        out.entry("LARP_RT_GI_ULTRA".into())
+        out.entry("SCARLETT_RT_GI_ULTRA".into())
             .or_insert_with(|| "1".into());
     }
     let mut ids = vec![];
@@ -1876,7 +1876,7 @@ pub fn scoped_env(
         }
     }
     if !ids.is_empty() {
-        out.entry("LARP_OWNED".into()).or_insert(ids.join(","));
+        out.entry("SCARLETT_OWNED".into()).or_insert(ids.join(","));
     }
     for (k, v) in env {
         if !l.catalog.settings.iter().any(|s| s.env.as_ref() == Some(k)) {
@@ -1893,7 +1893,7 @@ pub fn scoped_env(
     }
     core_placement_with_lpe(opt, env, &mut out, h.intel_hybrid, h.lpe_cores);
     v06::finish(root, h, (&o, &mfg), game, env, &mut out, xess);
-    const SKIP: &str = "LARP_SKIP_PIPELINES";
+    const SKIP: &str = "SCARLETT_SKIP_PIPELINES";
     if opt
         .get("launcher_heatwave")
         .is_some_and(|v| v.eq_ignore_ascii_case("off"))
@@ -1935,7 +1935,7 @@ pub fn matrix() -> Result<()> {
                 &Map::new(),
                 &Host::default(),
             )?;
-            ensure!(out.contains_key("LARP_FG_BACKEND") == (gen_name != "skodar"));
+            ensure!(out.contains_key("SCARLETT_FG_BACKEND") == (gen_name != "skodar"));
         }
     }
     Ok(())
@@ -1993,17 +1993,17 @@ mod tests {
         for lpe_cores in [2, 4] {
             let mut out = Map::new();
             core_placement_with_lpe(&Map::new(), &Map::new(), &mut out, true, lpe_cores);
-            assert_eq!(out.get("LARP_CORES"), None, "lpe_cores={lpe_cores}");
+            assert_eq!(out.get("SCARLETT_CORES"), None, "lpe_cores={lpe_cores}");
 
             let declared = Map::from([("cpu_cores".into(), "no-lpe".into())]);
             let mut asked = Map::new();
             core_placement_with_lpe(&declared, &Map::new(), &mut asked, true, lpe_cores);
-            assert_eq!(asked.get("LARP_CORES").map(String::as_str), Some("no-lpe"));
+            assert_eq!(asked.get("SCARLETT_CORES").map(String::as_str), Some("no-lpe"));
         }
 
         let mut out_no_lpe = Map::new();
         core_placement_with_lpe(&Map::new(), &Map::new(), &mut out_no_lpe, true, 0);
-        assert_eq!(out_no_lpe.get("LARP_CORES").map(String::as_str), Some("free"));
+        assert_eq!(out_no_lpe.get("SCARLETT_CORES").map(String::as_str), Some("free"));
 
         // Hybrid core classification separates P-cores, Ring-E (shared L3), and LP-E (no L3 overlap)
         let cores = vec![
@@ -2080,29 +2080,29 @@ mod tests {
         host.gpu.refresh = Some(144);
         let (vars, _) = v07_env(root.path(), &cfg, &host)?;
         for key in [
-            "LARP_VSYNC",
-            "LARP_SHARPEN_MODE",
-            "LARP_SHARPENING",
-            "LARP_HDR_BRIGHTNESS",
+            "SCARLETT_VSYNC",
+            "SCARLETT_SHARPEN_MODE",
+            "SCARLETT_SHARPENING",
+            "SCARLETT_HDR_BRIGHTNESS",
         ] {
             assert!(!vars.contains_key(key));
             cfg.overrides.insert(key.into(), "1".into());
         }
-        assert!(vars.contains_key("LARP_FRAME_RATE"));
-        assert!(!vars.contains_key("LARP_FRAME_PACING"));
+        assert!(vars.contains_key("SCARLETT_FRAME_RATE"));
+        assert!(!vars.contains_key("SCARLETT_FRAME_PACING"));
         cfg.overrides
             .insert("larp_frame_pacing".into(), "static".into());
         let (vars, _) = v07_env(root.path(), &cfg, &host)?;
         for key in [
-            "LARP_VSYNC",
-            "LARP_SHARPEN_MODE",
-            "LARP_SHARPENING",
-            "LARP_HDR_BRIGHTNESS",
+            "SCARLETT_VSYNC",
+            "SCARLETT_SHARPEN_MODE",
+            "SCARLETT_SHARPENING",
+            "SCARLETT_HDR_BRIGHTNESS",
         ] {
             assert_eq!(vars[key], "1");
         }
-        assert_eq!(vars["LARP_FRAME_PACING"], "static");
-        assert!(!vars.contains_key("LARP_FRAME_RATE"));
+        assert_eq!(vars["SCARLETT_FRAME_PACING"], "static");
+        assert!(!vars.contains_key("SCARLETT_FRAME_RATE"));
         Ok(())
     }
 
@@ -2116,17 +2116,17 @@ mod tests {
         };
         let mut cfg = LmbConfig::default();
         let (vars, _) = v07_env(root, &cfg, &host)?;
-        assert_eq!(Path::new(&vars["LARP_DATA_DIR"]), root.join("data"));
-        assert!(!Path::new(&vars["LARP_DATA_DIR"]).starts_with(root.join("localapp")));
+        assert_eq!(Path::new(&vars["SCARLETT_DATA_DIR"]), root.join("data"));
+        assert!(!Path::new(&vars["SCARLETT_DATA_DIR"]).starts_with(root.join("localapp")));
 
         cfg.overrides
             .insert("larp_data_dir".into(), "E:\\Saves\\larp".into());
         let (vars, _) = v07_env(root, &cfg, &host)?;
-        assert_eq!(vars["LARP_DATA_DIR"], "E:\\Saves\\larp");
+        assert_eq!(vars["SCARLETT_DATA_DIR"], "E:\\Saves\\larp");
 
         cfg.overrides.insert("larp_data_dir".into(), String::new());
         let (vars, _) = v07_env(root, &cfg, &host)?;
-        assert!(!vars.contains_key("LARP_DATA_DIR"));
+        assert!(!vars.contains_key("SCARLETT_DATA_DIR"));
         Ok(())
     }
 
@@ -2147,13 +2147,13 @@ mod tests {
             let saved = LmbConfig::parse(&cfg.serialize())?;
             assert_eq!(saved.controls.ds_trigger_strength, strength.min(100));
             let (vars, _) = v07_env(root.path(), &saved, &Host::default())?;
-            assert_eq!(vars["LARP_HAPTICS_GAIN_DB"], "-6");
-            assert_eq!(vars["LARP_DS_TRIGGER_RUMBLE"], "0");
-            assert_eq!(vars["LARP_DS_LIGHTBAR"], "off");
+            assert_eq!(vars["SCARLETT_HAPTICS_GAIN_DB"], "-6");
+            assert_eq!(vars["SCARLETT_DS_TRIGGER_RUMBLE"], "0");
+            assert_eq!(vars["SCARLETT_DS_LIGHTBAR"], "off");
             if strength < 100 {
-                assert_eq!(vars["LARP_DS_TRIGGER_STRENGTH"], strength.to_string());
+                assert_eq!(vars["SCARLETT_DS_TRIGGER_STRENGTH"], strength.to_string());
             }
-            assert_eq!(Path::new(&vars["LARP_DLSS_NR_PATH"]), dir);
+            assert_eq!(Path::new(&vars["SCARLETT_DLSS_NR_PATH"]), dir);
         }
         Ok(())
     }
@@ -2185,7 +2185,7 @@ mod tests {
         cfg.controls.ds_speaker = false;
         cfg.controls.ds_police_radio = false;
         cfg.graphics.heatwave = false;
-        cfg.overrides.insert("LARP_CUSTOM_LOCK".into(), "42".into());
+        cfg.overrides.insert("SCARLETT_CUSTOM_LOCK".into(), "42".into());
 
         let hw = discover::Hardware {
             vendor: Some(0x10de),
@@ -2205,16 +2205,16 @@ mod tests {
         let (env_out, _) = v07_env(root, &cfg, &host)?;
         // Locking F10 vars must NOT be exported from normal lmb.toml settings!
         for forbidden in [
-            "LARP_DLSS_PRESET",
-            "LARP_FG_BACKEND",
-            "LARP_RT_ULTRA",
-            "LARP_HDR",
-            "LARP_FRAME_WARP",
-            "LARP_DLSS_NR",
-            "LARP_MFG_UNLOCKER",
-            "LARP_CONTROLS",
-            "LARP_PROMPTS",
-            "LARP_DS_TRIGGERS",
+            "SCARLETT_DLSS_PRESET",
+            "SCARLETT_FG_BACKEND",
+            "SCARLETT_RT_ULTRA",
+            "SCARLETT_HDR",
+            "SCARLETT_FRAME_WARP",
+            "SCARLETT_DLSS_NR",
+            "SCARLETT_MFG_UNLOCKER",
+            "SCARLETT_CONTROLS",
+            "SCARLETT_PROMPTS",
+            "SCARLETT_DS_TRIGGERS",
         ] {
             assert!(
                 !env_out.contains_key(forbidden),
@@ -2222,17 +2222,17 @@ mod tests {
             );
         }
         // Bootstrap vars + overrides ARE exported cleanly
-        assert_eq!(env_out.get("LARP_DS_SPEAKER").map(String::as_str), Some("0"));
+        assert_eq!(env_out.get("SCARLETT_DS_SPEAKER").map(String::as_str), Some("0"));
         assert_eq!(
-            env_out.get("LARP_DS_POLICE_RADIO").map(String::as_str),
+            env_out.get("SCARLETT_DS_POLICE_RADIO").map(String::as_str),
             Some("0")
         );
         assert_eq!(
-            env_out.get("LARP_CUSTOM_LOCK").map(String::as_str),
+            env_out.get("SCARLETT_CUSTOM_LOCK").map(String::as_str),
             Some("42")
         );
-        assert!(env_out["LARP_SKIP_PIPELINES"].contains("0ae87df57872cddb"));
-        assert!(env_out["LARP_CACHE_DIR"].contains("cache-v07"));
+        assert!(env_out["SCARLETT_SKIP_PIPELINES"].contains("0ae87df57872cddb"));
+        assert!(env_out["SCARLETT_CACHE_DIR"].contains("cache-v07"));
         Ok(())
     }
 
@@ -2260,15 +2260,15 @@ mod tests {
 
         assert_eq!(vars, baseline);
         for locking in [
-            "LARP_PERF_OVERLAY",
-            "LARP_OVERLAY_PAD_CHORD",
-            "LARP_FRAME_GENERATION",
-            "LARP_FRAME_GENERATOR",
-            "LARP_STREAMLINE",
-            "LARP_UPSCALER",
-            "LARP_UPSCALER_SCALE",
-            "LARP_DLSS_RR_SCALE",
-            "LARP_REFLEX",
+            "SCARLETT_PERF_OVERLAY",
+            "SCARLETT_OVERLAY_PAD_CHORD",
+            "SCARLETT_FRAME_GENERATION",
+            "SCARLETT_FRAME_GENERATOR",
+            "SCARLETT_STREAMLINE",
+            "SCARLETT_UPSCALER",
+            "SCARLETT_UPSCALER_SCALE",
+            "SCARLETT_DLSS_RR_SCALE",
+            "SCARLETT_REFLEX",
         ] {
             assert!(!vars.contains_key(locking), "{locking}");
         }
@@ -2477,7 +2477,7 @@ mod tests {
         shaders("v0.7.0", Some("v070-a"), None).acknowledge(&mut overridden);
         overridden
             .overrides
-            .insert("LARP_CACHE_DIR".into(), "E:/pinned".into());
+            .insert("SCARLETT_CACHE_DIR".into(), "E:/pinned".into());
         reconcile_cache_epoch(
             root,
             &mut overridden,
@@ -2504,21 +2504,21 @@ fn option_domains_and_overrides() -> Result<()> {
         ..Default::default()
     };
     h.gpu.vendor = Some(0x1002);
-    h.inherited.insert("LARP_TABLE_MEMO".into(), "9".into());
-    h.inherited.insert("LARP_OTHER".into(), "stray".into());
+    h.inherited.insert("SCARLETT_TABLE_MEMO".into(), "9".into());
+    h.inherited.insert("SCARLETT_OTHER".into(), "stray".into());
     let env = overrides(&Ini::decode(
         b"Other=x=y\rLARP_FRAME_RATE=165\nFOO=rm\nfoo=\n9bad=1\nLARP_UNKNOWN=works # note",
     )?);
     let (got, warnings) = scoped_env(d.path(), &l, &Map::new(), &Map::new(), &env, &h)?;
-    assert_eq!(got["LARP_FRAME_RATE"], "165");
+    assert_eq!(got["SCARLETT_FRAME_RATE"], "165");
     assert_eq!(got["OTHER"], "x=y");
-    assert_eq!(got["LARP_SUBRENDER_WORKERS"], "5");
-    assert_eq!(got["LARP_UNKNOWN"], "works");
-    assert_eq!(got["LARP_TABLE_MEMO"], "9");
-    assert_eq!(got["LARP_RT_OWN_COMPACTION"], "0");
+    assert_eq!(got["SCARLETT_SUBRENDER_WORKERS"], "5");
+    assert_eq!(got["SCARLETT_UNKNOWN"], "works");
+    assert_eq!(got["SCARLETT_TABLE_MEMO"], "9");
+    assert_eq!(got["SCARLETT_RT_OWN_COMPACTION"], "0");
     assert!(
-        !got.contains_key("FOO") && !got.contains_key("9BAD") && !got.contains_key("LARP_OTHER")
+        !got.contains_key("FOO") && !got.contains_key("9BAD") && !got.contains_key("SCARLETT_OTHER")
     );
-    assert!(warnings.iter().any(|s| s.contains("LARP_UNKNOWN")));
+    assert!(warnings.iter().any(|s| s.contains("SCARLETT_UNKNOWN")));
     Ok(())
 }

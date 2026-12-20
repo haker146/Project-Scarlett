@@ -1120,8 +1120,9 @@ pub fn discover(root: &Path) -> Inventory {
     }
 }
 
-/// Resolve the CPU binary leaf (`larp-znver5.exe`, `larp-alderlake.exe`, or `larp.exe`)
-/// and variant name (`"znver5"`, `"alderlake"`, `"x86-64-v3"`).
+/// Resolve the CPU binary leaf (`scarlett-znver3.exe`, `scarlett-znver5.exe`,
+/// `scarlett-alderlake.exe`, `scarlett.exe`, or legacy `larp*.exe`)
+/// and variant name (`"znver3"`, `"znver5"`, `"alderlake"`, `"x86-64-v3"`).
 pub fn resolve_cpu_variant_choice(
     override_val: Option<&str>,
     probed: Option<&str>,
@@ -1145,13 +1146,12 @@ pub fn resolve_cpu_variant_choice(
     }
 }
 
-/// Probe `bin/larp.exe cpu-variant` (bounded timeout) to pick among `znver5`, `alderlake`, `x86-64-v3`.
-/// Safely returns `None` on non-Windows or if the probe fails/times out (falling back to `larp.exe`).
+/// Probe `bin/scarlett.exe cpu-variant` (or legacy `bin/larp.exe`) with a bounded timeout.
 pub fn probe_cpu_variant_from_binary(root: &Path) -> Option<String> {
-    let tool = root.join("bin/larp.exe");
-    if !tool.is_file() {
-        return None;
-    }
+    let tool = ["bin/scarlett.exe", "bin/scarlett-znver3.exe", "bin/larp.exe"]
+        .into_iter()
+        .map(|p| root.join(p))
+        .find(|p| p.is_file())?;
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -1201,17 +1201,17 @@ fn cpu_variant_override(root: &Path) -> Option<String> {
     if let Ok(cfg) = store::load_lmb(root)
         && let Some(v) = cfg
             .overrides
-            .get("LARP_CPU_VARIANT")
+            .get("SCARLETT_CPU_VARIANT")
             .filter(|s| !s.trim().is_empty())
     {
         return Some(v.trim().to_string());
     }
     if let Ok(env) = frontier::env_file(root)
-        && let Some(v) = env.get("LARP_CPU_VARIANT").filter(|s| !s.trim().is_empty())
+        && let Some(v) = env.get("SCARLETT_CPU_VARIANT").filter(|s| !s.trim().is_empty())
     {
         return Some(v.trim().to_string());
     }
-    std::env::var("LARP_CPU_VARIANT")
+    std::env::var("SCARLETT_CPU_VARIANT")
         .ok()
         .filter(|s| !s.trim().is_empty())
 }
@@ -1264,8 +1264,22 @@ pub fn zen() -> bool {
 }
 
 pub fn select_cpu_binary(root: &Path, force_v3: bool) -> (PathBuf, &'static str, &'static str) {
-    let has_znver5 = root.join("bin/larp-znver5.exe").is_file();
-    let has_alderlake = root.join("bin/larp-alderlake.exe").is_file();
+    let has_scarlett_znver3 = root.join("bin/scarlett-znver3.exe").is_file();
+    let has_scarlett_v3 = root.join("bin/scarlett.exe").is_file();
+    let has_znver5 = root.join("bin/scarlett-znver5.exe").is_file()
+        || root.join("bin/larp-znver5.exe").is_file();
+    let has_alderlake = root.join("bin/scarlett-alderlake.exe").is_file()
+        || root.join("bin/larp-alderlake.exe").is_file();
+    if !force_v3 && has_scarlett_znver3 && cpu_variant_override(root).is_none() {
+        return (
+            root.join("bin/scarlett-znver3.exe"),
+            "scarlett-znver3.exe",
+            "znver3",
+        );
+    }
+    if has_scarlett_v3 && (force_v3 || (!has_znver5 && !has_alderlake)) {
+        return (root.join("bin/scarlett.exe"), "scarlett.exe", "x86-64-v3");
+    }
     let ovr = cpu_variant_override(root);
     let probed = if force_v3 || ovr.is_some() || (!has_znver5 && !has_alderlake) {
         None
@@ -1279,12 +1293,20 @@ pub fn select_cpu_binary(root: &Path, force_v3: bool) -> (PathBuf, &'static str,
         has_alderlake,
         force_v3,
     );
-    (root.join("bin").join(leaf), leaf, variant)
+    let resolved_leaf = match leaf {
+        "larp.exe" if has_scarlett_v3 => "scarlett.exe",
+        "larp-znver5.exe" if root.join("bin/scarlett-znver5.exe").is_file() => "scarlett-znver5.exe",
+        "larp-alderlake.exe" if root.join("bin/scarlett-alderlake.exe").is_file() => {
+            "scarlett-alderlake.exe"
+        }
+        other => other,
+    };
+    (root.join("bin").join(resolved_leaf), resolved_leaf, variant)
 }
 
 #[cfg(test)]
 fn prefer_zen(ini: &Map<String>, process: Option<String>, detected: bool) -> bool {
-    let ovr = ini.get("LARP_CPU_VARIANT").cloned().or(process);
+    let ovr = ini.get("SCARLETT_CPU_VARIANT").cloned().or(process);
     let probed = if detected { Some("znver5") } else { None };
     resolve_cpu_variant_choice(ovr.as_deref(), probed, true, false, false).1 == "znver5"
 }
@@ -1328,7 +1350,7 @@ pub(crate) fn verify_for_launch_with_options(root: &Path, force_v3: bool) -> Res
     let manifest = root.join("launcher-manifest.json");
     if manifest.try_exists()? {
         let key =
-            option_env!("LARP_RELEASE_KEY_HEX").context("no production release key configured")?;
+            option_env!("SCARLETT_RELEASE_KEY_HEX").context("no production release key configured")?;
         ensure!(larp_settings::hash(key));
         let mut pin = [0u8; 32];
         for (i, k) in pin.iter_mut().enumerate() {
@@ -1351,16 +1373,23 @@ pub(crate) fn verify_for_launch_with_options(root: &Path, force_v3: bool) -> Res
         &[
             "launcher-manifest.json",
             "bin/version.json",
+            "bin/scarlett.exe",
+            "bin/scarlett-znver3.exe",
+            "bin/scarlett-znver5.exe",
+            "bin/scarlett-alderlake.exe",
             "bin/larp.exe",
             "bin/larp-znver5.exe",
             "bin/larp-alderlake.exe",
+            "scarlett.toml",
             "lmb.toml",
             "env.ini",
         ],
     )?;
     let (image_file, hash) =
         open_read_guard(&exe).with_context(|| format!("Cannot verify bin/{leaf}"))?;
-    let profile_image = if leaf != "larp.exe" && root.join("bin/larp.exe").is_file() {
+    let profile_image = if leaf != "scarlett.exe" && root.join("bin/scarlett.exe").is_file() {
+        Some(open_read_guard(&root.join("bin/scarlett.exe"))?.0)
+    } else if leaf != "larp.exe" && root.join("bin/larp.exe").is_file() {
         Some(open_read_guard(&root.join("bin/larp.exe"))?.0)
     } else {
         None
@@ -1402,6 +1431,7 @@ pub fn verify_signed(root: &Path, pin: &[u8; 32]) -> Result<Release> {
         &[
             "launcher-manifest.json",
             "launcher-manifest.json.sig",
+            "scarlett.toml",
             "lmb.toml",
             "env.ini",
         ],
@@ -1434,9 +1464,9 @@ pub fn verify_signed(root: &Path, pin: &[u8; 32]) -> Result<Release> {
     }
     ensure!(stamp.unchanged()?, "Build changed during verification");
     let mut paths = legacy::load()?.plan.paths;
-    paths.remove("LARP_SCREENSHOTS");
-    paths.insert("LARP_DATA_DIR".into(), m.paths.data);
-    paths.insert("LARP_CACHE_DIR".into(), m.paths.cache_default);
+    paths.remove("SCARLETT_SCREENSHOTS");
+    paths.insert("SCARLETT_DATA_DIR".into(), m.paths.data);
+    paths.insert("SCARLETT_CACHE_DIR".into(), m.paths.cache_default);
     Ok(Release {
         stamp,
         image,
@@ -1741,6 +1771,6 @@ fn cpu_precedence() {
     let mut ini = Map::new();
     assert!(prefer_zen(&ini, None, true));
     assert!(!prefer_zen(&ini, Some("x86-64-v3".into()), true));
-    ini.insert("LARP_CPU_VARIANT".into(), "znver5".into());
+    ini.insert("SCARLETT_CPU_VARIANT".into(), "znver5".into());
     assert!(prefer_zen(&ini, Some("x86-64-v3".into()), false));
 }

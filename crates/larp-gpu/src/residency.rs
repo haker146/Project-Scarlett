@@ -94,7 +94,7 @@ enum Mode {
 
 fn mode(value: Option<&std::ffi::OsStr>) -> Mode {
     const WORDS: [&str; 9] = ["auto", "1", "on", "true", "yes", "0", "off", "false", "no"];
-    match larp_core::switch::word_in("LARP_RESIDENCY_PRIORITY", value, &WORDS) {
+    match larp_core::switch::word_in("SCARLETT_RESIDENCY_PRIORITY", value, &WORDS) {
         Some("1" | "on" | "true" | "yes") => Mode::On,
         Some("0" | "off" | "false" | "no") => Mode::Off,
         _ => Mode::Auto,
@@ -114,7 +114,7 @@ fn decide(mode: Mode, dedicated: u64) -> Option<bool> {
 pub(crate) fn enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     static MODE: std::sync::LazyLock<Mode> =
-        std::sync::LazyLock::new(|| mode(std::env::var_os("LARP_RESIDENCY_PRIORITY").as_deref()));
+        std::sync::LazyLock::new(|| mode(std::env::var_os("SCARLETT_RESIDENCY_PRIORITY").as_deref()));
     if let Some(&on) = ON.get() {
         return on;
     }
@@ -130,7 +130,7 @@ pub(crate) fn enabled() -> bool {
             on,
             mode = ?*MODE,
             dedicated_mb = dedicated >> 20,
-            "residency: WDDM tiered residency priorities (LARP_RESIDENCY_PRIORITY=0|1|auto; auto is off under 10 GiB)"
+            "residency: WDDM tiered residency priorities (SCARLETT_RESIDENCY_PRIORITY=0|1|auto; auto is off under 10 GiB)"
         );
         on
     })
@@ -778,7 +778,7 @@ mod tests {
     }
 
     fn enabled_on_card(name: &str, simulated_mb: &str, asked: Option<&str>, expected: bool) {
-        crate::cardmem::isolated_gpu_test_env(name, Some(simulated_mb), &[("LARP_RESIDENCY_PRIORITY", asked)], || {
+        crate::cardmem::isolated_gpu_test_env(name, Some(simulated_mb), &[("SCARLETT_RESIDENCY_PRIORITY", asked)], || {
             let host = crate::host::host().expect("D3D12 host");
             assert_eq!(host.adapter_memory(), simulated_mb.parse::<u64>().unwrap() << 20);
             assert_eq!(super::enabled(), expected);

@@ -1,6 +1,6 @@
 //! The title's depth of field, as its programs name it ([`PROGRAMS`]).
 //! Nothing here changes what is drawn: the list is what a switch for the
-//! effect (issue #446, `LARP_DOF`) would act on, and there is none yet.
+//! effect (issue #446, `SCARLETT_DOF`) would act on, and there is none yet.
 //!
 //! What the containers the title creates its pipelines with say
 //! (`pipeline::created`: the `PS_<name>_<hash>_Wrapped` each holds, and its
@@ -26,16 +26,16 @@
 //!   what it needs), and which of the passes a frame without blur runs;
 //! - what the composite's target holds when its dispatch is dropped. It is
 //!   an output the next pass reads: without the composite it keeps an
-//!   earlier frame's content or none. `LARP_SKIP_PIPELINES` drops exactly
+//!   earlier frame's content or none. `SCARLETT_SKIP_PIPELINES` drops exactly
 //!   so, which makes it the check and not the switch;
 //! - whether `CS_SkipComposite` run in `CS_Composite`'s place (its bindings
 //!   fit) gives the unblurred picture: `t80` is read by both and its
 //!   content at the composite is not established.
 //!
 //! The check, in game, at a place with visible blur: a diagnostics build
-//! with `LARP_RECORD=8bdf6815,0e0a8a26,fc1d3a0b,456f02b5` says which
+//! with `SCARLETT_RECORD=8bdf6815,0e0a8a26,fc1d3a0b,456f02b5` says which
 //! composites run and keeps what each reads and writes (`t80` among it);
-//! `LARP_SKIP_PIPELINES=8bdf68156179f2a0` (or the pixel composites) then
+//! `SCARLETT_SKIP_PIPELINES=8bdf68156179f2a0` (or the pixel composites) then
 //! shows what the dropped pass leaves behind.
 
 /// What a program of the effect does.
@@ -148,7 +148,7 @@ pub const PROGRAMS: &[Program] = &[
 pub(crate) const SKIP_COMPOSITE_HASH: &str = "0e0a8a266fe79a4a";
 
 /// Runtime action taken for a pipeline when Depth of Field is disabled (#108, #39, #68).
-/// Purely runtime — never alters shader cache keys, PSO blob keys, or `LARP_SKIP_PIPELINES`.
+/// Purely runtime — never alters shader cache keys, PSO blob keys, or `SCARLETT_SKIP_PIPELINES`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Action {
     /// Run normally even when DoF is disabled (non-DoF, `Role::AwareResolve`,
@@ -180,15 +180,15 @@ fn parse_enabled(raw: Option<&str>) -> bool {
 
 fn ensure_init() {
     INIT.call_once(|| {
-        let on = parse_enabled(std::env::var("LARP_DOF").ok().as_deref());
+        let on = parse_enabled(std::env::var("SCARLETT_DOF").ok().as_deref());
         ENABLED.store(on, std::sync::atomic::Ordering::Release);
         if !on {
-            tracing::info!("depth of field: disabled at startup (LARP_DOF=0)");
+            tracing::info!("depth of field: disabled at startup (SCARLETT_DOF=0)");
         }
     });
 }
 
-/// Whether Depth of Field rendering is currently enabled (`LARP_DOF`, default `true`).
+/// Whether Depth of Field rendering is currently enabled (`SCARLETT_DOF`, default `true`).
 #[inline]
 pub fn enabled() -> bool {
     ensure_init();

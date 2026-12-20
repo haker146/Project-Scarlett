@@ -24,7 +24,7 @@
 //!
 //! Entries are written by one thread from a queue of at most 256 MiB of
 //! decoded bytes; a result that does not fit is not stored (counted). The
-//! store stops taking entries at `LARP_DSTORAGE_CACHE_GB` of data
+//! store stops taking entries at `SCARLETT_DSTORAGE_CACHE_GB` of data
 //! (256 by default).
 
 use std::cell::RefCell;
@@ -39,12 +39,12 @@ use std::time::Instant;
 
 use super::{BCPACK, MEMORY_SOURCE, Request, ZLIB};
 
-/// `LARP_DSTORAGE_CACHE_CHECK=1`, diagnostics builds: a hit is decoded
+/// `SCARLETT_DSTORAGE_CACHE_CHECK=1`, diagnostics builds: a hit is decoded
 /// as well and the two compared.
 pub(crate) fn check() -> bool {
     static CHECK: OnceLock<bool> = OnceLock::new();
     cfg!(feature = "diagnostics")
-        && *CHECK.get_or_init(|| std::env::var_os("LARP_DSTORAGE_CACHE_CHECK").is_some_and(|v| v == "1"))
+        && *CHECK.get_or_init(|| std::env::var_os("SCARLETT_DSTORAGE_CACHE_CHECK").is_some_and(|v| v == "1"))
 }
 
 const MAGIC: &[u8; 16] = b"larp dstorage\0\0\0";
@@ -311,7 +311,7 @@ struct Store {
 
 impl Store {
     fn new(dir: &Path, cap: u64) -> Self {
-        let setting = std::env::var("LARP_DSTORAGE_CACHE_TWO_HIT").ok();
+        let setting = std::env::var("SCARLETT_DSTORAGE_CACHE_TWO_HIT").ok();
         let enabled = two_hit_admission(setting.as_deref(), super::total_ram_gib(), cap);
         Self {
             active: RwLock::new(Arc::new(Active {
@@ -438,9 +438,9 @@ fn zlib_persist_setting(raw: Option<&str>) -> bool {
 fn zlib_persist() -> bool {
     static PERSIST: OnceLock<bool> = OnceLock::new();
     *PERSIST.get_or_init(|| {
-        let on = zlib_persist_setting(std::env::var("LARP_DSTORAGE_ZLIB_PERSIST").ok().as_deref());
+        let on = zlib_persist_setting(std::env::var("SCARLETT_DSTORAGE_ZLIB_PERSIST").ok().as_deref());
         if on {
-            tracing::info!("dstorage store: plain zlib results of 16 KiB or more persist (LARP_DSTORAGE_ZLIB_PERSIST)");
+            tracing::info!("dstorage store: plain zlib results of 16 KiB or more persist (SCARLETT_DSTORAGE_ZLIB_PERSIST)");
         }
         on
     })
@@ -479,11 +479,11 @@ fn enqueue_entry(store: &Store, writing: &AtomicBool, entry: Entry) -> bool {
 /// Keeps decoded results in `dir` (a folder of the cache) across runs. The
 /// store is read on a thread of its own; until it is, nothing is served.
 pub(crate) fn open(dir: PathBuf) {
-    let cap = parse_cap_bytes(std::env::var("LARP_DSTORAGE_CACHE_GB").ok().as_deref());
+    let cap = parse_cap_bytes(std::env::var("SCARLETT_DSTORAGE_CACHE_GB").ok().as_deref());
     let mut store = Store::new(&dir, cap);
-    store.zlib_cap = parse_zlib_cap_bytes(std::env::var("LARP_DSTORAGE_ZLIB_CAP_MB").ok().as_deref());
+    store.zlib_cap = parse_zlib_cap_bytes(std::env::var("SCARLETT_DSTORAGE_ZLIB_CAP_MB").ok().as_deref());
     store.free_floor =
-        zlib_persist().then(|| retention_floor(std::env::var("LARP_KEEP_MIN_FREE_MB").ok().as_deref()));
+        zlib_persist().then(|| retention_floor(std::env::var("SCARLETT_KEEP_MIN_FREE_MB").ok().as_deref()));
     if STORE.set(store).is_err() {
         return;
     }
@@ -1086,7 +1086,7 @@ impl Appended {
         if self.bcpack_over_cap > 0 && !FULL.swap(true, Relaxed) {
             tracing::debug!(
                 cap_gb = store.cap >> 30,
-                "dstorage store: full (LARP_DSTORAGE_CACHE_GB); nothing more is stored"
+                "dstorage store: full (SCARLETT_DSTORAGE_CACHE_GB); nothing more is stored"
             );
         }
     }
@@ -1167,7 +1167,7 @@ fn append_batch_with(
                 if !store.low_space_logged.swap(true, Relaxed) {
                     tracing::warn!(
                         floor_mb = store.free_floor.unwrap_or(0) >> 20,
-                        "dstorage store: insufficient or unknown free space (LARP_KEEP_MIN_FREE_MB), skipping writes"
+                        "dstorage store: insufficient or unknown free space (SCARLETT_KEEP_MIN_FREE_MB), skipping writes"
                     );
                 }
                 appended.no_space += 1;

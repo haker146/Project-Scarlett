@@ -1,19 +1,19 @@
 //! Native mod DLL/ASI loader and MFG Unlocker loader for `larp`.
 //!
-//! - `LARP_MFG_UNLOCKER=1` (or `true`/`on`) or `LARP_MFG_UNLOCKER_DLL=<path>`: enables the
+//! - `SCARLETT_MFG_UNLOCKER=1` (or `true`/`on`) or `SCARLETT_MFG_UNLOCKER_DLL=<path>`: enables the
 //!   built-in native MFG unlocker (`2x`–`6x` on RTX 40 Ada / RTX 50 Blackwell) and also loads
 //!   an external MFG Unlocker DLL (`winmm.dll` or `MFGUnlocker.dll`) before the D3D12 device or
 //!   Streamline initializes when present (picking Streamline automatically if external proxy +
 //!   Streamline files exist on RTX 30/20-series GPUs via `fg_choice`).
 //! - Built-in `mods\` loader: loads every `.dll` / `.asi` in `<larp-root>\mods`, `<exe-dir>\mods`,
-//!   and `%LOCALAPPDATA%\larp\mods` (deduplicated by filename). Set `LARP_NO_MODS=1` to disable.
+//!   and `%LOCALAPPDATA%\larp\mods` (deduplicated by filename). Set `SCARLETT_NO_MODS=1` to disable.
 //!   Non-proxy `.dll` and `.asi` plugins load after the title image is ready. When an optional
-//!   delegated plugin host (`LARP_PLUGIN_HOST=<dll>`) loads successfully, it owns neighboring
+//!   delegated plugin host (`SCARLETT_PLUGIN_HOST=<dll>`) loads successfully, it owns neighboring
 //!   `.asi` plugins; if the host fails to load, larp still tries those plugins itself.
 //! - A `winmm.dll` proxy beside `larp.exe`: `winmm.dll` is delay-loaded (`build.rs`), so it is
 //!   loaded here, first, by its full path, instead of while Windows starts the process (the
 //!   log and the run summary say which `winmm.dll` was loaded and from where).
-//! - `LARP_HOST_NAME=<file name>` (`host_name`): the main module goes by that name while all of
+//! - `SCARLETT_HOST_NAME=<file name>` (`host_name`): the main module goes by that name while all of
 //!   the above load, for mods that only start in a host program they know.
 
 use std::collections::HashSet;
@@ -80,9 +80,9 @@ fn load_library(_path: &Path) -> Result<(), u32> {
     Err(0)
 }
 
-/// Optional delegated plugin-host DLL filename (`LARP_PLUGIN_HOST=<name.dll>`).
+/// Optional delegated plugin-host DLL filename (`SCARLETT_PLUGIN_HOST=<name.dll>`).
 fn configured_plugin_host() -> Option<String> {
-    let raw = std::env::var("LARP_PLUGIN_HOST").ok()?;
+    let raw = std::env::var("SCARLETT_PLUGIN_HOST").ok()?;
     let trimmed = raw.trim();
     if trimmed.is_empty() || trimmed.contains(['/', '\\']) {
         return None;
@@ -156,12 +156,12 @@ pub fn mfg_loaded() -> bool {
     larp_hle::mfg::external_loaded()
 }
 
-/// Whether MFG Unlocker is asked for: `LARP_MFG_UNLOCKER=1`/`true`/`on` (the
+/// Whether MFG Unlocker is asked for: `SCARLETT_MFG_UNLOCKER=1`/`true`/`on` (the
 /// environment's, or the settings menu's start option) or
-/// `LARP_MFG_UNLOCKER_DLL`.
+/// `SCARLETT_MFG_UNLOCKER_DLL`.
 fn mfg_asked() -> bool {
     mfg_asked_with(
-        std::env::var_os("LARP_MFG_UNLOCKER_DLL").is_some_and(|v| !v.is_empty()),
+        std::env::var_os("SCARLETT_MFG_UNLOCKER_DLL").is_some_and(|v| !v.is_empty()),
         larp_hle::mfg::mode(),
     )
 }
@@ -189,10 +189,10 @@ fn proxy_stands_down_builtin(is_system: bool, external_loaded: bool) -> bool {
 }
 
 /// Where an external MFG Unlocker DLL (`winmm.dll` or `MFGUnlocker.dll`) is
-/// looked for, in order: `LARP_MFG_UNLOCKER_DLL` alone when set, else the
+/// looked for, in order: `SCARLETT_MFG_UNLOCKER_DLL` alone when set, else the
 /// `mfg` folders, falling back to a `winmm.dll` proxy beside `larp.exe`.
 fn mfg_candidates() -> Vec<PathBuf> {
-    if let Some(explicit) = std::env::var_os("LARP_MFG_UNLOCKER_DLL")
+    if let Some(explicit) = std::env::var_os("SCARLETT_MFG_UNLOCKER_DLL")
         .filter(|v| !v.is_empty())
         .map(PathBuf::from)
     {
@@ -247,7 +247,7 @@ struct FgChoice {
 /// frame generation through only once Streamline has started; on larp's own
 /// NGX path it refuses every creation (`0xBAD00001`). So with the unlocker
 /// asked for (`unlocker`), no backend named by the user (`backend_named`:
-/// `LARP_FG_BACKEND` is set), Streamline's files found (`streamline`) and
+/// `SCARLETT_FG_BACKEND` is set), Streamline's files found (`streamline`) and
 /// the unlocker's `winmm.dll` found (`proxy`), Streamline is picked. A
 /// backend the user named stands; without the unlocker nothing is done.
 /// Whatever is missing is warned of once and the backend left as it was.
@@ -284,7 +284,7 @@ fn fg_warning(missing: Missing, streamline: Option<&larp_hle::slfg::MissingFile>
             "MFG Unlocker: its winmm.dll was not found (looked for: {}), so it is not loaded",
             folders(proxy)
         ));
-        lines.push("put it in the mfg folder beside larp.exe, or set LARP_MFG_UNLOCKER_DLL to the file".to_owned());
+        lines.push("put it in the mfg folder beside larp.exe, or set SCARLETT_MFG_UNLOCKER_DLL to the file".to_owned());
     }
     if matches!(missing, Missing::Streamline | Missing::Both) {
         let nowhere: &[PathBuf] = &[];
@@ -296,7 +296,7 @@ fn fg_warning(missing: Missing, streamline: Option<&larp_hle::slfg::MissingFile>
         ));
         lines.push(
             "put sl.interposer.dll, sl.common.dll, sl.dlss_g.dll, sl.reflex.dll and sl.pcl.dll in the streamline \
-             folder beside larp.exe, or set LARP_STREAMLINE_DIR to their folder"
+             folder beside larp.exe, or set SCARLETT_STREAMLINE_DIR to their folder"
                 .to_owned(),
         );
     }
@@ -314,7 +314,7 @@ pub fn load_mfg() {
     if !mfg_asked() {
         return;
     }
-    let explicit_dll = std::env::var_os("LARP_MFG_UNLOCKER_DLL").is_some_and(|v| !v.is_empty());
+    let explicit_dll = std::env::var_os("SCARLETT_MFG_UNLOCKER_DLL").is_some_and(|v| !v.is_empty());
     let searched = mfg_candidates();
     let dll = searched.iter().find(|p| p.is_file()).cloned();
     let beside_proxy = (!explicit_dll).then(|| WINMM_PROXY.get().cloned()).flatten();
@@ -322,11 +322,11 @@ pub fn load_mfg() {
     if should_use_builtin_unlocker(dll.is_some() || beside_proxy.is_some(), explicit_dll, arch) {
         tracing::info!(
             ?arch,
-            "LARP_MFG_UNLOCKER=1: built-in native MFG unlocker active (no external mfg\\winmm.dll needed on RTX 40/50)"
+            "SCARLETT_MFG_UNLOCKER=1: built-in native MFG unlocker active (no external mfg\\winmm.dll needed on RTX 40/50)"
         );
         return;
     }
-    let backend_named = std::env::var_os("LARP_FG_BACKEND").is_some_and(|v| !v.to_string_lossy().trim().is_empty());
+    let backend_named = std::env::var_os("SCARLETT_FG_BACKEND").is_some_and(|v| !v.to_string_lossy().trim().is_empty());
     let streamline = larp_hle::slfg::find_runtime();
     let has_proxy = dll.is_some() || beside_proxy.is_some();
     let choice = fg_choice(true, backend_named, streamline.is_ok(), has_proxy);
@@ -349,7 +349,7 @@ pub fn load_mfg() {
             larp_hle::slfg::prefer();
             tracing::info!(
                 streamline = %dir.display(),
-                "frame generation: Streamline backend picked for MFG Unlocker (LARP_FG_BACKEND is not set)"
+                "frame generation: Streamline backend picked for MFG Unlocker (SCARLETT_FG_BACKEND is not set)"
             );
         }
         tracing::info!(
@@ -364,14 +364,14 @@ pub fn load_mfg() {
     if unlocker_yields_to_skodar(SKODAR_AT_START.load(std::sync::atomic::Ordering::Relaxed), explicit_dll) {
         tracing::warn!(
             path = %dll.display(),
-            "MFG Unlocker DLL not loaded because Skodar frame generation is chosen (LARP_MFG_UNLOCKER_DLL loads it anyway)"
+            "MFG Unlocker DLL not loaded because Skodar frame generation is chosen (SCARLETT_MFG_UNLOCKER_DLL loads it anyway)"
         );
         return;
     }
     if unlocker_yields_to_framewarp(larp_hle::framewarp::wanted(), explicit_dll) {
         tracing::warn!(
             path = %dll.display(),
-            "MFG Unlocker DLL not loaded because Reflex 2 Frame Warp requires the native host-paced presenter (external proxy requires Streamline and fails NGX with 0xBAD00001; LARP_MFG_UNLOCKER_DLL loads it anyway)"
+            "MFG Unlocker DLL not loaded because Reflex 2 Frame Warp requires the native host-paced presenter (external proxy requires Streamline and fails NGX with 0xBAD00001; SCARLETT_MFG_UNLOCKER_DLL loads it anyway)"
         );
         return;
     }
@@ -391,7 +391,7 @@ pub fn load_mfg() {
                 larp_hle::slfg::prefer();
                 tracing::info!(
                     streamline = %dir.display(),
-                    "frame generation: Streamline backend picked for MFG Unlocker (LARP_FG_BACKEND is not set)"
+                    "frame generation: Streamline backend picked for MFG Unlocker (SCARLETT_FG_BACKEND is not set)"
                 );
             }
             tracing::info!(path = %dll.display(), "MFG Unlocker loaded (Backspace opens its menu)");
@@ -415,7 +415,7 @@ fn warn_ampere_external_unlocker_dlss() {
     tracing::warn!(
         "MFG Unlocker (external): on RTX 20/30 the unlocker's NGX detours often make larp's DLSS \
          upscaler fail with 0xBAD00004; Streamline frame generation still works. For DLSS \
-         SuperSampling without that error, unset LARP_MFG_UNLOCKER or remove the unlocker DLL \
+         SuperSampling without that error, unset SCARLETT_MFG_UNLOCKER or remove the unlocker DLL \
          (see #818 / #1080)."
     );
 }
@@ -674,7 +674,7 @@ impl DeferredMods {
 }
 
 fn plan_installed_mods() -> ModPlan {
-    if std::env::var("LARP_NO_MODS").is_ok_and(|v| v.trim() == "1") {
+    if std::env::var("SCARLETT_NO_MODS").is_ok_and(|v| v.trim() == "1") {
         return ModPlan::default();
     }
     let mut folders: Vec<Vec<PathBuf>> = Vec::new();
@@ -802,7 +802,7 @@ fn load_winmm(host_name: Option<&str>) {
     println!("mods           winmm.dll: {path} ({kind}, {when}); program {host} while it loaded");
     if !is_system && !mfg_asked() {
         tracing::info!(
-            "if this winmm.dll is MFG Unlocker, enable F10 -> Start -> MFG Unlocker (or LARP_MFG_UNLOCKER=1) and place Streamline DLLs in bin\\streamline\\; under auto the built-in RTX 40 unlocker stays off beside it"
+            "if this winmm.dll is MFG Unlocker, enable F10 -> Start -> MFG Unlocker (or SCARLETT_MFG_UNLOCKER=1) and place Streamline DLLs in bin\\streamline\\; under auto the built-in RTX 40 unlocker stays off beside it"
         );
     }
     if is_system && beside.is_some() {
@@ -1068,7 +1068,7 @@ mod fg_choice_tests {
         let text = fg_warning(Missing::Streamline, Some(&streamline), &[]);
         assert!(text.contains("Streamline's sl.interposer.dll was not found"), "{text}");
         assert!(text.contains(r"C:\larp\bin\streamline, C:\larp\bin\dlss"), "{text}");
-        assert!(text.contains("LARP_STREAMLINE_DIR"), "{text}");
+        assert!(text.contains("SCARLETT_STREAMLINE_DIR"), "{text}");
         assert!(!text.contains("winmm.dll"), "{text}");
         assert_eq!(text.lines().count(), 2, "{text}");
     }
@@ -1085,7 +1085,7 @@ mod fg_choice_tests {
         let proxy = [PathBuf::from(r"C:\larp\bin\mfg\winmm.dll"), PathBuf::from(r"C:\larp\mfg\winmm.dll")];
         let text = fg_warning(Missing::Proxy, None, &proxy);
         assert!(text.contains(r"looked for: C:\larp\bin\mfg\winmm.dll, C:\larp\mfg\winmm.dll"), "{text}");
-        assert!(text.contains("LARP_MFG_UNLOCKER_DLL"), "{text}");
+        assert!(text.contains("SCARLETT_MFG_UNLOCKER_DLL"), "{text}");
         assert!(!text.contains("Streamline"), "{text}");
         assert_eq!(text.lines().count(), 2, "{text}");
     }
@@ -1209,7 +1209,7 @@ mod fg_choice_tests {
 
     #[test]
     fn mfg_candidates_falls_back_to_winmm_beside_exe() {
-        if std::env::var_os("LARP_MFG_UNLOCKER_DLL").is_some_and(|v| !v.is_empty()) {
+        if std::env::var_os("SCARLETT_MFG_UNLOCKER_DLL").is_some_and(|v| !v.is_empty()) {
             return;
         }
         let cands = mfg_candidates();

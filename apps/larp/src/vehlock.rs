@@ -19,8 +19,8 @@ thread_local! {
 pub(crate) fn enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        let on = crate::vehfree::on(std::env::var("LARP_VEH_LOCK").ok().as_deref(), true);
-        tracing::info!(on, "veh pool: the pool's alloc and free detours run one at a time (LARP_VEH_LOCK)");
+        let on = crate::vehfree::on(std::env::var("SCARLETT_VEH_LOCK").ok().as_deref(), true);
+        tracing::info!(on, "veh pool: the pool's alloc and free detours run one at a time (SCARLETT_VEH_LOCK)");
         on
     })
 }

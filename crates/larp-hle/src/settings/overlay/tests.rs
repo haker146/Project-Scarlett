@@ -226,7 +226,7 @@ fn the_menu_style_is_kept_in_settings_ini_and_read_back_both_ways() {
 #[test]
 fn the_legacy_switch_beats_a_saved_quick_style() {
     use larp_gpu::overlay::ingame::classic_style;
-    assert!(classic_style(true, false), "LARP_OVERLAY_LEGACY=1 over a saved quick");
+    assert!(classic_style(true, false), "SCARLETT_OVERLAY_LEGACY=1 over a saved quick");
     assert!(classic_style(true, true));
     assert!(classic_style(false, true), "a saved classic");
     assert!(!classic_style(false, false), "quick by default");
@@ -274,7 +274,7 @@ fn thirty_and_240_fps_have_rows_and_unlisted_caps_stay_custom() {
 fn sl_in_the_environment_reads_as_streamline_and_a_saved_sl_stays_custom() {
     for env in [" sl ", "SL", "streamline"] {
         let kept = kept_text("fg_backend", Some(Some(env.to_owned())), Some("ngx".to_owned()));
-        assert_eq!(kept.as_deref(), Some("streamline"), "LARP_FG_BACKEND={env:?} starts Streamline");
+        assert_eq!(kept.as_deref(), Some("streamline"), "SCARLETT_FG_BACKEND={env:?} starts Streamline");
     }
     assert_eq!(kept_text("fg_backend", None, Some("sl".to_owned())).as_deref(), Some("sl"));
     assert_eq!(kept_text("controls", Some(Some("sl".to_owned())), None).as_deref(), Some("sl"));
@@ -289,7 +289,7 @@ fn sl_in_the_environment_reads_as_streamline_and_a_saved_sl_stays_custom() {
 }
 
 fn pad_chord_with_env(value: &str) -> (larp_ingame_ui::Settings, bool, Result<Takes, HostError>) {
-    const VAR: &str = "LARP_OVERLAY_PAD_CHORD";
+    const VAR: &str = "SCARLETT_OVERLAY_PAD_CHORD";
     let mut s = fresh(scratch("pad-chord-env").join("settings.ini"));
     unsafe { std::env::set_var(VAR, value) };
     s.menu.lock_policy.launch = true;
@@ -316,9 +316,9 @@ fn the_pad_chord_starts_on_round_trips_live_and_the_environment_overrides_it() {
 
     for (env, shown) in [("1", Some(value::ON)), (" 1 ", Some(value::ON)), ("0", Some(value::OFF)), (" 0 ", Some(value::OFF))] {
         let (boot, fixed, applied) = pad_chord_with_env(env);
-        assert_eq!(boot.known(SettingId::PadChord), shown, "LARP_OVERLAY_PAD_CHORD={env:?}");
-        assert!(fixed, "LARP_OVERLAY_PAD_CHORD={env:?} fixes the row");
-        assert_eq!(applied, Err(HostError::Rejected), "the sheet cannot override LARP_OVERLAY_PAD_CHORD={env:?}");
+        assert_eq!(boot.known(SettingId::PadChord), shown, "SCARLETT_OVERLAY_PAD_CHORD={env:?}");
+        assert!(fixed, "SCARLETT_OVERLAY_PAD_CHORD={env:?} fixes the row");
+        assert_eq!(applied, Err(HostError::Rejected), "the sheet cannot override SCARLETT_OVERLAY_PAD_CHORD={env:?}");
     }
     let (boot, _, _) = pad_chord_with_env("yes");
     assert_eq!(boot.known(SettingId::PadChord), None, "an unknown value reads Custom");
@@ -450,7 +450,7 @@ fn texture_detail_and_the_rr_mode_fixed_by_the_environment_are_refused() {
         ("rr_mode", SettingId::RrMode, ("0.5", 0.5), 1),
     ] {
         let o = s.opts.iter().position(|o| o.def.key == key).expect("option");
-        assert_eq!(s.opts[o].def.env, Some(if key == "rr_mode" { "LARP_DLSS_RR_SCALE" } else { "LARP_TEXTURE_DETAIL" }));
+        assert_eq!(s.opts[o].def.env, Some(if key == "rr_mode" { "SCARLETT_DLSS_RR_SCALE" } else { "SCARLETT_TEXTURE_DETAIL" }));
         s.opts[o].env = Some((env.0.to_owned(), env.1));
         assert!(fixed(&s, id), "{id:?} shows locked");
         assert_eq!(apply(&mut s, id, v), Err(HostError::Rejected), "{id:?}");
@@ -458,8 +458,8 @@ fn texture_detail_and_the_rr_mode_fixed_by_the_environment_are_refused() {
     }
     assert!(!path.exists(), "nothing is written for a refused change");
     let shown = boot_from(&s);
-    assert_eq!(shown.get(SettingId::TextureDetail), 1, "the overlay shows what LARP_TEXTURE_DETAIL set");
-    assert_eq!(shown.get(SettingId::RrMode), 4, "the overlay shows what LARP_DLSS_RR_SCALE set");
+    assert_eq!(shown.get(SettingId::TextureDetail), 1, "the overlay shows what SCARLETT_TEXTURE_DETAIL set");
+    assert_eq!(shown.get(SettingId::RrMode), 4, "the overlay shows what SCARLETT_DLSS_RR_SCALE set");
 }
 
 #[test]
@@ -623,7 +623,7 @@ fn v070_2560x1080_preset_m_dlss_rr_paper_white_and_lmb_unlock_semantics() {
 
     // 6. Normal lmb.toml startup env marked via set_by_menu leaves F10 UNLOCKED;
     //    only un-marked shell / [overrides] env locks F10.
-    let var_name = "LARP_DLSS_PRESET";
+    let var_name = "SCARLETT_DLSS_PRESET";
     unsafe { std::env::set_var(var_name, "m") };
     crate::settings::set_by_menu(var_name);
     assert!(!fixed(&s, SettingId::DlssPreset), "set_by_menu var must remain unlocked in F10");
@@ -782,28 +782,28 @@ fn steam_prompt_aliases_save_the_same_launcher_value_and_startup_flag() {
         let loaded = LmbDocument::parse(&doc.serialize());
         assert_eq!(loaded.get_str("controls", "prompts").as_deref(), Some("steam"));
         assert_eq!(read_menu_values(&loaded)["prompts"], "steam");
-        assert!(build_startup_plan(&loaded, false).menu_vars.contains(&("LARP_PROMPTS", "steam".to_owned())));
+        assert!(build_startup_plan(&loaded, false).menu_vars.contains(&("SCARLETT_PROMPTS", "steam".to_owned())));
     }
 }
 
 #[test]
 fn launch_seeds_allow_live_edits_and_only_configured_locks_refuse_them() {
-    const CHILD: &str = "LARP_TEST_R4_LOCKS";
+    const CHILD: &str = "SCARLETT_TEST_R4_LOCKS";
     let vars = [
-        ("LARP_RESOLUTION", "3840x2160", SettingId::Resolution, 6),
-        ("LARP_DISPLAY_MODE", "borderless", SettingId::WindowMode, 2),
-        ("LARP_UPSCALER", "dlss", SettingId::Upscaler, 1),
-        ("LARP_FRAME_GENERATION", "2x", SettingId::FrameGen, 0),
-        ("LARP_REFLEX", "on", SettingId::Reflex, 0),
-        ("LARP_FRAME_RATE", "240", SettingId::Refresh, value::FPS_60),
+        ("SCARLETT_RESOLUTION", "3840x2160", SettingId::Resolution, 6),
+        ("SCARLETT_DISPLAY_MODE", "borderless", SettingId::WindowMode, 2),
+        ("SCARLETT_UPSCALER", "dlss", SettingId::Upscaler, 1),
+        ("SCARLETT_FRAME_GENERATION", "2x", SettingId::FrameGen, 0),
+        ("SCARLETT_REFLEX", "on", SettingId::Reflex, 0),
+        ("SCARLETT_FRAME_RATE", "240", SettingId::Refresh, value::FPS_60),
     ];
     let Ok(mode) = std::env::var(CHILD) else {
         for mode in ["seeds", "benchmark", "launch", "overrides"] {
             let mut cmd = std::process::Command::new(std::env::current_exe().unwrap());
             cmd.arg("--exact").arg("settings::overlay::tests::launch_seeds_allow_live_edits_and_only_configured_locks_refuse_them")
-                .env(CHILD, mode).env_remove("LARP_BENCH_PROFILE").env_remove("LARP_LOCK_ENV");
-            if mode == "benchmark" { cmd.env("LARP_BENCH_PROFILE", "og_4k_pin"); }
-            if mode == "launch" { cmd.env("LARP_LOCK_ENV", "1"); }
+                .env(CHILD, mode).env_remove("SCARLETT_BENCH_PROFILE").env_remove("SCARLETT_LOCK_ENV");
+            if mode == "benchmark" { cmd.env("SCARLETT_BENCH_PROFILE", "og_4k_pin"); }
+            if mode == "launch" { cmd.env("SCARLETT_LOCK_ENV", "1"); }
             for (var, val, _, _) in vars { cmd.env(var, val); }
             assert!(cmd.status().unwrap().success(), "{mode}");
         }
@@ -844,12 +844,12 @@ fn launch_seeds_allow_live_edits_and_only_configured_locks_refuse_them() {
 
 #[test]
 fn clean_boot_has_no_pending_restarts_or_experimental_features() {
-    const CHILD: &str = "LARP_TEST_R4_CLEAN_BOOT";
+    const CHILD: &str = "SCARLETT_TEST_R4_CLEAN_BOOT";
     if std::env::var_os(CHILD).is_none() {
         let mut cmd = std::process::Command::new(std::env::current_exe().unwrap());
         cmd.arg("--exact").arg("settings::overlay::tests::clean_boot_has_no_pending_restarts_or_experimental_features")
             .env(CHILD, "1");
-        for var in ["LARP_CONFIG", "LARP_HDR", "LARP_FRAME_WARP", "LARP_DLSS_NR", "LARP_RT_GI_ULTRA"] { cmd.env_remove(var); }
+        for var in ["SCARLETT_CONFIG", "SCARLETT_HDR", "SCARLETT_FRAME_WARP", "SCARLETT_DLSS_NR", "SCARLETT_RT_GI_ULTRA"] { cmd.env_remove(var); }
         assert!(cmd.status().unwrap().success());
         return;
     }
@@ -1184,17 +1184,17 @@ mod presets {
 
     #[test]
     fn a_preset_takes_over_launch_seeds_and_leaves_launch_locked_values_running() {
-        const CHILD: &str = "LARP_TEST_PRESET_SEEDS";
+        const CHILD: &str = "SCARLETT_TEST_PRESET_SEEDS";
         const TEST: &str = "settings::overlay::tests::presets::a_preset_takes_over_launch_seeds_and_leaves_launch_locked_values_running";
         let Ok(mode) = std::env::var(CHILD) else {
             for mode in ["seeds", "launch"] {
                 let mut cmd = std::process::Command::new(std::env::current_exe().unwrap());
-                cmd.arg("--exact").arg(TEST).env(CHILD, mode).env_remove("LARP_BENCH_PROFILE").env_remove("LARP_LOCK_ENV");
-                for (var, text) in [("LARP_UPSCALER", "fsr"), ("LARP_REFLEX", "off"), ("LARP_DLSS_PRESET", "m"), ("LARP_RT_GI_ULTRA", "1")] {
+                cmd.arg("--exact").arg(TEST).env(CHILD, mode).env_remove("SCARLETT_BENCH_PROFILE").env_remove("SCARLETT_LOCK_ENV");
+                for (var, text) in [("SCARLETT_UPSCALER", "fsr"), ("SCARLETT_REFLEX", "off"), ("SCARLETT_DLSS_PRESET", "m"), ("SCARLETT_RT_GI_ULTRA", "1")] {
                     cmd.env(var, text);
                 }
                 if mode == "launch" {
-                    cmd.env("LARP_LOCK_ENV", "1");
+                    cmd.env("SCARLETT_LOCK_ENV", "1");
                 }
                 assert!(cmd.status().unwrap().success(), "{mode}");
             }
@@ -1242,11 +1242,11 @@ fn a_generator_edit_across_the_streamline_proxy_waits_for_the_restart_with_its_m
     use super::super::lmb_config::{self, LmbDocument, StartupEnv};
     use larp_ingame_ui::OverlayHost;
 
-    const CHILD: &str = "LARP_TEST_PROXIED_GENERATOR";
+    const CHILD: &str = "SCARLETT_TEST_PROXIED_GENERATOR";
     if std::env::var_os(CHILD).is_none() {
         let status = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", "settings::overlay::tests::a_generator_edit_across_the_streamline_proxy_waits_for_the_restart_with_its_multiplier"])
-            .env(CHILD, "1").env_remove("LARP_LOCK_ENV").env_remove("LARP_BENCH_PROFILE").env_remove("LARP_FG_BACKEND")
+            .env(CHILD, "1").env_remove("SCARLETT_LOCK_ENV").env_remove("SCARLETT_BENCH_PROFILE").env_remove("SCARLETT_FG_BACKEND")
             .status().unwrap();
         assert!(status.success());
         return;
@@ -1262,8 +1262,8 @@ fn a_generator_edit_across_the_streamline_proxy_waits_for_the_restart_with_its_m
             super::extra::set_by_menu(key);
         }
     }
-    assert_eq!(std::env::var("LARP_FRAME_GENERATOR").as_deref(), Ok("dlss"));
-    assert_eq!(std::env::var("LARP_FG_BACKEND").as_deref(), Ok("streamline"));
+    assert_eq!(std::env::var("SCARLETT_FRAME_GENERATOR").as_deref(), Ok("dlss"));
+    assert_eq!(std::env::var("SCARLETT_FG_BACKEND").as_deref(), Ok("streamline"));
     super::super::prime_frame_generation();
     super::super::load(dir.join("settings.ini"));
     super::super::STREAMLINE_ARMED.set(Some(true));
@@ -1338,12 +1338,12 @@ fn unified_boot_and_sheet_use_the_same_choices_despite_legacy_files() {
     use larp_ingame_ui::OverlayHost;
     use larp_gpu::overlay::perf::{self, Size};
 
-    const CHILD: &str = "LARP_TEST_UNIFIED_BOOT";
+    const CHILD: &str = "SCARLETT_TEST_UNIFIED_BOOT";
     if std::env::var_os(CHILD).is_none() {
         for backend in ["auto", "cold", "cold-streamline-on", "armed", "ngx"] {
             let status = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", "settings::overlay::tests::unified_boot_and_sheet_use_the_same_choices_despite_legacy_files"])
-                .env(CHILD, backend).env_remove("LARP_LOCK_ENV").env_remove("LARP_BENCH_PROFILE")
+                .env(CHILD, backend).env_remove("SCARLETT_LOCK_ENV").env_remove("SCARLETT_BENCH_PROFILE")
                 .status().unwrap();
             assert!(status.success(), "{backend}");
         }
@@ -1382,12 +1382,12 @@ pad_chord = false
             super::extra::set_by_menu(key);
         }
     }
-    for (key, expected) in [("LARP_FRAME_GENERATION", if cold { "off" } else { "2x" }), ("LARP_FRAME_GENERATOR", "dlss"),
-        ("LARP_UPSCALER", "dlss"), ("LARP_REFLEX", "boost"), ("LARP_PERF_OVERLAY", "mini")] {
+    for (key, expected) in [("SCARLETT_FRAME_GENERATION", if cold { "off" } else { "2x" }), ("SCARLETT_FRAME_GENERATOR", "dlss"),
+        ("SCARLETT_UPSCALER", "dlss"), ("SCARLETT_REFLEX", "boost"), ("SCARLETT_PERF_OVERLAY", "mini")] {
         assert_eq!(std::env::var(key).as_deref(), Ok(expected));
     }
     if !cold || forced {
-        assert_eq!(std::env::var("LARP_FG_BACKEND").unwrap(), if ngx { "ngx" } else { "streamline" });
+        assert_eq!(std::env::var("SCARLETT_FG_BACKEND").unwrap(), if ngx { "ngx" } else { "streamline" });
     }
     super::super::prime_frame_generation();
     assert_eq!(larp_gpu::dlssfg::asked_count(), u32::from(!cold));

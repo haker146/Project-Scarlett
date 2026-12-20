@@ -752,7 +752,7 @@ fn allocator(host: &crate::host::Host) -> Option<&'static Allocator> {
     allocator_with(
         &ALLOCATOR,
         &LAST_INIT_FAILURE,
-        || *RETRY_DELAY.get_or_init(|| retry_delay(std::env::var("LARP_TEXHEAP_RETRY_MS").ok().as_deref())),
+        || *RETRY_DELAY.get_or_init(|| retry_delay(std::env::var("SCARLETT_TEXHEAP_RETRY_MS").ok().as_deref())),
         Instant::now,
         || create_allocator(host),
     )

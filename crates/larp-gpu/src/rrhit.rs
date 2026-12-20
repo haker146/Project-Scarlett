@@ -280,10 +280,10 @@ pub(crate) fn full_res_reflections() -> bool {
     FULL_RES_REFL.load(Relaxed)
 }
 
-/// `LARP_RR_HIT_DISTANCE=0` turns the guide off (on by default while ray reconstruction runs).
+/// `SCARLETT_RR_HIT_DISTANCE=0` turns the guide off (on by default while ray reconstruction runs).
 pub(crate) fn wanted() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| std::env::var("LARP_RR_HIT_DISTANCE").map_or(true, |v| !matches!(v.trim(), "0" | "off")))
+    *ON.get_or_init(|| std::env::var("SCARLETT_RR_HIT_DISTANCE").map_or(true, |v| !matches!(v.trim(), "0" | "off")))
 }
 
 /// Reads the `[reflection_width, reflection_height]` little-endian `f32` pair from the resolve
@@ -561,7 +561,7 @@ pub(crate) fn snapshot(list: &HostList, source: usize, cbv_refl_size: Option<[f3
         tracing::info!(
             active = format_args!("{}x{}", active[0], active[1]),
             source = format_args!("{}x{}", source_size[0], source_size[1]),
-            "DLSS Ray Reconstruction: the reflections' hit distance is taken at their temporal resolve (LARP_RR_HIT_DISTANCE)"
+            "DLSS Ray Reconstruction: the reflections' hit distance is taken at their temporal resolve (SCARLETT_RR_HIT_DISTANCE)"
         );
     }
 }

@@ -24,7 +24,7 @@
 //! was made for is worked out again under the lock before it is cut
 //! (`Feed`).
 //!
-//! Diagnostics builds, `LARP_HEAP_CHECK=1`: the feed keeps a model in
+//! Diagnostics builds, `SCARLETT_HEAP_CHECK=1`: the feed keeps a model in
 //! the PC's memory of every byte it queued, the first fill's included, and
 //! at each flip ([`flipped`]) compares title memory with it over the heap's
 //! range but the transient pool ([`transient_pool`]), whose pages of
@@ -65,8 +65,8 @@ mod fastcopy;
 mod keep;
 pub(crate) use keep::keep as keep_upload;
 
-/// Whether enqueue announcements are batched for [`written_all`]: `LARP_HEAPFEED_FAST_COPY` on and
-/// `LARP_HEAPFEED_FAST_COPY_THREADS` above zero.
+/// Whether enqueue announcements are batched for [`written_all`]: `SCARLETT_HEAPFEED_FAST_COPY` on and
+/// `SCARLETT_HEAPFEED_FAST_COPY_THREADS` above zero.
 pub fn fast_copy_on() -> bool {
     fastcopy::on() && fastcopy::shared().has_helpers()
 }
@@ -223,7 +223,7 @@ const GAP_MOST: u64 = 4096;
 /// ([`joins`]); with more, the announcement is a copy of its own.
 const LOOK_BACK: usize = 64;
 
-/// `LARP_OPT_FEED_MERGE=1`: opt-in 4 KiB per-thread gap coalescing on the
+/// `SCARLETT_OPT_FEED_MERGE=1`: opt-in 4 KiB per-thread gap coalescing on the
 /// staged fed-heap fallback path (default OFF: bridging unannounced gaps can
 /// copy stale or next-frame CPU memory over earlier snapshots; contiguous
 /// `gap == 0` merging stays active).
@@ -231,7 +231,7 @@ fn opt_feed_merge() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
         matches!(
-            std::env::var("LARP_OPT_FEED_MERGE").ok().as_deref().map(str::trim),
+            std::env::var("SCARLETT_OPT_FEED_MERGE").ok().as_deref().map(str::trim),
             Some("1" | "true" | "on" | "yes")
         )
     })
@@ -373,7 +373,7 @@ thread_local! {
         std::cell::RefCell::new((0, Arc::from([] as [(usize, usize); 0])));
 }
 
-/// `LARP_HEAPFEED_SHARD_INFLIGHT`: 16-shard cache-line-padded `IN_FLIGHT` epoch
+/// `SCARLETT_HEAPFEED_SHARD_INFLIGHT`: 16-shard cache-line-padded `IN_FLIGHT` epoch
 /// counters + zero-`Arc::clone` `with_cards_own_here` on the ReBAR `written()`
 /// fast path (eliminates 4 shared-cache-line `lock xadd`s/write across 8 workers).
 /// Default ON; set `=0` to fall back to the single-line `IN_FLIGHT` + `Arc::clone`.
@@ -391,7 +391,7 @@ fn shard_inflight_on() -> bool {
 fn shard_inflight_on_init(cell: &OnceLock<bool>) -> bool {
     *cell.get_or_init(|| {
         !matches!(
-            std::env::var("LARP_HEAPFEED_SHARD_INFLIGHT").ok().as_deref().map(str::trim),
+            std::env::var("SCARLETT_HEAPFEED_SHARD_INFLIGHT").ok().as_deref().map(str::trim),
             Some("0" | "false" | "off" | "no")
         )
     })
@@ -446,7 +446,7 @@ static DIRECT_DIRTY: AtomicBool = AtomicBool::new(false);
 static DRAIN_LOCK: Mutex<()> = Mutex::new(());
 
 /// Per-epoch count of `written()` calls currently executing `take()` outside
-/// `FEED` (unsharded fallback when `LARP_HEAPFEED_SHARD_INFLIGHT=0`).
+/// `FEED` (unsharded fallback when `SCARLETT_HEAPFEED_SHARD_INFLIGHT=0`).
 static IN_FLIGHT: [AtomicUsize; 2] = [const { AtomicUsize::new(0) }; 2];
 
 /// 16 cache-line-padded per-thread shards of `IN_FLIGHT` so 8 concurrent
@@ -574,7 +574,7 @@ fn any_in_flight_either() -> bool {
     }
 }
 
-/// `LARP_HEAPFEED_COALESCE=0` disables the per-thread `<256 B` ReBAR write
+/// `SCARLETT_HEAPFEED_COALESCE=0` disables the per-thread `<256 B` ReBAR write
 /// coalescing ring (default ON).
 #[inline]
 fn coalesce_on() -> bool {
@@ -590,7 +590,7 @@ fn coalesce_on() -> bool {
 fn coalesce_on_init(cell: &OnceLock<bool>) -> bool {
     *cell.get_or_init(|| {
         !matches!(
-            std::env::var("LARP_HEAPFEED_COALESCE").ok().as_deref().map(str::trim),
+            std::env::var("SCARLETT_HEAPFEED_COALESCE").ok().as_deref().map(str::trim),
             Some("0" | "false" | "off" | "no")
         )
     })
@@ -1159,12 +1159,12 @@ pub fn transient_pool(range: (usize, usize)) {
     TRANSIENT[1].store(range.1 as u64, Ordering::Relaxed);
 }
 
-/// `LARP_HEAP_CHECK=1` (diagnostics builds): the check of what went up
+/// `SCARLETT_HEAP_CHECK=1` (diagnostics builds): the check of what went up
 /// against title memory, at each flip and at each list's submission.
 #[cfg(feature = "diagnostics")]
 pub(crate) fn check_on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| std::env::var_os("LARP_HEAP_CHECK").is_some_and(|v| v == "1"))
+    *ON.get_or_init(|| std::env::var_os("SCARLETT_HEAP_CHECK").is_some_and(|v| v == "1"))
 }
 
 fn feed() -> std::sync::MutexGuard<'static, Feed> {
@@ -1200,7 +1200,7 @@ const DROPPED: usize = 2 * EVENTS + 2;
 const FAULTED: usize = 2 * EVENTS + 4;
 const HELD_US: usize = 2 * EVENTS + 5;
 
-/// `LARP_HEAPFEED_FAST=0` disables thread-local batched counters, dirty-store
+/// `SCARLETT_HEAPFEED_FAST=0` disables thread-local batched counters, dirty-store
 /// elision, and redundant per-write `_mm_sfence()` removal (default ON).
 #[inline]
 fn heapfeed_fast_on() -> bool {
@@ -1216,7 +1216,7 @@ fn heapfeed_fast_on() -> bool {
 fn heapfeed_fast_on_init(cell: &OnceLock<bool>) -> bool {
     *cell.get_or_init(|| {
         !matches!(
-            std::env::var("LARP_HEAPFEED_FAST").ok().as_deref().map(str::trim),
+            std::env::var("SCARLETT_HEAPFEED_FAST").ok().as_deref().map(str::trim),
             Some("0" | "false" | "off" | "no")
         )
     })
@@ -1408,7 +1408,7 @@ impl Feed {
     }
 
     /// Queues copies of `[from, to)` reading directly from placed section
-    /// buffers in title RAM (`LARP_INPLACE=1`), with zero CPU memcpy and no
+    /// buffers in title RAM (`SCARLETT_INPLACE=1`), with zero CPU memcpy and no
     /// upload staging memory.
     fn queue_in_place(&mut self, start: usize, from: usize, to: usize, sources: &[crate::inplace::Source]) {
         #[cfg(feature = "diagnostics")]
@@ -1519,7 +1519,7 @@ pub(crate) fn fill(shadow: &Arc<Shadow>) -> bool {
         #[cfg(feature = "diagnostics")]
         if check_on() {
             tracing::debug!(
-                "the fed graphics heap's check (LARP_HEAP_CHECK=1): title memory against what went up, at each flip and at \
+                "the fed graphics heap's check (SCARLETT_HEAP_CHECK=1): title memory against what went up, at each flip and at \
                  each list's submission over the ranges its binds read"
             );
         }
@@ -1539,7 +1539,7 @@ pub(crate) fn fill(shadow: &Arc<Shadow>) -> bool {
         }
         if mapped != 0 {
             tracing::info!(
-                "the title's graphics heap {start:#x}+{len:#x}: direct ReBAR GPU_UPLOAD VRAM (LARP_REBAR_FED_HEAP=1); zero staging copies, zero copy-queue sync"
+                "the title's graphics heap {start:#x}+{len:#x}: direct ReBAR GPU_UPLOAD VRAM (SCARLETT_REBAR_FED_HEAP=1); zero staging copies, zero copy-queue sync"
             );
         } else {
             tracing::info!(
@@ -1619,8 +1619,8 @@ fn outside(from: usize, to: usize, skip: &[(usize, usize)]) -> Vec<(usize, usize
     out
 }
 
-/// [`written`] of each range in turn. With `LARP_HEAPFEED_FAST_COPY` on and the card buffer in
-/// direct ReBAR memory, a batch of at least `LARP_HEAPFEED_FAST_COPY_MIN` bytes is copied by this
+/// [`written`] of each range in turn. With `SCARLETT_HEAPFEED_FAST_COPY` on and the card buffer in
+/// direct ReBAR memory, a batch of at least `SCARLETT_HEAPFEED_FAST_COPY_MIN` bytes is copied by this
 /// thread and the copy helpers together, every byte landed before it returns.
 pub fn written_all(ranges: &[(usize, usize, Event)]) {
     let direct = routed(ranges, |r| fast_copy_on() && on() && written_direct_all(r), written);
@@ -1893,7 +1893,7 @@ fn written_fallback(
     mapped_base: usize,
     event: Event,
 ) {
-    // `LARP_INPLACE=1`: resolve placed section buffers for cache write-backs
+    // `SCARLETT_INPLACE=1`: resolve placed section buffers for cache write-backs
     // and transient releases before taking `FEED` (skip when direct ReBAR
     // `GPU_UPLOAD` is active since direct VRAM writes beat copy-queue DMA).
     let mut in_place: Vec<crate::inplace::Source> = Vec::new();
@@ -3148,7 +3148,7 @@ fn lie_line(frames: f64) {
         return;
     }
     tracing::info!(
-        "the fed graphics heap's copies by where they lie (LARP_CARD_TIMES), per frame: {:.1} sends of {:.1} copies; sorted by where they go in their send, each against the furthest byte those before it reach: {:.1} begin          before it, {:.1} at it ({:.1} of them with their upload pieces touching too), {:.1} within {LIE_NEAR} bytes          behind it ({:.0} bytes between), {:.1} within {LIE_CLOSE} ({:.1} KB between), {:.1} further; the first of          each send and those further make {:.1} blocks",
+        "the fed graphics heap's copies by where they lie (SCARLETT_CARD_TIMES), per frame: {:.1} sends of {:.1} copies; sorted by where they go in their send, each against the furthest byte those before it reach: {:.1} begin          before it, {:.1} at it ({:.1} of them with their upload pieces touching too), {:.1} within {LIE_NEAR} bytes          behind it ({:.0} bytes between), {:.1} within {LIE_CLOSE} ({:.1} KB between), {:.1} further; the first of          each send and those further make {:.1} blocks",
         c[0],
         c[1],
         c[2],

@@ -217,7 +217,7 @@ fn console_power_policy(eco_qos: Option<&str>) -> windows_sys::Win32::System::Th
 
 /// Gives the process the console's millisecond timers and keeps EcoQoS
 /// execution-speed throttling disabled so audio/XMA/mix threads stay
-/// completely unthrottled even when `LARP_UNFOCUSED_FPS` caps background
+/// completely unthrottled even when `SCARLETT_UNFOCUSED_FPS` caps background
 /// frame pacing. Titles pace themselves with short waits (the title's audio
 /// mixer sleeps about 4 ms per 5.3 ms block) and cannot tune the timer on
 /// the console; Windows 11 drops both timer resolution and execution speed
@@ -225,7 +225,7 @@ fn console_power_policy(eco_qos: Option<&str>) -> windows_sys::Win32::System::Th
 pub fn use_console_timers() {
     use windows_sys::Win32::Media::timeBeginPeriod;
     use windows_sys::Win32::System::Threading::{GetCurrentProcess, ProcessPowerThrottling, SetProcessInformation};
-    let eco_qos = std::env::var("LARP_DISABLE_ECOQOS").ok();
+    let eco_qos = std::env::var("SCARLETT_DISABLE_ECOQOS").ok();
     let keep = console_power_policy(eco_qos.as_deref());
     // SAFETY: plain process settings; `keep` outlives the call.
     unsafe {

@@ -3,12 +3,33 @@ use larp_settings::{lmb_config::LmbConfig, store::Ini};
 use serde::{Deserialize, Serialize};
 const MAX_RECORDS: usize = 3;
 
+pub const CONFIG_FILE: &str = "scarlett.toml";
+pub const LEGACY_CONFIG_FILE: &str = "lmb.toml";
+
 fn allowed(path: &str) -> bool {
-    matches!(path, "lmb.toml" | "options.ini" | "env.ini")
+    matches!(path, "scarlett.toml" | "lmb.toml" | "options.ini" | "env.ini")
         || path
             .strip_prefix("data/")
             .and_then(|tail| tail.strip_suffix("/settings.ini"))
             .is_some_and(discover::valid_title_id)
+}
+
+/// One-time automatic migration: if `scarlett.toml` does not exist yet and `lmb.toml` does,
+/// copy `lmb.toml` atomically to `scarlett.toml` without removing the legacy file.
+pub fn migrate_lmb_toml_if_needed(root: &Path) -> Result<bool> {
+    let dst = inside(root, Path::new(CONFIG_FILE))?;
+    if dst.try_exists()? {
+        return Ok(false);
+    }
+    let src = inside(root, Path::new(LEGACY_CONFIG_FILE))?;
+    if !src.try_exists()? {
+        return Ok(false);
+    }
+    let bytes = read(&src, LIMIT)?;
+    let text = std::str::from_utf8(&bytes).context("lmb.toml is not valid UTF-8")?;
+    LmbConfig::parse(text)?;
+    atomic(&dst, &bytes)?;
+    Ok(true)
 }
 
 const LIMIT: u64 = 4 << 20;
@@ -94,9 +115,9 @@ fn snapshot(path: &Path) -> Result<(Option<Stamp>, Vec<u8>)> {
 }
 
 fn validate_payload(path: &str, bytes: &[u8]) -> Result<()> {
-    if path == "lmb.toml" {
+    if path == CONFIG_FILE || path == LEGACY_CONFIG_FILE {
         if !bytes.is_empty() {
-            let text = std::str::from_utf8(bytes).context("lmb.toml must be valid UTF-8")?;
+            let text = std::str::from_utf8(bytes).context("scarlett.toml must be valid UTF-8")?;
             LmbConfig::parse(text)?;
         }
     } else {
@@ -105,20 +126,22 @@ fn validate_payload(path: &str, bytes: &[u8]) -> Result<()> {
     Ok(())
 }
 
-/// Load `lmb.toml` from `root`. Returns `LmbConfig::default()` if absent.
+/// Load `scarlett.toml` from `root` (auto-migrating `lmb.toml` once if present).
+/// Returns `LmbConfig::default()` if neither file exists.
 pub fn load_lmb(root: &Path) -> Result<LmbConfig> {
-    let path = inside(root, Path::new("lmb.toml"))?;
+    let _ = migrate_lmb_toml_if_needed(root);
+    let path = inside(root, Path::new(CONFIG_FILE))?;
     if !path.try_exists()? {
         return Ok(LmbConfig::default());
     }
     let bytes = read(&path, LIMIT)?;
-    let text = std::str::from_utf8(&bytes).context("lmb.toml is not valid UTF-8")?;
+    let text = std::str::from_utf8(&bytes).context("scarlett.toml is not valid UTF-8")?;
     LmbConfig::parse(text)
 }
 
-/// Prepare an atomic journaled edit for `lmb.toml`.
+/// Prepare an atomic journaled edit for `scarlett.toml`.
 pub fn preview_lmb(root: &Path, cfg: &LmbConfig) -> Result<Option<Edit>> {
-    let path = "lmb.toml";
+    let path = CONFIG_FILE;
     let (old, before) = snapshot(&inside(root, Path::new(path))?)?;
     let serialized = cfg.serialize();
     // Round-trip sanity check before writing.
@@ -156,7 +179,7 @@ pub fn preview(
     path: &str,
     change: impl FnOnce(&mut Ini) -> Result<()>,
 ) -> Result<Option<Edit>> {
-    ensure!(allowed(path) && path != "lmb.toml");
+    ensure!(allowed(path) && path != CONFIG_FILE && path != LEGACY_CONFIG_FILE);
     let (old, before) = snapshot(&inside(root, Path::new(path))?)?;
     let mut i = Ini::decode(&before)?;
     change(&mut i)?;
@@ -468,7 +491,7 @@ mod tests {
         let root = d.path();
         let orig = b"frame_cap=auto\r\n; keep\r\n";
         fs::write(root.join("options.ini"), orig).unwrap();
-        fs::write(root.join("env.ini"), b"LARP_FRAME_PACING=1").unwrap();
+        fs::write(root.join("env.ini"), b"SCARLETT_FRAME_PACING=1").unwrap();
         for at in 0..2 {
             let edits = archive_legacy(root).unwrap();
             assert!(commit(root, &edits, at).is_err());

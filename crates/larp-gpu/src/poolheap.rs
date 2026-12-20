@@ -951,7 +951,7 @@ fn tiled_gate(one_heap: bool, tier: i32, nvidia: bool, wine: bool) -> bool {
 pub(crate) fn clearable_uav_rtv(desc: &D3D12_RESOURCE_DESC) -> bool {
     static ENABLED: OnceLock<bool> = OnceLock::new();
     let enabled = crate::perf_flags::env_bool_default_on(
-        &ENABLED, "LARP_POOL_CLEARABLE_UAV_RTV", "promote clearable alias UAVs to render targets",
+        &ENABLED, "SCARLETT_POOL_CLEARABLE_UAV_RTV", "promote clearable alias UAVs to render targets",
     );
     clearable_uav_format(desc, enabled) && crate::resource::s3_rtv_clear_format(desc.Dimension.0 as u32, desc.Format.0 as u32).is_some()
 }
@@ -1645,13 +1645,13 @@ fn pack_alias_heaps(
 }
 
 /// Whether alias-pool host overlaps are bounded to each pair's common console bytes
-/// (`LARP_ALIAS_OVERLAP_LIMIT`: unset or anything but `0` is on).
+/// (`SCARLETT_ALIAS_OVERLAP_LIMIT`: unset or anything but `0` is on).
 fn alias_overlap_limit() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| {
-        let on = std::env::var_os("LARP_ALIAS_OVERLAP_LIMIT")
+        let on = std::env::var_os("SCARLETT_ALIAS_OVERLAP_LIMIT")
             .is_none_or(|v| v.to_str().map(str::trim) != Some("0"));
-        tracing::info!(on, "alias pool: common-byte overlap limit (LARP_ALIAS_OVERLAP_LIMIT)");
+        tracing::info!(on, "alias pool: common-byte overlap limit (SCARLETT_ALIAS_OVERLAP_LIMIT)");
         on
     })
 }
@@ -2407,7 +2407,7 @@ mod tiled_hardware_tests {
     use windows::Win32::System::Threading::{CreateEventW, WaitForSingleObject};
     use windows::core::Interface;
 
-    const CHILD: &str = "LARP_TEST_POOLHEAP_TILED_CHILD";
+    const CHILD: &str = "SCARLETT_TEST_POOLHEAP_TILED_CHILD";
     const SIDE: u32 = 256;
 
     fn run_in_child(test: &str, debug: bool) -> bool {

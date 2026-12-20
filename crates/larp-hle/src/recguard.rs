@@ -1,4 +1,4 @@
-//! `LARP_RECSET_GUARD=1|report|0` (default `1` on verified retail builds): a
+//! `SCARLETT_RECSET_GUARD=1|report|0` (default `1` on verified retail builds): a
 //! guard on the title's own 16-bit record-set overflow.
 //!
 //! **The bug [exe].** A record set (container of 0x30 bytes: +8 base, +0x18
@@ -461,8 +461,8 @@ fn differences(base: usize, size: usize, checks: &[(usize, &[u8], &str)]) -> Vec
 /// # Safety
 /// `base` is the mapped title image of `size` bytes and no title thread runs yet.
 pub unsafe fn install(base: usize, size: usize, known_build: bool) {
-    let Some(mode) = parse(std::env::var("LARP_RECSET_GUARD").ok().as_deref()) else {
-        tracing::info!("recset guard (LARP_RECSET_GUARD=0): disabled");
+    let Some(mode) = parse(std::env::var("SCARLETT_RECSET_GUARD").ok().as_deref()) else {
+        tracing::info!("recset guard (SCARLETT_RECSET_GUARD=0): disabled");
         return;
     };
     if !known_build || size < COMPACT + 0x200 {
@@ -471,7 +471,7 @@ pub unsafe fn install(base: usize, size: usize, known_build: bool) {
     let bad = differences(base, size, CHECKS);
     if !bad.is_empty() {
         tracing::warn!(
-            "recset guard (LARP_RECSET_GUARD): image bytes differ; skipped: {}",
+            "recset guard (SCARLETT_RECSET_GUARD): image bytes differ; skipped: {}",
             bad.join("; ")
         );
         return;
@@ -497,7 +497,7 @@ pub unsafe fn install(base: usize, size: usize, known_build: bool) {
     tracing::info!(
         mode = if mode == Mode::Act { "1" } else { "report" },
         checks = CHECKS.len(),
-        "recset guard (LARP_RECSET_GUARD): installed at type-0x1a pusher 0x144e4e010"
+        "recset guard (SCARLETT_RECSET_GUARD): installed at type-0x1a pusher 0x144e4e010"
     );
     if mode == Mode::Report {
         let _ = std::thread::Builder::new()

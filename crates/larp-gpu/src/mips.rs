@@ -110,7 +110,7 @@
 //! host texture of a description and first level is one shape,
 //! `crate::texevents::handle_shape`; the kind and `shifted` change only
 //! where the read's bytes lie, which the detiling undoes). That is a
-//! premise, checked by `LARP_KEPT_CHECK` ([`kept_check`]).
+//! premise, checked by `SCARLETT_KEPT_CHECK` ([`kept_check`]).
 //!
 //! The store ([`Store`], under the handles' lock) indexes every complete
 //! such texture on the card by its name, with its users: the handles that
@@ -224,7 +224,7 @@
 //! name; a name found with another description than the change's (the name
 //! does not name one texture); a read made for a change answered from the
 //! store; levels detiled again that differ from what filled the found
-//! texture (`LARP_KEPT_CHECK`); no budget reported for the card.
+//! texture (`SCARLETT_KEPT_CHECK`); no budget reported for the card.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::{Acquire, Relaxed, Release}};
@@ -431,7 +431,7 @@ struct Buffer {
 /// map's, and one per storage request that names memory in them, from the
 /// request's enqueue to its end ([`Hold`]).
 ///
-/// With the pool (`LARP_MIPS_READ_POOL`, default on) the bytes are a block of
+/// With the pool (`SCARLETT_MIPS_READ_POOL`, default on) the bytes are a block of
 /// a power-of-two size class, taken from blocks earlier buffers gave back where
 /// there is one, and given back at the end (up to [`POOL_BYTES`]); reused
 /// blocks need no clearing: the storage queue writes every byte of a request's
@@ -582,7 +582,7 @@ mod read_pool_idle_tests {
 }
 
 impl Memory {
-    /// `len` bytes (not 0) for a read: a pooled block (`LARP_MIPS_READ_POOL`)
+    /// `len` bytes (not 0) for a read: a pooled block (`SCARLETT_MIPS_READ_POOL`)
     /// or zeroed bytes of their own. Call with no lock of this module's held.
     fn for_read(len: usize) -> Arc<Memory> {
         if crate::perf_flags::mips_read_pool()
@@ -2557,7 +2557,7 @@ static KEPT_RAM_OK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBoo
 
 fn kept_ram_gate_enabled() -> bool {
     static GATE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    crate::perf_flags::env_bool_default_on(&GATE, "LARP_KEPT_RAM_GATE", "gate the large kept mip cache on RAM and commit")
+    crate::perf_flags::env_bool_default_on(&GATE, "SCARLETT_KEPT_RAM_GATE", "gate the large kept mip cache on RAM and commit")
 }
 
 fn kept_large_card_ram_ok() -> bool {
@@ -2619,13 +2619,13 @@ fn kept_limit(target: u64, cap: Option<u64>, large_card: bool, dedicated: u64) -
 const KEPT_LARGE_CARD: u64 = 2048 << 20;
 const TINY_CARD_KEPT_LIMIT: u64 = 192 << 20;
 
-/// `LARP_MIPS_PRECREATE` (default ON): pre-create host D3D12 textures for
+/// `SCARLETT_MIPS_PRECREATE` (default ON): pre-create host D3D12 textures for
 /// mip handles and loaded handles on the detiling worker (`dstorage` / placing
 /// thread) with no locks held, instead of synchronously on `Host::submit`
 /// (`mips_send`).
 fn mips_precreate_enabled() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| parse_precreate_flag(std::env::var("LARP_MIPS_PRECREATE").ok().as_deref()))
+    *ON.get_or_init(|| parse_precreate_flag(std::env::var("SCARLETT_MIPS_PRECREATE").ok().as_deref()))
 }
 
 fn parse_precreate_flag(value: Option<&str>) -> bool {
@@ -2634,13 +2634,13 @@ fn parse_precreate_flag(value: Option<&str>) -> bool {
         .unwrap_or(true)
 }
 
-/// `LARP_KEPT_MIPS_MB=<n>`: an optional override of [`kept_limit`], in MiB.
+/// `SCARLETT_KEPT_MIPS_MB=<n>`: an optional override of [`kept_limit`], in MiB.
 fn kept_cap() -> Option<u64> {
     static CAP: std::sync::OnceLock<Option<u64>> = std::sync::OnceLock::new();
     *CAP.get_or_init(|| {
-        let cap = parse_kept_cap(std::env::var("LARP_KEPT_MIPS_MB").ok().as_deref());
+        let cap = parse_kept_cap(std::env::var("SCARLETT_KEPT_MIPS_MB").ok().as_deref());
         if let Some(bytes) = cap {
-            tracing::info!(mb = bytes >> 20, "kept mip levels: no more than this kept (LARP_KEPT_MIPS_MB)");
+            tracing::info!(mb = bytes >> 20, "kept mip levels: no more than this kept (SCARLETT_KEPT_MIPS_MB)");
         }
         cap
     })
@@ -2652,17 +2652,17 @@ fn parse_kept_cap(value: Option<&str>) -> Option<u64> {
 }
 
 /// Minimum kept mip textures retained even while over the VRAM target
-/// (`LARP_KEPT_FLOOR_MB`, default `0` MiB — full cache eviction under VRAM
+/// (`SCARLETT_KEPT_FLOOR_MB`, default `0` MiB — full cache eviction under VRAM
 /// pressure; previously `384` MiB >= `kept_limit` on 8-10 GB cards, which
 /// disabled over-budget eviction completely).
 fn kept_floor() -> u64 {
     static FLOOR: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
     *FLOOR.get_or_init(|| {
-        let bytes = parse_kept_floor(std::env::var("LARP_KEPT_FLOOR_MB").ok().as_deref());
+        let bytes = parse_kept_floor(std::env::var("SCARLETT_KEPT_FLOOR_MB").ok().as_deref());
         if bytes > 0 {
             tracing::info!(
                 mb = bytes >> 20,
-                "kept mip levels: over-budget retention floor (LARP_KEPT_FLOOR_MB)"
+                "kept mip levels: over-budget retention floor (SCARLETT_KEPT_FLOOR_MB)"
             );
         }
         bytes
@@ -2854,7 +2854,7 @@ pub(crate) fn trim_kept_if_tight() {
 /// submissions with no work, independently of the budget check.
 pub(crate) fn submission() -> Vec<Op> {
     static FAST: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    let fast = crate::perf_flags::env_bool(&FAST, "LARP_MIPS_FAST_EMPTY_DRAIN", "skip idle mip drains");
+    let fast = crate::perf_flags::env_bool(&FAST, "SCARLETT_MIPS_FAST_EMPTY_DRAIN", "skip idle mip drains");
     let trim = || {
         sample_kept_ram();
         if with_mips(|m| m.store.owes_a_look()) {
@@ -3510,7 +3510,7 @@ mod compaction_tests {
     }
 }
 
-/// Diagnostics builds with `LARP_KEPT_CHECK=1` (read once): a change
+/// Diagnostics builds with `SCARLETT_KEPT_CHECK=1` (read once): a change
 /// answered from the store is still read and detiled as before, and the
 /// hash of each piece it detiles is compared with the hash of what filled
 /// the found texture there ([`Stored::hashes`], made at its fill and
@@ -3520,7 +3520,7 @@ fn kept_check() -> bool {
     #[cfg(feature = "diagnostics")]
     {
         static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-        *ON.get_or_init(|| std::env::var_os("LARP_KEPT_CHECK").is_some_and(|v| v == "1"))
+        *ON.get_or_init(|| std::env::var_os("SCARLETT_KEPT_CHECK").is_some_and(|v| v == "1"))
     }
     #[cfg(not(feature = "diagnostics"))]
     false
@@ -4372,7 +4372,7 @@ const PREMISE_NAMES: [&str; PREMISES] = [
     "a mip texture with no name (no file record for its texinfo, or the texinfo before its file's table): never kept",
     "a name found in the store with another description than the change's (the name does not name one texture)",
     "a read made for a change answered from the store",
-    "a piece of a found texture detiled again differs from what filled it (LARP_KEPT_CHECK; expected 0)",
+    "a piece of a found texture detiled again differs from what filled it (SCARLETT_KEPT_CHECK; expected 0)",
     "no budget reported for the card's memory (nothing is kept)",
 ];
 /// Since the start, in every build.
@@ -4841,7 +4841,7 @@ mod wddm_spill_tests {
         crate::cardmem::isolated_gpu_test_env(
             name,
             None,
-            &[("LARP_KEPT_MIPS_MB", None), ("LARP_KEPT_FLOOR_MB", None)],
+            &[("SCARLETT_KEPT_MIPS_MB", None), ("SCARLETT_KEPT_FLOOR_MB", None)],
             move || {
                 let host = crate::host::host().expect("D3D12 host");
                 crate::cardmem::use_test_card(SMALL_4G);
@@ -4907,7 +4907,7 @@ mod wddm_spill_tests {
                 "::a_release_whose_look_leaves_the_empty_heap_trim_pending_is_trimmed_again_after_the_drain"
             ),
             None,
-            &[("LARP_KEPT_MIPS_MB", None), ("LARP_KEPT_FLOOR_MB", None)],
+            &[("SCARLETT_KEPT_MIPS_MB", None), ("SCARLETT_KEPT_FLOOR_MB", None)],
             || {
                 let host = crate::host::host().expect("D3D12 host");
                 crate::cardmem::use_test_card(SMALL_4G);
@@ -4941,7 +4941,7 @@ mod wddm_spill_tests {
                 "::the_kept_trim_owes_a_recheck_while_an_empty_heap_trim_is_pending_or_running"
             ),
             None,
-            &[("LARP_KEPT_MIPS_MB", None), ("LARP_KEPT_FLOOR_MB", None)],
+            &[("SCARLETT_KEPT_MIPS_MB", None), ("SCARLETT_KEPT_FLOOR_MB", None)],
             || {
                 let host = crate::host::host().expect("D3D12 host");
                 crate::cardmem::use_test_card(ROOMY_32G);
@@ -4969,7 +4969,7 @@ mod wddm_spill_tests {
         crate::cardmem::isolated_gpu_test_env(
             concat!(module_path!(), "::a_submission_after_the_frames_kept_trim_leaves_the_card_unlooked"),
             None,
-            &[("LARP_KEPT_MIPS_MB", None), ("LARP_KEPT_FLOOR_MB", None)],
+            &[("SCARLETT_KEPT_MIPS_MB", None), ("SCARLETT_KEPT_FLOOR_MB", None)],
             || {
                 let host = crate::host::host().expect("D3D12 host");
                 crate::cardmem::use_test_card(ROOMY_32G);

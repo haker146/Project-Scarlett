@@ -1,5 +1,5 @@
 //! Small device-local overwrite-before-read buffers placed together in 4 MiB
-//! heaps (`LARP_CARD_POOL`, on by default; `0` disables).
+//! heaps (`SCARLETT_CARD_POOL`, on by default; `0` disables).
 //!
 //! Every committed resource in device-local memory costs 256 KiB of VRAM on
 //! AMD (and a kernel paging call on all GPUs) even for a 256-byte indirect
@@ -49,11 +49,11 @@ unsafe impl Send for Pool {}
 static POOL: Mutex<Option<Pool>> = Mutex::new(None);
 
 /// Whether small overwrite-before-read device-local buffers use the pool
-/// (`LARP_CARD_POOL=0` disables).
+/// (`SCARLETT_CARD_POOL=0` disables).
 pub(crate) fn on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| {
-        !std::env::var("LARP_CARD_POOL").is_ok_and(|v| {
+        !std::env::var("SCARLETT_CARD_POOL").is_ok_and(|v| {
             matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false" | "no")
         })
     })
@@ -158,7 +158,7 @@ impl Pool {
                 mb = (self.blocks.len() as u64 * BLOCK) >> 20,
                 used_mb = used >> 20,
                 buffers = self.live.len(),
-                "small device-local buffers: added pool heap (LARP_CARD_POOL)"
+                "small device-local buffers: added pool heap (SCARLETT_CARD_POOL)"
             );
         }
         ((reserved_heap, 0), None)
@@ -221,7 +221,7 @@ pub(crate) fn trim(keep_empty: usize) {
             freed_mb,
             remaining_blocks = remaining,
             remaining_mb = (remaining as u64 * BLOCK) >> 20,
-            "small device-local buffers: empty heaps returned (LARP_CARD_POOL)"
+            "small device-local buffers: empty heaps returned (SCARLETT_CARD_POOL)"
         );
         for _ in 0..dropped.len() {
             crate::hostmem::heap_of_pieces_gone(crate::hostmem::Place::Card, BLOCK);

@@ -1,7 +1,7 @@
 //! One tracing setup for every binary.
 //!
-//! Filter with `LARP_LOG` (falls back to `RUST_LOG`), e.g.
-//! `LARP_LOG=larp_loader=trace,info`. A plain release build logs info
+//! Filter with `SCARLETT_LOG` (falls back to `RUST_LOG`), e.g.
+//! `SCARLETT_LOG=larp_loader=trace,info`. A plain release build logs info
 //! and above whatever the filter asks for; a build with the `diagnostics`
 //! feature can log every level and by default logs the layer's own debug
 //! lines too.
@@ -13,10 +13,10 @@
 //! writes them to stderr in order. A write to stderr can stall for tens of
 //! milliseconds (a console being scrolled, a pipe or file whose reader is
 //! slow), and the thread that logs is often the one presenting frames.
-//! `LARP_LOG_SYNC=1` writes every line from the thread that logs it,
+//! `SCARLETT_LOG_SYNC=1` writes every line from the thread that logs it,
 //! as before, with nothing dropped.
 //!
-//! `LARP_LOG_FILE` (an absolute path outside the source tree) also mirrors
+//! `SCARLETT_LOG_FILE` (an absolute path outside the source tree) also mirrors
 //! every formatted line (with ANSI sequences stripped) to that file, truncated
 //! anew each run: useful under Proton/Linux where stderr can be dropped.
 
@@ -42,7 +42,7 @@ const CAP: LevelFilter = if cfg!(feature = "diagnostics") {
     LevelFilter::INFO
 };
 
-/// The filter without `LARP_LOG`: info, and in a diagnostics build the
+/// The filter without `SCARLETT_LOG`: info, and in a diagnostics build the
 /// debug lines of the layer's own crates (every target starting `larp`).
 const DEFAULT: &str = if cfg!(feature = "diagnostics") {
     "info,larp=debug"
@@ -118,13 +118,13 @@ fn write_sink(stderr: &mut std::io::Stderr, file: Option<&Mutex<File>>, line: &[
 }
 
 pub fn init() {
-    let filter = std::env::var("LARP_LOG")
+    let filter = std::env::var("SCARLETT_LOG")
         .or_else(|_| std::env::var("RUST_LOG"))
         .ok()
         .and_then(|v| EnvFilter::try_new(v).ok())
         .unwrap_or_else(|| EnvFilter::new(DEFAULT));
     if LOG_FILE.get().is_none()
-        && let Some(path) = std::env::var_os("LARP_LOG_FILE").filter(|p| !p.is_empty())
+        && let Some(path) = std::env::var_os("SCARLETT_LOG_FILE").filter(|p| !p.is_empty())
     {
         let path = Path::new(&path);
         match open_log(path) {
@@ -146,7 +146,7 @@ pub fn init() {
                 .log_internal_errors(false),
         )
         .try_init();
-    if !crate::switch::on("LARP_LOG_SYNC") {
+    if !crate::switch::on("SCARLETT_LOG_SYNC") {
         start_writer();
     }
     if QUEUE.get().is_some() {
@@ -161,7 +161,7 @@ pub fn init() {
         if QUEUE.get().is_some() {
             "the larp-log thread"
         } else {
-            "the thread that logs them (LARP_LOG_SYNC=1)"
+            "the thread that logs them (SCARLETT_LOG_SYNC=1)"
         }
     );
 }
@@ -207,7 +207,7 @@ fn report_dropped() {
     if dropped > 0 {
         tracing::warn!(
             "log: {dropped} lines dropped, the queue of {QUEUE_LINES} lines was full \
-             (expected 0; LARP_LOG_SYNC=1 writes every line)"
+             (expected 0; SCARLETT_LOG_SYNC=1 writes every line)"
         );
     }
 }

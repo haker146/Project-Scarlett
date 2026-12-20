@@ -408,8 +408,8 @@ fn vex128_small_copy() -> bool {
     }
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| {
-        let on = parse_vex128(std::env::var("LARP_SAFECOPY_VEX128").ok().as_deref());
-        tracing::info!(on, "LARP_SAFECOPY_VEX128 small in-place copies");
+        let on = parse_vex128(std::env::var("SCARLETT_SAFECOPY_VEX128").ok().as_deref());
+        tracing::info!(on, "SCARLETT_SAFECOPY_VEX128 small in-place copies");
         on
     })
 }
@@ -1579,7 +1579,7 @@ mod tests {
         const SAMPLES: usize = 7;
 
         // Allocate 256 MiB arena via VirtualAlloc (64 KiB aligned for `titleviews`).
-        // Does not touch `crate::regions` or override shipping `LARP_W4_GUEST_READ_FAST` default.
+        // Does not touch `crate::regions` or override shipping `SCARLETT_W4_GUEST_READ_FAST` default.
         use windows_sys::Win32::System::Memory::{
             MEM_COMMIT, MEM_RELEASE, MEM_RESERVE, PAGE_READWRITE, VirtualAlloc, VirtualFree,
         };

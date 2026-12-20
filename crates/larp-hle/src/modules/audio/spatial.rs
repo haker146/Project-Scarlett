@@ -57,7 +57,7 @@ static OBJECT_BUFFER: Hook = Hook::new();
 fn pcm_enabled() -> bool {
     static ENABLED: OnceLock<bool> = OnceLock::new();
     *ENABLED.get_or_init(|| {
-        std::env::var("LARP_AUDIO_SPATIAL_PCM").is_ok_and(|value| value.trim() == "1")
+        std::env::var("SCARLETT_AUDIO_SPATIAL_PCM").is_ok_and(|value| value.trim() == "1")
     })
 }
 

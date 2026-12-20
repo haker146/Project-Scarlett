@@ -47,7 +47,7 @@ float clean_mask(float v)
     return isfinite(v) ? saturate(v) : 0.0;
 }
 
-[RootSignature(LARP_MASK_ROOT)]
+[RootSignature(SCARLETT_MASK_ROOT)]
 [numthreads(8, 8, 1)]
 void larp_dlss_mask_combine(uint3 id : SV_DispatchThreadID)
 {
@@ -65,7 +65,7 @@ void larp_dlss_mask_combine(uint3 id : SV_DispatchThreadID)
 "#;
 
 pub(super) fn source() -> String {
-    format!("#define LARP_MASK_ROOT \"{ROOT}\"\n{SOURCE}")
+    format!("#define SCARLETT_MASK_ROOT \"{ROOT}\"\n{SOURCE}")
 }
 
 struct Pass {

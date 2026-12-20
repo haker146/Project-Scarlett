@@ -1,4 +1,4 @@
-//! Pool for large (>4 MiB) fed-heap upload buffers (`LARP_OPT_FEED_KEEP_UPLOAD`,
+//! Pool for large (>4 MiB) fed-heap upload buffers (`SCARLETT_OPT_FEED_KEEP_UPLOAD`,
 //! on by default; `0` disables).
 //!
 //! Pieces larger than `ARENA_PIECE_MOST` (4 MiB, such as the ~12 MiB per-frame
@@ -26,7 +26,7 @@ const IDLE_SWEEPS: u8 = 3;
 pub(crate) fn on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        !std::env::var("LARP_OPT_FEED_KEEP_UPLOAD")
+        !std::env::var("SCARLETT_OPT_FEED_KEEP_UPLOAD")
             .is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false" | "no"))
     })
 }

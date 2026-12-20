@@ -197,7 +197,7 @@ fn check_fixed_drive(drive: char) -> Result<()> {
 }
 
 fn dxcache_dir(var: impl Fn(&str) -> Option<OsString>) -> Option<PathBuf> {
-    if var("LARP_CACHE_DIR").is_some() {
+    if var("SCARLETT_CACHE_DIR").is_some() {
         return None;
     }
     let local = PathBuf::from(var("LOCALAPPDATA").filter(|v| !v.is_empty())?);
@@ -659,15 +659,15 @@ pub fn install(mb: u32, exes: &[String], settings: &[(u32, u32)]) -> Result<()> 
             }
         },
         None => {
-            println!("NVIDIA DXCache: left as it is (LARP_CACHE_DIR is set, or there is no LOCALAPPDATA)");
+            println!("NVIDIA DXCache: left as it is (SCARLETT_CACHE_DIR is set, or there is no LOCALAPPDATA)");
             None
         }
     };
     let cap = default_dxcache_cap(dxcache.is_some(), settings);
-    let run_cache_set = std::env::var_os("LARP_CACHE_DIR").is_some();
+    let run_cache_set = std::env::var_os("SCARLETT_CACHE_DIR").is_some();
     let dwords = driver_dwords(run_cache_set, dxcache.is_some(), settings);
     if run_cache_set && settings.iter().any(|&(id, _)| id == SHADER_DISK_CACHE_MAX_SIZE_SETTING) {
-        println!("NVIDIA DXCache size: left as it is (LARP_CACHE_DIR is set)");
+        println!("NVIDIA DXCache size: left as it is (SCARLETT_CACHE_DIR is set)");
     }
     let write = |profile| {
         drs.set_dword(profile, SHADER_HEAP_SETTING, bytes)?;
@@ -725,10 +725,10 @@ pub fn remove(force: bool) -> Result<()> {
 }
 
 fn remove_refusal(var: impl Fn(&str) -> Option<OsString>, force: bool) -> Option<String> {
-    let preset = var("LARP_CACHE_DIR").filter(|v| !v.is_empty())?;
+    let preset = var("SCARLETT_CACHE_DIR").filter(|v| !v.is_empty())?;
     (!force).then(|| {
         format!(
-            "LARP_CACHE_DIR is set ({}), so this run belongs to a preset cache; removing the profile \"{PROFILE}\" \
+            "SCARLETT_CACHE_DIR is set ({}), so this run belongs to a preset cache; removing the profile \"{PROFILE}\" \
              would change the driver settings every run of this executable uses. Pass --force to remove it anyway",
             preset.to_string_lossy()
         )
@@ -769,20 +769,20 @@ mod tests {
             dxcache_dir(env(&local)),
             Some(PathBuf::from(r"C:\fixture\AppData\Local").join("larp-epoch3-frontier").join("cache-v06").join("dxcache"))
         );
-        let bench = [("LOCALAPPDATA", r"C:\fixture\AppData\Local"), ("LARP_CACHE_DIR", r"D:\bench\cache")];
+        let bench = [("LOCALAPPDATA", r"C:\fixture\AppData\Local"), ("SCARLETT_CACHE_DIR", r"D:\bench\cache")];
         assert_eq!(dxcache_dir(env(&bench)), None);
-        assert_eq!(dxcache_dir(env(&[("LARP_CACHE_DIR", "")])), None);
+        assert_eq!(dxcache_dir(env(&[("SCARLETT_CACHE_DIR", "")])), None);
         assert_eq!(dxcache_dir(env(&[])), None);
         assert_eq!(dxcache_dir(env(&[("LOCALAPPDATA", "")])), None);
     }
 
     #[test]
     fn removing_the_profile_under_a_preset_cache_needs_force() {
-        let bench = [("LARP_CACHE_DIR", r"D:\bench\cache")];
+        let bench = [("SCARLETT_CACHE_DIR", r"D:\bench\cache")];
         let refusal = remove_refusal(env(&bench), false).expect("a preset cache refuses removal");
         assert!(refusal.contains(r"D:\bench\cache") && refusal.contains("--force"), "{refusal}");
         assert_eq!(remove_refusal(env(&bench), true), None);
-        assert_eq!(remove_refusal(env(&[("LARP_CACHE_DIR", "")]), false), None);
+        assert_eq!(remove_refusal(env(&[("SCARLETT_CACHE_DIR", "")]), false), None);
         assert_eq!(remove_refusal(env(&[("LOCALAPPDATA", r"C:\fixture\AppData\Local")]), false), None);
     }
 

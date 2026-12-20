@@ -122,7 +122,7 @@ mod tests {
 
     #[test]
     fn on_reads_unset_and_off_words_as_off_and_anything_else_as_on() {
-        let on = |value: Option<&str>| value_on("LARP_TEST", value.map(OsStr::new));
+        let on = |value: Option<&str>| value_on("SCARLETT_TEST", value.map(OsStr::new));
         assert!(!on(None), "unset");
         assert!(!on(Some("0")), "\"0\", the documented off");
         assert!(!on(Some("")), "empty");

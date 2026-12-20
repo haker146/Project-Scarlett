@@ -843,7 +843,7 @@ pub(crate) fn install_push_observers(base: usize, size: usize) {
 }
 
 pub(crate) fn install(hash: &str, base: usize, size: usize, trace_path: PathBuf) -> bool {
-    if std::env::var_os("LARP_TUPDATE_JOB_TRACE").as_deref() != Some(std::ffi::OsStr::new("1")) {
+    if std::env::var_os("SCARLETT_TUPDATE_JOB_TRACE").as_deref() != Some(std::ffi::OsStr::new("1")) {
         return false;
     }
     if hash != HASH {
@@ -870,8 +870,8 @@ pub(crate) fn install(hash: &str, base: usize, size: usize, trace_path: PathBuf)
     });
     BASE.store(base, Relaxed);
     SIZE.store(size, Relaxed);
-    let ring = ring_len(std::env::var("LARP_TUPDATE_RING").ok().as_deref());
-    let min_ticks = calibrated_ticks(min_us(std::env::var("LARP_TUPDATE_MIN_US").ok().as_deref()));
+    let ring = ring_len(std::env::var("SCARLETT_TUPDATE_RING").ok().as_deref());
+    let min_ticks = calibrated_ticks(min_us(std::env::var("SCARLETT_TUPDATE_MIN_US").ok().as_deref()));
     RING.store(ring, Relaxed);
     MIN_TICKS.store(min_ticks, Relaxed);
     let mut installed = 0;

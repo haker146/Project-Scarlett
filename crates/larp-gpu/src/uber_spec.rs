@@ -3,10 +3,10 @@ use std::sync::OnceLock;
 
 use crate::uber_guard::{ConstAssumption, ConstAssumptions, ConstKind};
 
-pub(crate) const SPEC_ENV: &str = "LARP_UBER_CONSTS_SPEC";
-pub(crate) const MIN_DRAWS_ENV: &str = "LARP_UBER_CONSTS_MIN_DRAWS";
-pub(crate) const SINGLE_WORD_ONLY_ENV: &str = "LARP_UBER_SINGLE_WORD_ONLY";
-pub(crate) const MAX_WORDS_PER_HASH_ENV: &str = "LARP_UBER_MAX_WORDS_PER_HASH";
+pub(crate) const SPEC_ENV: &str = "SCARLETT_UBER_CONSTS_SPEC";
+pub(crate) const MIN_DRAWS_ENV: &str = "SCARLETT_UBER_CONSTS_MIN_DRAWS";
+pub(crate) const SINGLE_WORD_ONLY_ENV: &str = "SCARLETT_UBER_SINGLE_WORD_ONLY";
+pub(crate) const MAX_WORDS_PER_HASH_ENV: &str = "SCARLETT_UBER_MAX_WORDS_PER_HASH";
 pub(crate) const DEFAULT_MIN_DRAWS: u64 = 10;
 pub(crate) const MAX_ASSUMPTIONS_PER_HASH: usize = 8;
 const DOMINANT_PERCENT: u64 = 95;

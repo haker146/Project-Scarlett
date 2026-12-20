@@ -3,16 +3,16 @@
 //! All experimental guest engine hooks default **OFF** (`0`) so the base binary
 //! preserves exact `MT5-morning` semantics until solo-screened:
 //!
-//! - LARP_RT_COLLECTOR_PREFETCH=1: Four-record lookahead in the RT
+//! - SCARLETT_RT_COLLECTOR_PREFETCH=1: Four-record lookahead in the RT
 //!   collector's current 24-byte record segment. Defaults off.
 //!
-//! - LARP_FAST_SCAN_4D9D9F0=1: Native priority-ordered queue scan. Defaults off.
+//! - SCARLETT_FAST_SCAN_4D9D9F0=1: Native priority-ordered queue scan. Defaults off.
 //!
-//! - `LARP_PSO_CACHE=0|1` (default `0`): Per-thread 2-way 256-entry L1 cache
+//! - `SCARLETT_PSO_CACHE=0|1` (default `0`): Per-thread 2-way 256-entry L1 cache
 //!   over `0xb5a5d0` (`gfxPsoCache::Lookup`) paired with teardown generation
 //!   tracking on `0x2482c70`, keyed on the exact 64-bit content hashes with
 //!   proven Scarlett state-table slot bounds (`blend < 512`, `ds < 270`, `rs < 78`).
-//! - `LARP_CAS_TO_LOCK_ADD=0|1` (default `0`): Exact byte-verified 44-site
+//! - `SCARLETT_CAS_TO_LOCK_ADD=0|1` (default `0`): Exact byte-verified 44-site
 //!   `[gfxContext + 0x12198]` CAS-loop replacement (`12` direct `LOCK ADD` on
 //!   locally dead-output RVAs + `31` result-and-flag-preserving `LOCK XADD`
 //!   sequences + `1` `LOCK XADD` without trailing `cmp` at `0x325b229` where
@@ -426,7 +426,7 @@ where
                         cached = format_args!("{hit:#x}"),
                         actual = format_args!("{actual:#x}"),
                         mismatches = n,
-                        "larp::title_opt: LARP_PSO_CACHE_VERIFY mismatch!"
+                        "larp::title_opt: SCARLETT_PSO_CACHE_VERIFY mismatch!"
                     );
                 }
             }
@@ -1053,7 +1053,7 @@ fn install_cas_to_lock_add(base: usize, info: &larp_pe::ImageInfo) {
         if site.expected.len() != site.patch.len() {
             tracing::warn!(
                 lea_rva = format_args!("{:#x}", site.lea_rva),
-                "larp::title_opt: CAS site length mismatch; leaving LARP_CAS_TO_LOCK_ADD off"
+                "larp::title_opt: CAS site length mismatch; leaving SCARLETT_CAS_TO_LOCK_ADD off"
             );
             return;
         }
@@ -1107,7 +1107,7 @@ fn install_cas_to_lock_add(base: usize, info: &larp_pe::ImageInfo) {
         direct_add,
         xadd_full,
         xadd_nocmp,
-        "larp::title_opt: 44-site [gfxContext+0x12198] CAS -> LOCK ADD/XADD active (LARP_CAS_TO_LOCK_ADD=1)"
+        "larp::title_opt: 44-site [gfxContext+0x12198] CAS -> LOCK ADD/XADD active (SCARLETT_CAS_TO_LOCK_ADD=1)"
     );
 }
 
@@ -1186,7 +1186,7 @@ fn install_div4_patch(base: usize) {
             return;
         }
     }
-    tracing::info!("larp::title_opt: 0x4d9f200 div-by-4 patched to 1-cycle shr eax, 2 (LARP_DIV4_PATCH=1)");
+    tracing::info!("larp::title_opt: 0x4d9f200 div-by-4 patched to 1-cycle shr eax, 2 (SCARLETT_DIV4_PATCH=1)");
 }
 
 #[cfg(target_arch = "x86_64")]
@@ -1273,7 +1273,7 @@ fn install_fast_scan_4da9ec0(base: usize) {
     } {
         Ok(()) => tracing::info!(
             target = format_args!("{SCAN_4DA9EC0_RVA:#x}"),
-            "larp::title_opt: AVX2 128B vptest sparse scan installed (LARP_FAST_SCAN_4DA9EC0=1)"
+            "larp::title_opt: AVX2 128B vptest sparse scan installed (SCARLETT_FAST_SCAN_4DA9EC0=1)"
         ),
         Err(e) => tracing::warn!("larp::title_opt: 0x4da9ec0 AVX2 scan skipped: {e}"),
     }
@@ -1329,7 +1329,7 @@ fn install_fast_tanf(base: usize) {
     match unsafe { larp_loader::patch(iat_addr, &old_bytes, &new_bytes) } {
         Ok(()) => tracing::info!(
             iat = format_args!("{TANF_IAT_RVA:#x}"),
-            "larp::title_opt: <0.5 ULP Padé [7/6] fast tanf installed (LARP_FAST_TANF=1)"
+            "larp::title_opt: <0.5 ULP Padé [7/6] fast tanf installed (SCARLETT_FAST_TANF=1)"
         ),
         Err(e) => tracing::warn!("larp::title_opt: fast tanf IAT patch failed: {e}"),
     }
@@ -1337,28 +1337,28 @@ fn install_fast_tanf(base: usize) {
 
 /// Installs guest engine micro-architectural optimizations on the byte-verified
 /// retail Scarlett build. Each lever defaults ON (matching runtime defaults) with
-/// an independent `=0` kill switch; `LARP_PSO_CACHE_VERIFY` defaults OFF (`0`).
+/// an independent `=0` kill switch; `SCARLETT_PSO_CACHE_VERIFY` defaults OFF (`0`).
 pub fn install(blake3_hex: &str, base: usize, info: &larp_pe::ImageInfo) {
-    let pso_on = env_default_on("LARP_PSO_CACHE");
-    let pso_verify = env_opt_in("LARP_PSO_CACHE_VERIFY");
-    let cas_on = parse_env_bool("LARP_CAS_TO_LOCK_ADD")
-        .or_else(|| parse_env_bool("LARP_RAGE_REFCOUNT_PATCH"))
+    let pso_on = env_default_on("SCARLETT_PSO_CACHE");
+    let pso_verify = env_opt_in("SCARLETT_PSO_CACHE_VERIFY");
+    let cas_on = parse_env_bool("SCARLETT_CAS_TO_LOCK_ADD")
+        .or_else(|| parse_env_bool("SCARLETT_RAGE_REFCOUNT_PATCH"))
         .unwrap_or(true);
-    let div4_on = env_default_on("LARP_DIV4_PATCH");
-    let tanf_on = env_default_on("LARP_FAST_TANF");
-    let scan_on = env_default_on("LARP_FAST_SCAN_4DA9EC0");
-    let rt_prefetch_on = env_opt_in("LARP_RT_COLLECTOR_PREFETCH");
-    let priority_scan_on = env_opt_in("LARP_FAST_SCAN_4D9D9F0");
+    let div4_on = env_default_on("SCARLETT_DIV4_PATCH");
+    let tanf_on = env_default_on("SCARLETT_FAST_TANF");
+    let scan_on = env_default_on("SCARLETT_FAST_SCAN_4DA9EC0");
+    let rt_prefetch_on = env_opt_in("SCARLETT_RT_COLLECTOR_PREFETCH");
+    let priority_scan_on = env_opt_in("SCARLETT_FAST_SCAN_4D9D9F0");
     PSO_CACHE_VERIFY.store(pso_verify, Ordering::Release);
     tracing::info!(
-        LARP_PSO_CACHE = u8::from(pso_on),
-        LARP_PSO_CACHE_VERIFY = u8::from(pso_verify),
-        LARP_CAS_TO_LOCK_ADD = u8::from(cas_on),
-        LARP_DIV4_PATCH = u8::from(div4_on),
-        LARP_FAST_TANF = u8::from(tanf_on),
-        LARP_FAST_SCAN_4DA9EC0 = u8::from(scan_on),
-        LARP_FAST_SCAN_4D9D9F0 = u8::from(priority_scan_on),
-        "larp::title_opt: LARP_PSO_CACHE={} LARP_PSO_CACHE_VERIFY={} LARP_CAS_TO_LOCK_ADD={} LARP_DIV4_PATCH={} LARP_FAST_TANF={} LARP_FAST_SCAN_4DA9EC0={}",
+        SCARLETT_PSO_CACHE = u8::from(pso_on),
+        SCARLETT_PSO_CACHE_VERIFY = u8::from(pso_verify),
+        SCARLETT_CAS_TO_LOCK_ADD = u8::from(cas_on),
+        SCARLETT_DIV4_PATCH = u8::from(div4_on),
+        SCARLETT_FAST_TANF = u8::from(tanf_on),
+        SCARLETT_FAST_SCAN_4DA9EC0 = u8::from(scan_on),
+        SCARLETT_FAST_SCAN_4D9D9F0 = u8::from(priority_scan_on),
+        "larp::title_opt: SCARLETT_PSO_CACHE={} SCARLETT_PSO_CACHE_VERIFY={} SCARLETT_CAS_TO_LOCK_ADD={} SCARLETT_DIV4_PATCH={} SCARLETT_FAST_TANF={} SCARLETT_FAST_SCAN_4DA9EC0={}",
         u8::from(pso_on),
         u8::from(pso_verify),
         u8::from(cas_on),
@@ -1390,7 +1390,7 @@ pub fn install(blake3_hex: &str, base: usize, info: &larp_pe::ImageInfo) {
             tracing::warn!(
                 lookup_ok,
                 teardown_ok,
-                "larp::title_opt: prologue mismatch; leaving LARP_PSO_CACHE off"
+                "larp::title_opt: prologue mismatch; leaving SCARLETT_PSO_CACHE off"
             );
         } else if let Err(e) = unsafe {
             larp_loader::detour(
@@ -1401,7 +1401,7 @@ pub fn install(blake3_hex: &str, base: usize, info: &larp_pe::ImageInfo) {
                 &ORIG_PSO_TEARDOWN,
             )
         } {
-            tracing::warn!("larp::title_opt: teardown hook skipped: {e}; leaving LARP_PSO_CACHE off");
+            tracing::warn!("larp::title_opt: teardown hook skipped: {e}; leaving SCARLETT_PSO_CACHE off");
         } else {
             match unsafe {
                 larp_loader::detour(
@@ -1421,7 +1421,7 @@ pub fn install(blake3_hex: &str, base: usize, info: &larp_pe::ImageInfo) {
                     blend_cap = BLEND_TBL_CAP,
                     ds_cap = DS_TBL_CAP,
                     rs_cap = RS_TBL_CAP,
-                    "larp::title_opt: content-keyed lock-free PSO L1 cache active (LARP_PSO_CACHE=1)"
+                    "larp::title_opt: content-keyed lock-free PSO L1 cache active (SCARLETT_PSO_CACHE=1)"
                 ),
                 Err(e) => tracing::warn!("larp::title_opt: PSO lookup hook skipped: {e}"),
             }

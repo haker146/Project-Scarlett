@@ -126,7 +126,7 @@ fn history() -> MutexGuard<'static, History> {
 /// work and are sampled, so normal flicker recording need not perturb timing.
 fn mesh_readback_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| opted_in(std::env::var_os("LARP_FLICKER_MESH_CHECK").as_deref()))
+    *ON.get_or_init(|| opted_in(std::env::var_os("SCARLETT_FLICKER_MESH_CHECK").as_deref()))
 }
 
 fn opted_in(value: Option<&std::ffi::OsStr>) -> bool {

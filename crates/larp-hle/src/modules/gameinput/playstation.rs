@@ -7,7 +7,7 @@
 //! sends the pad the motor speeds the title last asked for. By default XInput
 //! has priority over HID, since a remapper can present the same pad twice.
 //!
-//! Unset, `LARP_DS_TRIGGERS` defaults to on when a PlayStation controller is
+//! Unset, `SCARLETT_DS_TRIGGERS` defaults to on when a PlayStation controller is
 //! detected (forwarding the title's PS5 adaptive-trigger effects, light bar, R2
 //! vehicle notch and PS5 rumble curve); set `0` to turn them off.
 //!
@@ -107,7 +107,7 @@ pub(super) mod title_presets {
     }
 }
 
-/// `LARP_DS_TRIGGERS` parsed setting (whitespace-trimmed).
+/// `SCARLETT_DS_TRIGGERS` parsed setting (whitespace-trimmed).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum TriggerSetting {
     Off,
@@ -161,7 +161,7 @@ fn trigger_setting() -> TriggerSetting {
         _ => {}
     }
     static SETTING: std::sync::LazyLock<TriggerSetting> = std::sync::LazyLock::new(|| {
-        parse_trigger_setting(std::env::var("LARP_DS_TRIGGERS").ok().as_deref())
+        parse_trigger_setting(std::env::var("SCARLETT_DS_TRIGGERS").ok().as_deref())
     });
     *SETTING
 }
@@ -191,8 +191,8 @@ static RELEASING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool:
 
 /// Whether the startup trigger/notch/rumble hooks should be placed (active
 /// immediately if a pad is present or forced on, otherwise in standby until a
-/// PlayStation pad connects). `false` when `LARP_DS_TRIGGERS=0`, or in auto
-/// mode when `LARP_DUALSENSE=0`.
+/// PlayStation pad connects). `false` when `SCARLETT_DS_TRIGGERS=0`, or in auto
+/// mode when `SCARLETT_DUALSENSE=0`.
 pub(super) fn hooks_enabled() -> bool {
     match trigger_setting() {
         TriggerSetting::ForceOn | TriggerSetting::Test | TriggerSetting::Demo => true,
@@ -209,10 +209,10 @@ pub(super) fn hooks_enabled() -> bool {
     }
 }
 
-/// `LARP_DS_TRIGGERS=0`: disable adaptive triggers, title light bar, R2 notch and PS5 rumble curve.
-/// `LARP_DS_TRIGGERS=1`: forward the title's DualSense effects & trigger rumble (default when a PlayStation controller is connected, including pads connected after launch).
-/// `LARP_DS_TRIGGERS=2`: fixed strong feedback test on both triggers.
-/// `LARP_DS_TRIGGERS=3`: the title's PlayStation preset demo (left = brake curve, right = rifle break).
+/// `SCARLETT_DS_TRIGGERS=0`: disable adaptive triggers, title light bar, R2 notch and PS5 rumble curve.
+/// `SCARLETT_DS_TRIGGERS=1`: forward the title's DualSense effects & trigger rumble (default when a PlayStation controller is connected, including pads connected after launch).
+/// `SCARLETT_DS_TRIGGERS=2`: fixed strong feedback test on both triggers.
+/// `SCARLETT_DS_TRIGGERS=3`: the title's PlayStation preset demo (left = brake curve, right = rifle break).
 pub(super) fn enabled() -> bool {
     use std::sync::atomic::Ordering;
     match trigger_setting() {
@@ -254,11 +254,11 @@ fn clear_effects() {
         .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
 }
 
-/// Optional DualSense lightbar override via `LARP_DS_LIGHTBAR`
+/// Optional DualSense lightbar override via `SCARLETT_DS_LIGHTBAR`
 /// (`#RRGGBB`, `RRGGBB`, `red`, `amber`, `magenta`, `white`).
 pub(super) fn configured_lightbar() -> Option<[u8; 3]> {
     static LIGHTBAR: std::sync::LazyLock<Option<[u8; 3]>> = std::sync::LazyLock::new(|| {
-        let raw = std::env::var("LARP_DS_LIGHTBAR").ok()?;
+        let raw = std::env::var("SCARLETT_DS_LIGHTBAR").ok()?;
         parse_lightbar_color(&raw)
     });
     *LIGHTBAR
@@ -389,9 +389,9 @@ pub(super) fn triggers() -> Triggers {
     use super::ps5_trigger::Intensity;
 
     static INTENSITY: std::sync::LazyLock<Intensity> = std::sync::LazyLock::new(|| {
-        let value = std::env::var("LARP_DS_TRIGGER_STRENGTH").ok();
+        let value = std::env::var("SCARLETT_DS_TRIGGER_STRENGTH").ok();
         Intensity::parse(value.as_deref()).unwrap_or_else(|| {
-            tracing::warn!(value = value.as_deref().unwrap_or_default(), "LARP_DS_TRIGGER_STRENGTH: expected strong, medium, weak, off or 0-100; using strong");
+            tracing::warn!(value = value.as_deref().unwrap_or_default(), "SCARLETT_DS_TRIGGER_STRENGTH: expected strong, medium, weak, off or 0-100; using strong");
             Intensity::Strong
         })
     });
@@ -472,14 +472,14 @@ fn parse_trigger_rumble(raw: Option<&str>) -> TriggerRumble {
 
 fn trigger_rumble() -> TriggerRumble {
     static RUMBLE: std::sync::LazyLock<TriggerRumble> = std::sync::LazyLock::new(|| {
-        parse_trigger_rumble(std::env::var("LARP_DS_TRIGGER_RUMBLE").ok().as_deref())
+        parse_trigger_rumble(std::env::var("SCARLETT_DS_TRIGGER_RUMBLE").ok().as_deref())
     });
     *RUMBLE
 }
 
 /// Maps a scalar trigger rumble level (`0.0..=1.0`) to DualSense adaptive-trigger
 /// vibration (`0x26`) with dynamic frequency (`28..=80` Hz), or `0x21` rigid wall
-/// when `LARP_DS_TRIGGER_RUMBLE=wall`.
+/// when `SCARLETT_DS_TRIGGER_RUMBLE=wall`.
 fn vibration(level: f32) -> Trigger {
     vibration_for_mode(level, trigger_rumble())
 }
@@ -517,10 +517,10 @@ const IMAGE_MAX: usize = 0xb06c200;
 /// its effect objects: type 1 sets the colour from the bytes at +0x10, type 2
 /// puts the default back), as the PS5 build shows it (police lights and the
 /// like). `None`: the pad's
-/// own colour, or `LARP_DS_LIGHTBAR`'s.
+/// own colour, or `SCARLETT_DS_LIGHTBAR`'s.
 static TITLE_LIGHTBAR: std::sync::Mutex<Option<[u8; 3]>> = std::sync::Mutex::new(None);
 
-/// The light bar to show: `LARP_DS_LIGHTBAR` when set, else the title's.
+/// The light bar to show: `SCARLETT_DS_LIGHTBAR` when set, else the title's.
 pub(super) fn lightbar() -> Option<[u8; 3]> {
     configured_lightbar().or_else(|| {
         *TITLE_LIGHTBAR
@@ -534,7 +534,7 @@ const LIGHTBAR_DEFAULT: [u8; 3] = [0, 0, 0x40];
 
 /// Points the title's pad apply at [`apply_hook`], which forwards the effects
 /// it builds and then runs the original, and installs the PS5 R2 vehicle notch
-/// and rumble curve. Placed unless `LARP_DS_TRIGGERS=0` (or `LARP_DUALSENSE=0`
+/// and rumble curve. Placed unless `SCARLETT_DS_TRIGGERS=0` (or `SCARLETT_DUALSENSE=0`
 /// in auto mode), and only when the slot still holds the expected function.
 /// Hooks activate automatically when a PlayStation pad is present at startup or
 /// connects later, leaving Xbox controllers untouched while none is connected.
@@ -549,7 +549,7 @@ pub(super) fn install_hook() {
     }
     CONNECTED_NOW.store(present(), Ordering::Release);
     if !hooks_enabled() {
-        tracing::debug!("adaptive triggers: disabled (LARP_DS_TRIGGERS=0 or LARP_DUALSENSE=0)");
+        tracing::debug!("adaptive triggers: disabled (SCARLETT_DS_TRIGGERS=0 or SCARLETT_DUALSENSE=0)");
         return;
     }
     let active = enabled();
@@ -597,10 +597,10 @@ pub(super) fn install_hook() {
         tracing::info!("adaptive triggers: forwarding the title's DualSense effects");
     } else {
         tracing::info!(
-            "adaptive triggers: hooks ready in standby (will activate automatically when a PlayStation pad connects; LARP_DS_TRIGGERS=0 disables)"
+            "adaptive triggers: hooks ready in standby (will activate automatically when a PlayStation pad connects; SCARLETT_DS_TRIGGERS=0 disables)"
         );
     }
-    let log = env_flag("LARP_PAD_EFFECTS_LOG");
+    let log = env_flag("SCARLETT_PAD_EFFECTS_LOG");
     // SAFETY: `base` is the mapped title image (`size` bytes) and title
     // code is not running yet.
     unsafe {
@@ -1095,13 +1095,13 @@ fn parse_dualsense_mode(raw: Option<&str>) -> Mode {
     Mode::Auto
 }
 
-/// `LARP_DUALSENSE`, named before the DualShock 4 was read and kept for
+/// `SCARLETT_DUALSENSE`, named before the DualShock 4 was read and kept for
 /// both: 0 reads no PlayStation pad, 1 reads them beside XInput's pads, and
 /// anything else only while XInput lists none.
 #[cfg(windows)]
 pub(super) fn mode() -> Mode {
     static MODE: std::sync::LazyLock<Mode> = std::sync::LazyLock::new(|| {
-        parse_dualsense_mode(std::env::var("LARP_DUALSENSE").ok().as_deref())
+        parse_dualsense_mode(std::env::var("SCARLETT_DUALSENSE").ok().as_deref())
     });
     *MODE
 }
@@ -1109,8 +1109,8 @@ pub(super) fn mode() -> Mode {
 /// Whether a PlayStation pad (DualSense, DualSense Edge or DualShock 4) is
 /// connected, read from the HID device paths alone, without opening one:
 /// the runner draws PlayStation prompts at the start when it is (unless
-/// `LARP_PROMPTS=xbox`).
-/// None with `LARP_DUALSENSE=0`, which reads no PlayStation pad.
+/// `SCARLETT_PROMPTS=xbox`).
+/// None with `SCARLETT_DUALSENSE=0`, which reads no PlayStation pad.
 #[cfg(windows)]
 pub(super) fn present() -> bool {
     mode() != Mode::Off && hid_paths().iter().any(|path| in_path(&String::from_utf16_lossy(path)).is_some())
@@ -2572,7 +2572,7 @@ mod tests {
         use std::time::{Duration, Instant};
         // `test_mode` is read once, and nothing else has asked yet.
         // SAFETY: this test runs by itself; no other thread reads the environment.
-        unsafe { std::env::set_var("LARP_DS_TRIGGERS", "2") };
+        unsafe { std::env::set_var("SCARLETT_DS_TRIGGERS", "2") };
         let found = Instant::now();
         while pads().is_empty() && found.elapsed() < Duration::from_secs(5) {
             std::thread::sleep(Duration::from_millis(100));
@@ -2626,15 +2626,15 @@ mod tests {
             })
         };
         let off = exported("ds_trigger_strength = 0\nds_trigger_rumble = false\nds_lightbar = false\n");
-        assert_eq!(Intensity::parse(var(&off, "LARP_DS_TRIGGER_STRENGTH").as_deref()), Some(Intensity::Off));
-        assert_eq!(parse_trigger_rumble(var(&off, "LARP_DS_TRIGGER_RUMBLE").as_deref()), TriggerRumble::Off);
-        assert_eq!(var(&off, "LARP_DS_LIGHTBAR").as_deref().and_then(parse_lightbar_color), Some([0, 0, 0]));
+        assert_eq!(Intensity::parse(var(&off, "SCARLETT_DS_TRIGGER_STRENGTH").as_deref()), Some(Intensity::Off));
+        assert_eq!(parse_trigger_rumble(var(&off, "SCARLETT_DS_TRIGGER_RUMBLE").as_deref()), TriggerRumble::Off);
+        assert_eq!(var(&off, "SCARLETT_DS_LIGHTBAR").as_deref().and_then(parse_lightbar_color), Some([0, 0, 0]));
         let half = exported("ds_trigger_strength = 50\n");
-        assert_eq!(Intensity::parse(var(&half, "LARP_DS_TRIGGER_STRENGTH").as_deref()), Some(Intensity::Percent(50)));
+        assert_eq!(Intensity::parse(var(&half, "SCARLETT_DS_TRIGGER_STRENGTH").as_deref()), Some(Intensity::Percent(50)));
         let on = exported("ds_trigger_strength = 100\nds_trigger_rumble = true\nds_lightbar = true\n");
-        assert_eq!(Intensity::parse(var(&on, "LARP_DS_TRIGGER_STRENGTH").as_deref()), Some(Intensity::Strong));
-        assert_eq!(parse_trigger_rumble(var(&on, "LARP_DS_TRIGGER_RUMBLE").as_deref()), TriggerRumble::Vibrate);
-        assert_eq!(var(&on, "LARP_DS_LIGHTBAR"), None);
+        assert_eq!(Intensity::parse(var(&on, "SCARLETT_DS_TRIGGER_STRENGTH").as_deref()), Some(Intensity::Strong));
+        assert_eq!(parse_trigger_rumble(var(&on, "SCARLETT_DS_TRIGGER_RUMBLE").as_deref()), TriggerRumble::Vibrate);
+        assert_eq!(var(&on, "SCARLETT_DS_LIGHTBAR"), None);
     }
 
     #[cfg(windows)]
@@ -2740,7 +2740,7 @@ mod tests {
     }
 
     /// With a pad connected: rumbles each PlayStation pad for a second, then
-    /// prints every change of state for `LARP_PAD_SECONDS` (default 20).
+    /// prints every change of state for `SCARLETT_PAD_SECONDS` (default 20).
     #[cfg(windows)]
     #[test]
     #[ignore = "needs a pad: cargo test -p larp-hle connected_playstation_pads -- --ignored --nocapture"]
@@ -2759,7 +2759,7 @@ mod tests {
         for &id in &ids {
             rumble(id, 0, 0);
         }
-        let seconds = std::env::var("LARP_PAD_SECONDS")
+        let seconds = std::env::var("SCARLETT_PAD_SECONDS")
             .ok()
             .and_then(|s| s.trim().parse().ok())
             .unwrap_or(20);

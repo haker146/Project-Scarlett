@@ -175,7 +175,7 @@ pub(super) fn decode(kind: i32, v: &[u8; 16]) -> Option<Trigger> {
     })
 }
 
-/// How strongly the trigger effects are felt (`LARP_DS_TRIGGER_STRENGTH`): the resistance and vibration of each active
+/// How strongly the trigger effects are felt (`SCARLETT_DS_TRIGGER_STRENGTH`): the resistance and vibration of each active
 /// zone scaled, every active zone kept at 1 or more on `Medium` and `Weak`, and released on `Off`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Intensity {
@@ -187,7 +187,7 @@ pub(super) enum Intensity {
 }
 
 impl Intensity {
-    /// The value of `LARP_DS_TRIGGER_STRENGTH`, trimmed, any case: `strong` (and unset), `medium` (`mid`),
+    /// The value of `SCARLETT_DS_TRIGGER_STRENGTH`, trimmed, any case: `strong` (and unset), `medium` (`mid`),
     /// `weak` (`low`), `off` (`0`, `false`, `none`); `None` for another word.
     pub(super) fn parse(raw: Option<&str>) -> Option<Self> {
         let Some(value) = raw.map(str::trim) else {

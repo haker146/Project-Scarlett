@@ -1,11 +1,11 @@
-//! Skipping the title's Bink movies (`LARP_SKIP_BINK`). The title's own
+//! Skipping the title's Bink movies (`SCARLETT_SKIP_BINK`). The title's own
 //! Bink DLL stays loaded and opens every movie as before, but a movie that is
 //! skipped is put on its last frame before its first one is shown and no
 //! frame of it is decoded, so the title's own end-of-movie check ends it at
 //! once. Off unless asked for: `1` skips pre-world startup logos and the 4K
 //! intro only (never in-world TV broadcasts once the intro or 3D world has
 //! started), `all` skips looping movies too (menu backgrounds, which then stay
-//! dark). `LARP_SKIP_INTRO=1` skips only the first movie when its size and
+//! dark). `SCARLETT_SKIP_INTRO=1` skips only the first movie when its size and
 //! length match the 4K intro ([`INTRO`]).
 //!
 //! Wrapped exports take the movie handle first and at most three integer or
@@ -120,7 +120,7 @@ fn parse_mode(value: Option<&OsStr>) -> Mode {
         v => {
             tracing::warn!(
                 value = v,
-                "LARP_SKIP_BINK: expected 1 or all; not skipping"
+                "SCARLETT_SKIP_BINK: expected 1 or all; not skipping"
             );
             Mode::Off
         }
@@ -224,7 +224,7 @@ fn should_skip_movie(
             first && (info.width, info.height, info.frames) == INTRO
         }
         Mode::NotLooping => {
-            // Restrict `movies = once` / `LARP_SKIP_BINK=1` to pre-world startup
+            // Restrict `movies = once` / `SCARLETT_SKIP_BINK=1` to pre-world startup
             // logos and the 4K intro only; never skip in-world TV broadcasts.
             if info.looping || world_entered || intro_seen.load(Ordering::Relaxed) {
                 return false;
@@ -356,10 +356,10 @@ pub fn wrap(dll: &str, name: &str, address: usize) -> usize {
         // Parse env vars directly rather than reading `flight::enabled()`, because PE
         // import binding runs before `larp_core::flight::init()`.
         let mode = mode_from_env(
-            std::env::var_os("LARP_SKIP_BINK").as_deref(),
-            std::env::var("LARP_SKIP_INTRO").ok().as_deref(),
-            std::env::var("LARP_BINK_TELEMETRY").ok().as_deref(),
-            std::env::var("LARP_FLIGHT_RECORDER").ok().as_deref(),
+            std::env::var_os("SCARLETT_SKIP_BINK").as_deref(),
+            std::env::var("SCARLETT_SKIP_INTRO").ok().as_deref(),
+            std::env::var("SCARLETT_BINK_TELEMETRY").ok().as_deref(),
+            std::env::var("SCARLETT_FLIGHT_RECORDER").ok().as_deref(),
         );
         match mode {
             Mode::Off => {}
@@ -546,7 +546,7 @@ wrapper!(next_frame, 7, 0, CallKind::Decode);
 wrapper!(goto, 8, 0, CallKind::Decode);
 
 /// Resolves through `inner`, binding the title's Bink exports to the
-/// wrappers above when `LARP_SKIP_BINK` asks for it.
+/// wrappers above when `SCARLETT_SKIP_BINK` asks for it.
 pub struct SkipMovies<'a> {
     pub inner: &'a dyn ImportResolver,
 }
@@ -583,7 +583,7 @@ mod tests {
         assert_eq!(mode("all"), Mode::All);
         assert_eq!(mode(" ALL "), Mode::All);
         assert_eq!(mode("yes"), Mode::Off);
-        // LARP_FLIGHT_RECORDER or LARP_BINK_TELEMETRY activates Observe mode even before flight::init().
+        // SCARLETT_FLIGHT_RECORDER or SCARLETT_BINK_TELEMETRY activates Observe mode even before flight::init().
         assert_eq!(mode_from_env(None, None, None, None), Mode::Off);
         assert_eq!(mode_from_env(None, None, None, Some("1")), Mode::Observe);
         assert_eq!(mode_from_env(None, None, Some("1"), None), Mode::Observe);
@@ -602,8 +602,8 @@ mod tests {
                     _ => None,
                 })
             };
-            let skip_bink = var("LARP_SKIP_BINK");
-            mode_from_env(skip_bink.as_deref().map(OsStr::new), var("LARP_SKIP_INTRO").as_deref(), None, None)
+            let skip_bink = var("SCARLETT_SKIP_BINK");
+            mode_from_env(skip_bink.as_deref().map(OsStr::new), var("SCARLETT_SKIP_INTRO").as_deref(), None, None)
         };
         assert_eq!(startup_mode("all"), Mode::Off);
         assert_eq!(startup_mode("intro"), Mode::Intro);

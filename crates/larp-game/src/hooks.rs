@@ -364,7 +364,7 @@ pub struct RangeAllocator {
     pub unlock_fn: usize,
 }
 
-/// The title's pick of its upscaler (`LARP_UPSCALER`, `larp_gpu::dlss`).
+/// The title's pick of its upscaler (`SCARLETT_UPSCALER`, `larp_gpu::dlss`).
 #[derive(Debug, Clone, Copy)]
 pub struct UpscalerMode {
     /// `frame_upscaler_pick_mode() -> u32`: 7 (FidelityFX) when the device
@@ -721,7 +721,7 @@ pub struct StreamPager {
     pub readback_dest: Function,
     pub readback_calls: ReadbackCalls,
     /// `0x20CF700(free_bytes)`: stores `(free_bytes >> 16) as i32` free 64 KiB pages
-    /// at `[job + 0x24]`; detoured to clamp to `0x7FFF` when `LARP_STREAM_POOL_12G=1`.
+    /// at `[job + 0x24]`; detoured to clamp to `0x7FFF` when `SCARLETT_STREAM_POOL_12G=1`.
     pub mip_job_alloc: Function,
     /// Offsets in the image of `g_xmem_pager_lock` and the functions that
     /// take and give it.
@@ -1348,7 +1348,7 @@ pub struct Hooks {
 }
 
 /// Hot spinlock, MPMC job-queue pop, and transient-heap contention fixes
-/// (`LARP_TTAS_SPINFIX` / `W5-TTAS-SPINFIX`, default OFF).
+/// (`SCARLETT_TTAS_SPINFIX` / `W5-TTAS-SPINFIX`, default OFF).
 #[derive(Debug, Clone, Copy)]
 pub struct SpinFixes {
     /// `sysCriticalSectionToken::Lock` (`0x4B40`): global recursive critical
@@ -1372,7 +1372,7 @@ pub struct SpinFixes {
 }
 
 /// Opt-in boot-time override for the transient frame ring
-/// (`LARP_FRAME_RING_PAGES` and `LARP_FRAME_RING_PAGE_KB`, default OFF).
+/// (`SCARLETT_FRAME_RING_PAGES` and `SCARLETT_FRAME_RING_PAGE_KB`, default OFF).
 ///
 /// Before calling `FUN_142478440` (`rdev_graphics_init_q`), the title copies
 /// its `0x1e8`-byte graphics init block into `DAT_14a9437b8` with stock

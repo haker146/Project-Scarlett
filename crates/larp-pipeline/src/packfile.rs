@@ -91,12 +91,12 @@ pub fn wake_waiters() {
     }
 }
 
-/// Checks whether `LARP_PACKFILE_CACHE` is enabled (default ON; `0`/`false`/`off` disables).
+/// Checks whether `SCARLETT_PACKFILE_CACHE` is enabled (default ON; `0`/`false`/`off` disables).
 pub fn packfile_cache_enabled() -> bool {
-    packfile_cache_switch(std::env::var("LARP_PACKFILE_CACHE").ok().as_deref())
+    packfile_cache_switch(std::env::var("SCARLETT_PACKFILE_CACHE").ok().as_deref())
 }
 
-/// Pure parser for `LARP_PACKFILE_CACHE`.
+/// Pure parser for `SCARLETT_PACKFILE_CACHE`.
 pub fn packfile_cache_switch(value: Option<&str>) -> bool {
     !value.map(str::trim).is_some_and(|v| {
         v == "0" || v.eq_ignore_ascii_case("false") || v.eq_ignore_ascii_case("off")

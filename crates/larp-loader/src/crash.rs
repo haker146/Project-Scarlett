@@ -457,12 +457,12 @@ fn at_kill_site(sites: [usize; 2], address: usize) -> bool {
     sites == [0, 0] || sites.contains(&address)
 }
 
-/// `LARP_STACKS_AT_KILL`: on the first such write, every other thread's
+/// `SCARLETT_STACKS_AT_KILL`: on the first such write, every other thread's
 /// stack, to name what the frame loop was stuck in.
 fn stacks_at_kill() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     static DONE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-    *ON.get_or_init(|| default_on(std::env::var("LARP_STACKS_AT_KILL").ok().as_deref()))
+    *ON.get_or_init(|| default_on(std::env::var("SCARLETT_STACKS_AT_KILL").ok().as_deref()))
         && !DONE.swap(true, std::sync::atomic::Ordering::Relaxed)
 }
 

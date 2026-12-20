@@ -107,7 +107,7 @@ pub(super) fn install(base: usize, info: &larp_pe::ImageInfo) {
     let original: [u8; ENTRY_LEN] = code[..ENTRY_LEN].try_into().unwrap();
     // SAFETY: the verified image is not running yet.
     match unsafe { replace(target, &original) } {
-        Ok(()) => tracing::info!("native priority scan installed (LARP_FAST_SCAN_4D9D9F0=1)"),
+        Ok(()) => tracing::info!("native priority scan installed (SCARLETT_FAST_SCAN_4D9D9F0=1)"),
         Err(err) => tracing::warn!("priority scan skipped: {err}"),
     }
 }
@@ -185,9 +185,9 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "requires LARP_PRIORITY_SCAN_TEST_IMAGE pointing at the retail image"]
+    #[ignore = "requires SCARLETT_PRIORITY_SCAN_TEST_IMAGE pointing at the retail image"]
     fn priority_scan_matches_retail() {
-        let path = std::env::var_os("LARP_PRIORITY_SCAN_TEST_IMAGE").expect("retail image path");
+        let path = std::env::var_os("SCARLETT_PRIORITY_SCAN_TEST_IMAGE").expect("retail image path");
         let image = std::fs::read(path).expect("read retail image");
         assert_eq!(
             blake3::hash(&image).to_hex().as_str(),

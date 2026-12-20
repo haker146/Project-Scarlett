@@ -55,7 +55,7 @@ enum GatherBarrierMode {
 
 fn gather_barrier_mode(value: Option<&std::ffi::OsStr>) -> GatherBarrierMode {
     const WORDS: [&str; 9] = ["auto", "1", "on", "true", "yes", "0", "off", "false", "no"];
-    match larp_core::switch::word_in("LARP_GATHER_BARRIERS", value, &WORDS) {
+    match larp_core::switch::word_in("SCARLETT_GATHER_BARRIERS", value, &WORDS) {
         Some("1" | "on" | "true" | "yes") => GatherBarrierMode::On,
         Some("0" | "off" | "false" | "no") => GatherBarrierMode::Off,
         _ => GatherBarrierMode::Auto,
@@ -84,7 +84,7 @@ fn gather_barriers_enabled() -> bool {
     if let Some(&on) = ON.get() {
         return on;
     }
-    let mode = gather_barrier_mode(std::env::var_os("LARP_GATHER_BARRIERS").as_deref());
+    let mode = gather_barrier_mode(std::env::var_os("SCARLETT_GATHER_BARRIERS").as_deref());
     let host = crate::host::host_if_initialized();
     if mode == GatherBarrierMode::Auto && host.is_none() {
         return true;
@@ -97,7 +97,7 @@ fn gather_barriers_enabled() -> bool {
             ?mode,
             vendor = format_args!("{:#06x}", vendor.unwrap_or(0)),
             "host ray tracing: full barriers around the far-structure V-buffer gathers \
-             (LARP_GATHER_BARRIERS=auto|on|off; auto is on for every card that is not NVIDIA)"
+             (SCARLETT_GATHER_BARRIERS=auto|on|off; auto is on for every card that is not NVIDIA)"
         );
         on
     })
@@ -392,7 +392,7 @@ const WALKERS: [(&str, &str); 13] = [
     ("f607780aa8e502d0", "IrradianceCache_ShadowTrace_WithFar"),
 ];
 
-/// In the timing run (`LARP_GPU_TIMING`): the card's time of each program that walks
+/// In the timing run (`SCARLETT_GPU_TIMING`): the card's time of each program that walks
 /// structures (diagnostics). `by`: the commands' time by what they ran (`copystat.rs`): count,
 /// microseconds, the longest.
 #[cfg(feature = "diagnostics")]

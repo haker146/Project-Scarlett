@@ -40,7 +40,7 @@ impl CacheKey {
 
 /// Content-addressed store under the user's cache directory.
 ///
-/// When `LARP_PACKFILE_CACHE` is enabled (the default), byte-oriented lookups
+/// When `SCARLETT_PACKFILE_CACHE` is enabled (the default), byte-oriented lookups
 /// and writes use the append-only `shaders.data` + `shaders.index` packfile
 /// store with seamless fallback reads from legacy per-file `xx/rest` entries.
 #[derive(Debug, Clone)]
@@ -142,7 +142,7 @@ impl Cache {
     }
 
     /// Returns the cached output bytes for `input`, converting and storing in
-    /// `shaders.data` + `shaders.index` (when `LARP_PACKFILE_CACHE` is enabled)
+    /// `shaders.data` + `shaders.index` (when `SCARLETT_PACKFILE_CACHE` is enabled)
     /// or legacy per-file layout (when disabled).
     pub fn get_or_convert_bytes(
         &self,

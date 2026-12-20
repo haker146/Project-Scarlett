@@ -1,6 +1,6 @@
 //! Standing PC-memory slabs for small (< 1 MiB) mirrored title buffer copies
-//! (`LARP_COPY_SLABS`, on by default) and single-maker deduplication
-//! (`LARP_ONE_MAKER`, on by default) in `crate::shadow::lookup`.
+//! (`SCARLETT_COPY_SLABS`, on by default) and single-maker deduplication
+//! (`SCARLETT_ONE_MAKER`, on by default) in `crate::shadow::lookup`.
 //!
 //! - **Standing slabs:** Pre-places and maps 64 KiB..960 KiB buffers in 4 MiB
 //!   Write-Back L0 custom heaps on a background worker (`larp-copy-slabs`),
@@ -46,17 +46,17 @@ fn pieces_per_heap(i: usize) -> u64 {
 
 // ------------------------------------------------------------ switches
 
-/// `LARP_COPY_SLABS` (on by default; `0`/`off`/`false`/`no` disables).
+/// `SCARLETT_COPY_SLABS` (on by default; `0`/`off`/`false`/`no` disables).
 pub(crate) fn on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        let on = !std::env::var("LARP_COPY_SLABS").is_ok_and(|v| {
+        let on = !std::env::var("SCARLETT_COPY_SLABS").is_ok_and(|v| {
             matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false" | "no")
         });
         tracing::info!(
             on,
             bound_mb = bound() >> 20,
-            "copy slabs: standing PC heaps for small (<1 MiB) mirrored buffer copies (LARP_COPY_SLABS)"
+            "copy slabs: standing PC heaps for small (<1 MiB) mirrored buffer copies (SCARLETT_COPY_SLABS)"
         );
         on
     })
@@ -65,7 +65,7 @@ pub(crate) fn on() -> bool {
 fn bound() -> u64 {
     static B: OnceLock<u64> = OnceLock::new();
     *B.get_or_init(|| {
-        std::env::var("LARP_COPY_SLABS_MB")
+        std::env::var("SCARLETT_COPY_SLABS_MB")
             .ok()
             .and_then(|v| v.trim().parse::<u64>().ok())
             .unwrap_or(256)
@@ -74,16 +74,16 @@ fn bound() -> u64 {
     })
 }
 
-/// `LARP_ONE_MAKER` (on by default; `0`/`off`/`false`/`no` disables).
+/// `SCARLETT_ONE_MAKER` (on by default; `0`/`off`/`false`/`no` disables).
 pub(crate) fn one_maker_on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        let on = !std::env::var("LARP_ONE_MAKER").is_ok_and(|v| {
+        let on = !std::env::var("SCARLETT_ONE_MAKER").is_ok_and(|v| {
             matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false" | "no")
         });
         tracing::info!(
             on,
-            "one maker: deduplicate concurrent host copy creation in shadow::lookup (LARP_ONE_MAKER)"
+            "one maker: deduplicate concurrent host copy creation in shadow::lookup (SCARLETT_ONE_MAKER)"
         );
         on
     })
@@ -148,7 +148,7 @@ fn slabs() -> Option<&'static Slabs> {
         };
         let spawned = std::thread::Builder::new().name("larp-copy-slabs".into()).spawn(worker);
         if let Err(e) = spawned {
-            tracing::warn!(error = %e, "LARP_COPY_SLABS: failed to spawn worker; staying off");
+            tracing::warn!(error = %e, "SCARLETT_COPY_SLABS: failed to spawn worker; staying off");
             return None;
         }
         Some(s)
@@ -186,7 +186,7 @@ fn make_heap(s: &Slabs, i: usize) -> bool {
     let Some(heap) = made.as_ref().ok().and(heap) else {
         static SAID: std::sync::Once = std::sync::Once::new();
         SAID.call_once(|| {
-            tracing::warn!(error = ?made.err(), size, "LARP_COPY_SLABS: standing heap creation failed (said once)");
+            tracing::warn!(error = ?made.err(), size, "SCARLETT_COPY_SLABS: standing heap creation failed (said once)");
         });
         return false;
     };
@@ -366,7 +366,7 @@ fn worker() {
     }
     if tracing::enabled!(tracing::Level::DEBUG) {
         let (heaps, bytes, ..) = summary();
-        tracing::debug!(mb = bytes >> 20, heaps, "LARP_COPY_SLABS: initial standing PC heaps ready");
+        tracing::debug!(mb = bytes >> 20, heaps, "SCARLETT_COPY_SLABS: initial standing PC heaps ready");
     }
     let mut trimmed_at = Instant::now();
     loop {
@@ -477,7 +477,7 @@ pub(crate) fn take(size: u64) -> Option<Slab> {
             zero(&p, bytes);
         }
         if crate::host::references(&p.resource) != 1 {
-            tracing::error!("LARP_COPY_SLABS: piece still referenced at hand-out; retiring from stock");
+            tracing::error!("SCARLETT_COPY_SLABS: piece still referenced at hand-out; retiring from stock");
             // This piece never rejoins the free list, so its heap cannot
             // pass the all-pieces-free check.
             std::mem::forget(p);

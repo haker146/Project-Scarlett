@@ -378,7 +378,7 @@ fn native_fence_wait_write_guards_are_independent() {
 
 #[test]
 fn native_fence_wait_defaults_off_and_accepts_opt_in() {
-    let setting = std::env::var("LARP_NATIVE_FENCE_WAIT").unwrap_or_default();
+    let setting = std::env::var("SCARLETT_NATIVE_FENCE_WAIT").unwrap_or_default();
     let expected = matches!(setting.trim().to_ascii_lowercase().as_str(), "1" | "on" | "true" | "yes");
     assert_eq!(crate::perf_flags::native_fence_wait(), expected);
 }

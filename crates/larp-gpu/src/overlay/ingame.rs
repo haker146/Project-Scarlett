@@ -103,21 +103,23 @@ static PRESENT: PresentSamples = PresentSamples {
 /// The environment variables that put the overlay in bench mode: nothing is
 /// drawn, neither menu opens and the pad chord never delays Start.
 pub fn bench_mode(vars: impl IntoIterator<Item = (String, String)>) -> bool {
-    vars.into_iter().any(|(k, _)| k.starts_with("LARP_BENCH_") || k == "LARP_INPUT_SCRIPT")
+    vars.into_iter().any(|(k, _)| {
+        k.starts_with("SCARLETT_BENCH_") || k.starts_with("LARP_BENCH_") || k == "SCARLETT_INPUT_SCRIPT"
+    })
 }
 
-/// Whether `LARP_OVERLAY_HINT=0` hides the boot hint for this run.
+/// Whether `SCARLETT_OVERLAY_HINT=0` hides the boot hint for this run.
 pub fn hint_disabled(vars: impl IntoIterator<Item = (String, String)>) -> bool {
-    vars.into_iter().any(|(k, v)| k == "LARP_OVERLAY_HINT" && v.trim() == "0")
+    vars.into_iter().any(|(k, v)| k == "SCARLETT_OVERLAY_HINT" && v.trim() == "0")
 }
 
-/// Whether `LARP_OVERLAY_LEGACY=1` keeps the previous F10 menu.
+/// Whether `SCARLETT_OVERLAY_LEGACY=1` keeps the previous F10 menu.
 pub fn legacy_forced() -> bool {
     static LEGACY: OnceLock<bool> = OnceLock::new();
-    *LEGACY.get_or_init(|| std::env::var("LARP_OVERLAY_LEGACY").is_ok_and(|v| v.trim() == "1"))
+    *LEGACY.get_or_init(|| std::env::var("SCARLETT_OVERLAY_LEGACY").is_ok_and(|v| v.trim() == "1"))
 }
 
-/// Whether F10 opens the classic full menu: `LARP_OVERLAY_LEGACY=1` always
+/// Whether F10 opens the classic full menu: `SCARLETT_OVERLAY_LEGACY=1` always
 /// wins, otherwise the saved `overlay_style` decides.
 pub fn classic_style(legacy_env: bool, saved_classic: bool) -> bool {
     legacy_env || saved_classic
@@ -290,7 +292,7 @@ pub fn usable() -> bool {
 /// Return directly from the full menu once its settings lock is released.
 pub fn open_quick(pause: GamePauseState) -> Result<(), &'static str> {
     if legacy_forced() {
-        return Err("LARP_OVERLAY_LEGACY forces the classic menu");
+        return Err("SCARLETT_OVERLAY_LEGACY forces the classic menu");
     }
     if bench() {
         return Err("overlays are disabled for benchmarks");
@@ -1058,7 +1060,7 @@ impl Ingame {
 static DETECTED_GPU_SPECS: OnceLock<(String, Option<String>)> = OnceLock::new();
 
 /// Records the detected GPU adapter name and driver version (e.g. from `advisor.rs`)
-/// for the optional 1-line F9 Hardware/Build Specs Strip (`LARP_HUD_SPECS=1`).
+/// for the optional 1-line F9 Hardware/Build Specs Strip (`SCARLETT_HUD_SPECS=1`).
 pub fn set_detected_gpu_specs(name: String, driver: Option<String>) {
     if !name.trim().is_empty() {
         let _ = DETECTED_GPU_SPECS.set((name, driver));
@@ -1070,7 +1072,7 @@ fn detected_gpu_specs() -> Option<(String, Option<String>)> {
 }
 
 pub fn hud_specs_enabled() -> bool {
-    std::env::var("LARP_HUD_SPECS")
+    std::env::var("SCARLETT_HUD_SPECS")
         .ok()
         .is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "on" | "true" | "yes"))
 }

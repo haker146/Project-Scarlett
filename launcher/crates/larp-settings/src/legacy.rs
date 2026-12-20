@@ -62,9 +62,10 @@ pub fn canonical(tag: &str) -> &str {
 pub fn identify(version: &str, leaf: &str, sha: &str) -> Option<&'static str> {
     match check_engine_version(version) {
         EngineCompat::V07(_) => match leaf {
-            "larp.exe" => Some("x86-64-v3"),
-            "larp-znver5.exe" => Some("znver5"),
-            "larp-alderlake.exe" => Some("alderlake"),
+            "scarlett.exe" | "larp.exe" => Some("x86-64-v3"),
+            "scarlett-znver3.exe" | "larp-znver3.exe" => Some("znver3"),
+            "scarlett-znver5.exe" | "larp-znver5.exe" => Some("znver5"),
+            "scarlett-alderlake.exe" | "larp-alderlake.exe" => Some("alderlake"),
             _ => None,
         },
         EngineCompat::V06Legacy(_) => match (leaf, sha) {

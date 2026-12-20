@@ -5,7 +5,7 @@
 //! `title+0x1914942` with `vxorps xmm0, xmm2, xmm2` zeroes the cutscene
 //! letterbox bar height before `vmovlps` stores it at `title+0x1914946`.
 //!
-//! Activation (`LARP_NO_LETTERBOX` or alias `LARP_ULTRAWIDE_LETTERBOX`):
+//! Activation (`SCARLETT_NO_LETTERBOX` or alias `SCARLETT_ULTRAWIDE_LETTERBOX`):
 //! - Unset / `auto` (default): automatically enabled when the configured display
 //!   output is wider than 16:9 (e.g. 21:9 `2560x1080` / `3440x1440` /
 //!   `3840x1600`, 32:9 `5120x1440`).
@@ -98,8 +98,8 @@ where
 /// Applies the cutscene letterbox removal patch before title code runs when
 /// enabled (or auto-enabled on an ultrawide output resolution).
 pub fn install(blake3_hex: &str, base: usize, image_size: usize) {
-    let primary = std::env::var("LARP_NO_LETTERBOX").ok();
-    let alias = std::env::var("LARP_ULTRAWIDE_LETTERBOX").ok();
+    let primary = std::env::var("SCARLETT_NO_LETTERBOX").ok();
+    let alias = std::env::var("SCARLETT_ULTRAWIDE_LETTERBOX").ok();
     let mode = match resolve_mode(primary.as_deref(), alias.as_deref()) {
         Ok(m) => m,
         Err(why) => {

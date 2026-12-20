@@ -1,7 +1,7 @@
 //! AMD's FidelityFX runtime on the host: the loader
 //! `amd_fidelityfx_loader_dx12.dll` and the effect libraries beside it
 //! (`amd_fidelityfx_upscaler_dx12.dll`, `amd_fidelityfx_framegeneration_dx12.dll`),
-//! from the folder `LARP_FSR_PATH` names. FSR upscaling ([`crate::dlss`])
+//! from the folder `SCARLETT_FSR_PATH` names. FSR upscaling ([`crate::dlss`])
 //! and FSR frame generation ([`crate::dlssfg`]) call it through [`api`].
 //!
 //! The runtime is loaded and called by function pointer, not linked:
@@ -14,7 +14,7 @@
 //!
 //! A second runtime of the same API is DittoSR ([`Library::Ditto`]): one
 //! DLL, `amd_fidelityfx_dx12.dll` of its build, from the folder
-//! `LARP_DITTOSR_PATH` names, else `dittosr\` beside `larp.exe`. It answers
+//! `SCARLETT_DITTOSR_PATH` names, else `dittosr\` beside `larp.exe`. It answers
 //! the upscaler itself and, with `frame_gen=1` in the `dittosr.ini` beside
 //! it, frame generation with a context of its own (prepare and dispatch
 //! alone, as [`crate::fsrfg`] drives it). Without AMD's DLL beside it (as
@@ -407,7 +407,7 @@ pub fn provider(library: Library, context: &mut Context) -> Option<String> {
 }
 
 /// Loads a runtime once the host device is made: AMD's from
-/// `LARP_FSR_PATH`, DittoSR's from `LARP_DITTOSR_PATH` (else `dittosr\`
+/// `SCARLETT_FSR_PATH`, DittoSR's from `SCARLETT_DITTOSR_PATH` (else `dittosr\`
 /// beside `larp.exe`). Ok: the line to print, with the versions offered on
 /// this device; Err: why it is not there. Calling again returns the first
 /// answer.
@@ -428,18 +428,18 @@ fn library_path(library: Library) -> Result<String, String> {
     let named = |var: &str| std::env::var(var).ok().filter(|p| !p.trim().is_empty());
     match library {
         Library::Amd => {
-            let folder = match named("LARP_FSR_PATH") {
+            let folder = match named("SCARLETT_FSR_PATH") {
                 Some(folder) => folder,
                 None => beside_exe("fsr")?,
             };
             let dll = format!(r"{}\amd_fidelityfx_loader_dx12.dll", folder.trim_end_matches(['\\', '/']));
-            if named("LARP_FSR_PATH").is_none() && !std::path::Path::new(&dll).is_file() {
-                return Err("LARP_FSR_PATH unset (and no fsr\\ folder beside the executable)".to_owned());
+            if named("SCARLETT_FSR_PATH").is_none() && !std::path::Path::new(&dll).is_file() {
+                return Err("SCARLETT_FSR_PATH unset (and no fsr\\ folder beside the executable)".to_owned());
             }
             Ok(dll)
         }
         Library::Ditto => {
-            let folder = match named("LARP_DITTOSR_PATH") {
+            let folder = match named("SCARLETT_DITTOSR_PATH") {
                 Some(folder) => folder,
                 None => beside_exe("dittosr")?,
             };

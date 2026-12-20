@@ -8,7 +8,7 @@
 //! on the paths that do not wait.
 //!
 //! A thread of ours ([`start`]) looks at the frame count once a second.
-//! When no frame has begun for `LARP_STALL_S` seconds (20 by default) it
+//! When no frame has begun for `SCARLETT_STALL_S` seconds (20 by default) it
 //! says, once per stall, every slot that is not idle: the
 //! thread (its id and name), what it waits for, where, and for how long;
 //! and the state of the locks it can look at without waiting (the guards'
@@ -266,14 +266,14 @@ pub(crate) fn took_shared(which: usize) {
 }
 
 /// The seconds without a new frame after which the stall is said
-/// (`LARP_STALL_S`, 20 by default; 0: never).
+/// (`SCARLETT_STALL_S`, 20 by default; 0: never).
 fn after_s() -> u64 {
     static S: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
-    *S.get_or_init(|| parse_stall_s(std::env::var("LARP_STALL_S").ok().as_deref()))
+    *S.get_or_init(|| parse_stall_s(std::env::var("SCARLETT_STALL_S").ok().as_deref()))
 }
 
-/// `LARP_STALL_S`'s value in seconds, 20 when unset or not a number.
-/// Trimmed like the other env numbers: `set LARP_STALL_S=0 && ...` in
+/// `SCARLETT_STALL_S`'s value in seconds, 20 when unset or not a number.
+/// Trimmed like the other env numbers: `set SCARLETT_STALL_S=0 && ...` in
 /// cmd keeps the space.
 fn parse_stall_s(value: Option<&str>) -> u64 {
     value.and_then(|v| v.trim().parse().ok()).unwrap_or(20)
@@ -342,9 +342,9 @@ pub(crate) fn stacks_with(dump: fn()) {
 
 /// Every thread's stack, once per run: where each thread waits during a
 /// stall (at a lock of ours, the title's, or in the system). At the second
-/// report of a stall, three times `LARP_STALL_S` without a frame: a
+/// report of a stall, three times `SCARLETT_STALL_S` without a frame: a
 /// title that has stopped for good says nothing else, and no debugger
-/// attaches from outside under Proton. `LARP_STACKS` (diagnostics
+/// attaches from outside under Proton. `SCARLETT_STACKS` (diagnostics
 /// builds) prints them at set times instead.
 fn stacks(why: &str) {
     static DONE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -436,10 +436,10 @@ pub(crate) fn say(why: &str) {
         taker(1),
         locks.2
     );
-    // Into a file of its own first (`stalls.log` in `LARP_DATA_DIR`):
+    // Into a file of its own first (`stalls.log` in `SCARLETT_DATA_DIR`):
     // if what stopped the title is the log itself (a writer that no
     // longer reads the output), the lines below never come out.
-    if let Some(dir) = std::env::var_os("LARP_DATA_DIR") {
+    if let Some(dir) = std::env::var_os("SCARLETT_DATA_DIR") {
         use std::io::Write;
         if let Ok(mut file) =
             std::fs::OpenOptions::new().create(true).append(true).open(std::path::Path::new(&dir).join("stalls.log"))
@@ -929,13 +929,13 @@ mod submission_stall_tests {
 
     #[test]
     fn the_lease_thread_runs_with_the_report_off_and_feeds_a_stuck_submission() {
-        const CHILD: &str = "LARP_TEST_STALL_LEASE_CHILD";
+        const CHILD: &str = "SCARLETT_TEST_STALL_LEASE_CHILD";
         if std::env::var_os(CHILD).is_none() {
             let name = "stall::submission_stall_tests::the_lease_thread_runs_with_the_report_off_and_feeds_a_stuck_submission";
             let output = std::process::Command::new(std::env::current_exe().expect("test executable"))
                 .args(["--exact", name, "--nocapture"])
                 .env(CHILD, "1")
-                .env("LARP_STALL_S", "0")
+                .env("SCARLETT_STALL_S", "0")
                 .output()
                 .expect("run the lease thread's child test");
             let stdout = String::from_utf8_lossy(&output.stdout);

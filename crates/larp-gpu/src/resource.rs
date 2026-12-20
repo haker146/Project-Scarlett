@@ -387,7 +387,7 @@ pub(crate) struct Twin {
     /// access view (`twin_resource_if`, `twin_plane_resource_if`) or legacy
     /// barrier (`twin_resource`) since they were made: what shaders write a
     /// twin through. Used both to skip unused `twin_in`/`twin_out` transfers
-    /// (`LARP_TWIN_ASKED_GATE`) and for the memory census (`diagnostics`).
+    /// (`SCARLETT_TWIN_ASKED_GATE`) and for the memory census (`diagnostics`).
     asked: [std::sync::atomic::AtomicBool; 2],
     census_placed: bool,
 }
@@ -1426,7 +1426,7 @@ pub(crate) struct HostTexture {
     /// Title texture backed by an address in the render-target alias pool
     /// (`crate::regions::pool_range_of`), whether placed in a shared pool heap
     /// or committed with memory of its own (e.g., 16-32 GB GPUs with
-    /// `LARP_ALIAS_SHARE=0`).
+    /// `SCARLETT_ALIAS_SHARE=0`).
     in_alias_pool: bool,
     /// True when S3 fast-clear added `D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET`
     /// to a title UAV-only alias-pool texture so `DISCARD_ZERO` uses ROP
@@ -1435,7 +1435,7 @@ pub(crate) struct HostTexture {
     /// True only while a freshly committed (`!pooled`) host texture is still
     /// guaranteed WDDM/D3D12 zero-initialized at birth (never written or
     /// transitioned yet), allowing the first `UNDEFINED -> * + DISCARD` to
-    /// elide redundant zeroing when `LARP_S3_FAST_CLEAR` is enabled.
+    /// elide redundant zeroing when `SCARLETT_S3_FAST_CLEAR` is enabled.
     known_zero_at_birth: std::sync::atomic::AtomicBool,
     /// Cached DXGI format & sample count from `GetDesc()` at creation so
     /// `barriers.rs` classifies `LAYOUT_UNDEFINED` discards without a hot-path
@@ -3348,7 +3348,7 @@ pub(crate) fn s3_rtv_clear_format(dimension: u32, format: u32) -> Option<u32> {
 }
 
 /// Upgrades an eligible UAV-only alias-pool texture description to include
-/// `D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET` when `LARP_S3_FAST_CLEAR` is
+/// `D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET` when `SCARLETT_S3_FAST_CLEAR` is
 /// enabled. Shared textures get their final flags from the pool layout.
 fn s3_upgrade_alias_pool_desc(d: &mut ResourceDesc, at: usize) -> bool {
     const TARGET: u32 = 1;
@@ -3518,7 +3518,7 @@ fn host_texture(
     let in_pool = pool.map(|(place, _)| place);
     // A committed read-only texture (no target, depth, or unordered flag) is
     // created not resident and handed to the paging queue (`crate::residency`,
-    // `LARP_ASYNC_RESIDENT`), so creation never blocks the title thread on
+    // `SCARLETT_ASYNC_RESIDENT`), so creation never blocks the title thread on
     // synchronous WDDM paging.
     let heap_flags = std::cell::Cell::new(if d.flags & (TARGET | DEPTH | UNORDERED) == 0 {
         crate::residency::texture_heap_flag(&host.device)
@@ -3710,7 +3710,7 @@ fn host_texture(
         heap_flags.set(D3D12_HEAP_FLAG_NONE);
         made = make(&desc1_use, &plain_use, clear_use.as_ref(), use_pool, &casts);
     }
-    // OS / D3D12 commit-refusal single retry (LARP_COMMIT_GIVE_BACK).
+    // OS / D3D12 commit-refusal single retry (SCARLETT_COMMIT_GIVE_BACK).
     if let Err(ref err) = made
         && crate::cardmem::commit::is_oom_hresult(err.code())
     {
@@ -4700,9 +4700,9 @@ fn parse_placed_evict(raw: Option<&str>) -> bool {
 fn placed_evict_on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| {
-        let on = parse_placed_evict(std::env::var("LARP_PLACED_TEX_EVICT").ok().as_deref());
+        let on = parse_placed_evict(std::env::var("SCARLETT_PLACED_TEX_EVICT").ok().as_deref());
         if !on {
-            tracing::info!("resource: LARP_PLACED_TEX_EVICT=0, idle placed textures are kept");
+            tracing::info!("resource: SCARLETT_PLACED_TEX_EVICT=0, idle placed textures are kept");
         }
         on
     })
@@ -4908,14 +4908,14 @@ fn parse_texture_at_cache(raw: Option<&str>) -> bool {
     })
 }
 
-/// Opt-in per-thread cache for [`texture_at`] (`LARP_TEXTURE_AT_CACHE`, default
+/// Opt-in per-thread cache for [`texture_at`] (`SCARLETT_TEXTURE_AT_CACHE`, default
 /// off / `0`; `1`/`on`/`true`/`yes` enables).
 fn texture_at_cache_on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| {
-        let on = parse_texture_at_cache(std::env::var("LARP_TEXTURE_AT_CACHE").ok().as_deref());
+        let on = parse_texture_at_cache(std::env::var("SCARLETT_TEXTURE_AT_CACHE").ok().as_deref());
         if on {
-            tracing::info!("resource: LARP_TEXTURE_AT_CACHE=1, per-thread texture_at cache enabled");
+            tracing::info!("resource: SCARLETT_TEXTURE_AT_CACHE=1, per-thread texture_at cache enabled");
         }
         on
     })

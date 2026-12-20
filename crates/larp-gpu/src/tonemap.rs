@@ -4,18 +4,18 @@
 //! through a root CBV added by `crate::pipeline::host` and filled per draw
 //! by `crate::draw`.
 //!
-//! The settings: `LARP_HDR_TONEMAP` (`renodrt` default, `aces`, `dice`,
+//! The settings: `SCARLETT_HDR_TONEMAP` (`renodrt` default, `aces`, `dice`,
 //! `reinhard`, `vanilla`: the game's own curve with the grading, `off`: the
-//! game's picture untouched), `LARP_HDR_PEAK_NITS` (0 or unset: the display's
-//! peak as Windows reports it, `LARP_HDR_MAX_NITS` where set), and the grading
-//! (`LARP_HDR_EXPOSURE`, `_HIGHLIGHTS`, `_SHADOWS`, `_CONTRAST`,
+//! game's picture untouched), `SCARLETT_HDR_PEAK_NITS` (0 or unset: the display's
+//! peak as Windows reports it, `SCARLETT_HDR_MAX_NITS` where set), and the grading
+//! (`SCARLETT_HDR_EXPOSURE`, `_HIGHLIGHTS`, `_SHADOWS`, `_CONTRAST`,
 //! `_SATURATION`, `_HIGHLIGHT_SATURATION`, `_BLOWOUT`, `_FLARE`,
 //! `_HUE_CORRECTION`, `_GRADE_STRENGTH`, `_VIGNETTE`; for `renodx`, RenoDX's own RenoDRT: `_WHITE_CLIP`,
 //! `_GAMMA_CORRECTION` (none, 2.2, 2.4), `_HUE_PROCESSOR` (oklab, ictcp, dtucs), `_PER_CHANNEL`), and the scene's paper
-//! white `LARP_HDR_GAME_NITS` (203; the HUD's is `LARP_HDR_PAPER_WHITE`). They change
+//! white `SCARLETT_HDR_GAME_NITS` (203; the HUD's is `SCARLETT_HDR_PAPER_WHITE`). They change
 //! at any time ([`set`], the F10 menu); the shaders read them at their next
 //! draw. Only where the game draws in HDR do they do anything: the shaders
-//! test its HDR flag. `LARP_VIGNETTE=0` starts the screen vignette at zero
+//! test its HDR flag. `SCARLETT_VIGNETTE=0` starts the screen vignette at zero
 //! in both output modes. The F10 vignette field can change it in HDR.
 
 use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
@@ -66,7 +66,7 @@ pub enum Field {
     /// Above 0.5: RenoDX's upgrade (`UpgradeToneMap` against a neutral RenoDRT to the LUT's own peak);
     /// else composite LUT2 decompression, for an A/B.
     RenoDxUpgrade = 23,
-    /// The HDR10 output's dither where the game's own is off, in 10-bit steps (`LARP_HDR_DITHER`, 1; 0 none).
+    /// The HDR10 output's dither where the game's own is off, in 10-bit steps (`SCARLETT_HDR_DITHER`, 1; 0 none).
     Dither = 24,
     VignetteOverride = 25,
 }
@@ -81,7 +81,7 @@ static DEFAULTS: [AtomicU32; LAYER_CONSTANTS_DWORDS as usize] = [const { AtomicU
 static PEAK_GIVEN_AT_START: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// The peak was given (not the display's).
 static PEAK_GIVEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-/// Non-peak HDR brightness multiplier (`LARP_HDR_BRIGHTNESS`, default `1.0`, clamped `0.25..=4.0`),
+/// Non-peak HDR brightness multiplier (`SCARLETT_HDR_BRIGHTNESS`, default `1.0`, clamped `0.25..=4.0`),
 /// composed onto `Field::Exposure` at CBV upload so HDR400 displays can lift midtones without
 /// changing `PeakNits` or altering `Field::Exposure` independently.
 static BRIGHTNESS: AtomicU32 = AtomicU32::new(1.0f32.to_bits());
@@ -121,49 +121,49 @@ fn get(field: Field) -> f32 {
 /// Read the initial settings from the environment.
 fn start() {
     STARTED.call_once(|| {
-        let mapper = std::env::var("LARP_HDR_TONEMAP").unwrap_or_default();
+        let mapper = std::env::var("SCARLETT_HDR_TONEMAP").unwrap_or_default();
         put(Field::ToneMapper, tone_mapper_of(&mapper).unwrap_or(0.0));
-        let peak = env_f32("LARP_HDR_PEAK_NITS").filter(|&n| n > 0.0);
+        let peak = env_f32("SCARLETT_HDR_PEAK_NITS").filter(|&n| n > 0.0);
         PEAK_GIVEN.store(peak.is_some(), Relaxed);
         put(Field::PeakNits, peak.unwrap_or(1000.0).clamp(100.0, 10000.0));
-        put(Field::GameNits, env_f32("LARP_HDR_GAME_NITS").unwrap_or(203.0).clamp(40.0, 1000.0));
+        put(Field::GameNits, env_f32("SCARLETT_HDR_GAME_NITS").unwrap_or(203.0).clamp(40.0, 1000.0));
         VALUES[Field::HeapViewSlot as usize].store(HEAP_VIEW_SLOT, Relaxed);
         for (field, name, default, lo, hi) in [
-            (Field::Exposure, "LARP_HDR_EXPOSURE", 1.0, 0.05, 8.0),
-            (Field::Highlights, "LARP_HDR_HIGHLIGHTS", 1.0, 0.0, 4.0),
-            (Field::Shadows, "LARP_HDR_SHADOWS", 1.0, 0.0, 4.0),
-            (Field::Contrast, "LARP_HDR_CONTRAST", 1.0, 0.0, 4.0),
-            (Field::Saturation, "LARP_HDR_SATURATION", 1.0, 0.0, 4.0),
-            (Field::HighlightSaturation, "LARP_HDR_HIGHLIGHT_SATURATION", 1.0, 0.0, 4.0),
-            (Field::Blowout, "LARP_HDR_BLOWOUT", 0.0, 0.0, 1.0),
-            (Field::Flare, "LARP_HDR_FLARE", 0.0, 0.0, 1.0),
-            (Field::HueCorrection, "LARP_HDR_HUE_CORRECTION", 1.0, 0.0, 1.0),
-            (Field::GradeStrength, "LARP_HDR_GRADE_STRENGTH", 1.0, 0.0, 2.0),
+            (Field::Exposure, "SCARLETT_HDR_EXPOSURE", 1.0, 0.05, 8.0),
+            (Field::Highlights, "SCARLETT_HDR_HIGHLIGHTS", 1.0, 0.0, 4.0),
+            (Field::Shadows, "SCARLETT_HDR_SHADOWS", 1.0, 0.0, 4.0),
+            (Field::Contrast, "SCARLETT_HDR_CONTRAST", 1.0, 0.0, 4.0),
+            (Field::Saturation, "SCARLETT_HDR_SATURATION", 1.0, 0.0, 4.0),
+            (Field::HighlightSaturation, "SCARLETT_HDR_HIGHLIGHT_SATURATION", 1.0, 0.0, 4.0),
+            (Field::Blowout, "SCARLETT_HDR_BLOWOUT", 0.0, 0.0, 1.0),
+            (Field::Flare, "SCARLETT_HDR_FLARE", 0.0, 0.0, 1.0),
+            (Field::HueCorrection, "SCARLETT_HDR_HUE_CORRECTION", 1.0, 0.0, 1.0),
+            (Field::GradeStrength, "SCARLETT_HDR_GRADE_STRENGTH", 1.0, 0.0, 2.0),
         ] {
             put(field, env_f32(name).unwrap_or(default).clamp(lo, hi));
         }
         let vignette_off = vignette_off();
         put(Field::VignetteOverride, f32::from(vignette_off));
         put(Field::Vignette, initial_vignette(vignette_off, env_f32("LARP_HDR_VIGNETTE")));
-        put(Field::WhiteClip, env_f32("LARP_HDR_WHITE_CLIP").unwrap_or(100.0).clamp(1.0, 500.0));
-        let gamma = std::env::var("LARP_HDR_GAMMA_CORRECTION").unwrap_or_default();
+        put(Field::WhiteClip, env_f32("SCARLETT_HDR_WHITE_CLIP").unwrap_or(100.0).clamp(1.0, 500.0));
+        let gamma = std::env::var("SCARLETT_HDR_GAMMA_CORRECTION").unwrap_or_default();
         put(Field::GammaCorrection, match gamma.trim() { "2.2" | "1" => 1.0, "2.4" | "2" => 2.0, _ => 0.0 });
-        let hue = std::env::var("LARP_HDR_HUE_PROCESSOR").unwrap_or_default();
+        let hue = std::env::var("SCARLETT_HDR_HUE_PROCESSOR").unwrap_or_default();
         put(Field::HueProcessor, match hue.trim().to_ascii_lowercase().as_str() { "ictcp" | "1" => 1.0, "dtucs" | "darktable" | "2" => 2.0, _ => 0.0 });
-        put(Field::PerChannel, if std::env::var("LARP_HDR_PER_CHANNEL").is_ok_and(|v| v.trim() == "1") { 1.0 } else { 0.0 });
+        put(Field::PerChannel, if std::env::var("SCARLETT_HDR_PER_CHANNEL").is_ok_and(|v| v.trim() == "1") { 1.0 } else { 0.0 });
         // RenoDX's upgrade, neutral by default (11 Dec: nothing moved from the game's grade): no blowout
         // restoration, the graded saturation kept, and no hue pull.
         for (field, name, default) in [
-            (Field::BlowoutRestoration, "LARP_HDR_BLOWOUT_RESTORATION", 0.0),
-            (Field::SaturationCorrection, "LARP_HDR_SATURATION_CORRECTION", 1.0),
-            (Field::GradeHueCorrection, "LARP_HDR_GRADE_HUE_CORRECTION", 0.0),
+            (Field::BlowoutRestoration, "SCARLETT_HDR_BLOWOUT_RESTORATION", 0.0),
+            (Field::SaturationCorrection, "SCARLETT_HDR_SATURATION_CORRECTION", 1.0),
+            (Field::GradeHueCorrection, "SCARLETT_HDR_GRADE_HUE_CORRECTION", 0.0),
         ] {
             put(field, env_f32(name).unwrap_or(default).clamp(0.0, 1.0));
         }
-        put(Field::Dither, env_f32("LARP_HDR_DITHER").unwrap_or(1.0).clamp(0.0, 4.0));
-        put(Field::RenoDxUpgrade, if std::env::var("LARP_HDR_RENODX_UPGRADE").is_ok_and(|v| matches!(v.trim(), "0" | "off")) { 0.0 } else { 1.0 });
+        put(Field::Dither, env_f32("SCARLETT_HDR_DITHER").unwrap_or(1.0).clamp(0.0, 4.0));
+        put(Field::RenoDxUpgrade, if std::env::var("SCARLETT_HDR_RENODX_UPGRADE").is_ok_and(|v| matches!(v.trim(), "0" | "off")) { 0.0 } else { 1.0 });
         put(Field::Flags, if wanted() { 1.0 } else { 0.0 });
-        let brightness = env_f32("LARP_HDR_BRIGHTNESS").unwrap_or(1.0).clamp(0.25, 4.0);
+        let brightness = env_f32("SCARLETT_HDR_BRIGHTNESS").unwrap_or(1.0).clamp(0.25, 4.0);
         BRIGHTNESS.store(brightness.to_bits(), Relaxed);
         BRIGHTNESS_DEFAULT.store(brightness.to_bits(), Relaxed);
         if let Some(p) = peak {
@@ -240,7 +240,7 @@ pub(crate) fn constants() -> [u32; LAYER_CONSTANTS_DWORDS as usize] {
     FIRST.call_once(|| tracing::info!("HDR tone mapping: a shader draws with the layer's constants (b13 space50)"));
     let mut values = VALUES.each_ref().map(|v| v.load(Relaxed));
     values[Field::HeapViewSlot as usize] = larp_shader::emit::heap_view_slot();
-    // The display's peak as Windows reports it (with `LARP_HDR_MAX_NITS`),
+    // The display's peak as Windows reports it (with `SCARLETT_HDR_MAX_NITS`),
     // unless one was given.
     if !PEAK_GIVEN.load(Relaxed)
         && let Some([_, max, _]) = crate::hdr::display_info()
@@ -269,7 +269,7 @@ pub(crate) fn constants() -> [u32; LAYER_CONSTANTS_DWORDS as usize] {
     values
 }
 
-/// Current non-peak HDR brightness multiplier (`LARP_HDR_BRIGHTNESS`, default `1.0`).
+/// Current non-peak HDR brightness multiplier (`SCARLETT_HDR_BRIGHTNESS`, default `1.0`).
 pub fn brightness() -> f32 {
     start();
     f32::from_bits(BRIGHTNESS.load(Relaxed))
@@ -402,7 +402,7 @@ pub fn peak_in_use() -> f32 {
 }
 
 /// Explicit user-configured peak brightness in nits when set by `lmb.toml`, `settings.ini`,
-/// F10, or `LARP_HDR_PEAK_NITS`; `None` when following the display.
+/// F10, or `SCARLETT_HDR_PEAK_NITS`; `None` when following the display.
 pub fn explicit_peak_nits() -> Option<f32> {
     start();
     PEAK_GIVEN.load(Relaxed).then(|| get(Field::PeakNits))

@@ -7,10 +7,10 @@
 //!   roughness/remap vectors (`1 / (e1 - e0) = NaN`), keeps `+0x6B4DF58` (`SR_UPSCALE`) synchronized
 //!   with active GI tier (eliminates the 8x8 blue/purple dot grid on cars/metal), and clears
 //!   aliased tile-list pointers before `SR_DESTROY` (`+0x358D170`) to prevent double-free crashes.
-//! - **Experimental RT (`LARP_RT_EXPERIMENTAL=default|on|off`):** strictly opt-in; off when unset
+//! - **Experimental RT (`SCARLETT_RT_EXPERIMENTAL=default|on|off`):** strictly opt-in; off when unset
 //!   or `default`/`auto` (always-on Q3/NaN/SR_DESTROY guards remain active); only `on`/`1`/`true`
 //!   enables Q2+/Q3 experimental RT.
-//! - **Live denoiser preset (`LARP_RT_ULTRA=auto|crisp|max|raw|rr|off`):** off when unset (always-on
+//! - **Live denoiser preset (`SCARLETT_RT_ULTRA=auto|crisp|max|raw|rr|off`):** off when unset (always-on
 //!   Q3/SR_DESTROY crash guards remain active); `auto`/`crisp`/`max`/`raw`/`rr` opt into tuning.
 
 use std::sync::OnceLock;
@@ -157,7 +157,7 @@ const RR_LIGHT: Tune = Tune {
 
 const NAMES: [&str; 5] = ["off", "crisp", "max", "raw", "auto"];
 
-/// Parses `LARP_RT_ULTRA`: 0 off/stock/keep (default when unset), 1 crisp, 2 max, 3 raw/rr, 4 auto (Crisp).
+/// Parses `SCARLETT_RT_ULTRA`: 0 off/stock/keep (default when unset), 1 crisp, 2 max, 3 raw/rr, 4 auto (Crisp).
 pub(crate) fn parse_mode(value: Option<&str>) -> u32 {
     match value.map(|v| v.trim().to_ascii_lowercase()).as_deref() {
         None | Some("") | Some("off" | "0" | "false" | "stock" | "keep") => 0,
@@ -166,7 +166,7 @@ pub(crate) fn parse_mode(value: Option<&str>) -> u32 {
         Some("max") => 2,
         Some("raw" | "rr") => 3,
         Some(other) => {
-            tracing::warn!("LARP_RT_ULTRA={other}: expected auto, crisp, max, raw, rr, stock, keep, or off; leaving off");
+            tracing::warn!("SCARLETT_RT_ULTRA={other}: expected auto, crisp, max, raw, rr, stock, keep, or off; leaving off");
             0
         }
     }
@@ -180,12 +180,12 @@ pub(crate) fn explicit_env_set(value: Option<&str>) -> bool {
 
 fn explicit_mode_configured() -> bool {
     static EXPLICIT: OnceLock<bool> = OnceLock::new();
-    *EXPLICIT.get_or_init(|| explicit_env_set(std::env::var("LARP_RT_ULTRA").ok().as_deref()))
+    *EXPLICIT.get_or_init(|| explicit_env_set(std::env::var("SCARLETT_RT_ULTRA").ok().as_deref()))
 }
 
 fn mode() -> u32 {
     static MODE: OnceLock<u32> = OnceLock::new();
-    *MODE.get_or_init(|| parse_mode(std::env::var("LARP_RT_ULTRA").ok().as_deref()))
+    *MODE.get_or_init(|| parse_mode(std::env::var("SCARLETT_RT_ULTRA").ok().as_deref()))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -205,23 +205,23 @@ fn parse_rr_denoiser(value: Option<&str>) -> RrDenoiser {
 
 fn rr_denoiser() -> RrDenoiser {
     static ASKED: OnceLock<RrDenoiser> = OnceLock::new();
-    *ASKED.get_or_init(|| parse_rr_denoiser(std::env::var("LARP_RR_DENOISER").ok().as_deref()))
+    *ASKED.get_or_init(|| parse_rr_denoiser(std::env::var("SCARLETT_RR_DENOISER").ok().as_deref()))
 }
 
 fn q3_probes() -> (i32, i32, f32) {
     static P: OnceLock<(i32, i32, f32)> = OnceLock::new();
-    *P.get_or_init(|| match std::env::var("LARP_RT_Q3_PROBES").as_deref().map(str::trim) {
+    *P.get_or_init(|| match std::env::var("SCARLETT_RT_Q3_PROBES").as_deref().map(str::trim) {
         Ok("16") => (16, 2, 2.0),
         Ok("8") => (8, 1, 4.0),
         Ok("" | "32") | Err(_) => (32, 4, 2.0),
         Ok(other) => {
-            tracing::warn!("LARP_RT_Q3_PROBES={other}: expected 32, 16, or 8; defaulting to 32");
+            tracing::warn!("SCARLETT_RT_Q3_PROBES={other}: expected 32, 16, or 8; defaulting to 32");
             (32, 4, 2.0)
         }
     })
 }
 
-/// Resolves `LARP_RT_EXPERIMENTAL` (`off` | `default` | `on`; strictly opt-in).
+/// Resolves `SCARLETT_RT_EXPERIMENTAL` (`off` | `default` | `on`; strictly opt-in).
 /// Only explicit `1`/`on`/`true` enables Q2+/Q3 experimental RT; unset, `default`,
 /// and `auto` all keep experimental RT off while Layer 1 Q3/NaN/SR_DESTROY guards stay active.
 pub(crate) fn experimental_for(env: Option<&str>, _adapter: Option<(u32, u64)>) -> bool {
@@ -229,14 +229,14 @@ pub(crate) fn experimental_for(env: Option<&str>, _adapter: Option<(u32, u64)>) 
         None | Some("") | Some("0" | "off" | "false" | "default" | "auto") => false,
         Some("1" | "on" | "true") => true,
         Some(other) => {
-            tracing::warn!("LARP_RT_EXPERIMENTAL={other}: expected on, off, or default; leaving off");
+            tracing::warn!("SCARLETT_RT_EXPERIMENTAL={other}: expected on, off, or default; leaving off");
             false
         }
     }
 }
 
 fn experimental_asked() -> bool {
-    let env = std::env::var("LARP_RT_EXPERIMENTAL").ok();
+    let env = std::env::var("SCARLETT_RT_EXPERIMENTAL").ok();
     let adapter = larp_gpu::adapter_info();
     let on = experimental_for(env.as_deref(), adapter);
     if let Some((vendor, vram)) = adapter {
@@ -244,7 +244,7 @@ fn experimental_asked() -> bool {
             vendor_id = format_args!("{vendor:#06x}"),
             vram_mb = vram >> 20,
             experimental_rt = on,
-            "RT Ultra: native GPU adapter detection for LARP_RT_EXPERIMENTAL"
+            "RT Ultra: native GPU adapter detection for SCARLETT_RT_EXPERIMENTAL"
         );
     }
     on
@@ -381,7 +381,7 @@ unsafe fn sync_upscale(base: usize) {
     }
 }
 
-/// Opt-in override (`LARP_RT_PROBE_ATLAS_32=1`) for raising the radiance cache
+/// Opt-in override (`SCARLETT_RT_PROBE_ATLAS_32=1`) for raising the radiance cache
 /// probe atlas from stock 16 to 32. Off by default because 32 breaks interior
 /// mirror reflections (render phase 43 neon pink/blue blowout).
 fn parse_probe_atlas_32(raw: Option<&str>) -> bool {
@@ -391,7 +391,7 @@ fn parse_probe_atlas_32(raw: Option<&str>) -> bool {
 
 fn probe_atlas_32_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| parse_probe_atlas_32(std::env::var("LARP_RT_PROBE_ATLAS_32").ok().as_deref()))
+    *ON.get_or_init(|| parse_probe_atlas_32(std::env::var("SCARLETT_RT_PROBE_ATLAS_32").ok().as_deref()))
 }
 
 unsafe fn write_q3_row(base: usize, reset_clamp: bool) {
@@ -405,7 +405,7 @@ unsafe fn write_q3_row(base: usize, reset_clamp: bool) {
         write(base, Q3_CAPS[1], cap);
         write(base, Q3_CAPS[2], passes);
         // Clamp Q3 probe atlas (Q3 + 0xF0, natively 32) to stock 16 unless
-        // explicitly opted in so LARP_RT_GI_ULTRA=1 does not break mirrors.
+        // explicitly opted in so SCARLETT_RT_GI_ULTRA=1 does not break mirrors.
         if !probe_atlas_32_enabled() {
             write(base, Q3 + 0xF0, 16i32);
         }
@@ -483,7 +483,7 @@ pub fn install(base: usize) {
         tracing::info!(
             guarded,
             rr_denoiser = ?rr_denoiser(),
-            "RT Ultra: always-on Q3 guards active; LARP_RR_DENOISER override armed for DLSS Ray Reconstruction"
+            "RT Ultra: always-on Q3 guards active; SCARLETT_RR_DENOISER override armed for DLSS Ray Reconstruction"
         );
         return;
     }
@@ -515,7 +515,7 @@ pub fn install(base: usize) {
     }
     if m != 0 {
         TUNING.store(true, Relaxed);
-        tracing::info!(preset = NAMES[m as usize], "RT Ultra: live denoiser preset enabled (LARP_RT_ULTRA)");
+        tracing::info!(preset = NAMES[m as usize], "RT Ultra: live denoiser preset enabled (SCARLETT_RT_ULTRA)");
     }
 }
 
@@ -528,7 +528,7 @@ fn tune_for_mode(m: u32) -> (u32, Tune) {
 }
 
 /// Resolves the active per-frame denoiser preset:
-/// - Explicit `LARP_RT_ULTRA` (`crisp`/`max`/`raw`/`rr`/`auto`, or explicit `stock`/`keep`) always wins.
+/// - Explicit `SCARLETT_RT_ULTRA` (`crisp`/`max`/`raw`/`rr`/`auto`, or explicit `stock`/`keep`) always wins.
 fn effective_tune(
     explicit_mode: u32,
     explicit_set: bool,

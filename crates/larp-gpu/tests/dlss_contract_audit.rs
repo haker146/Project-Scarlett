@@ -52,7 +52,7 @@ fn contract_auto_mip_bias_holds_dlss_scales_at_the_floor_and_dlaa_at_zero() {
         );
     }
 
-    // Manual LARP_SECONDARY_MIP_BIAS override remains intact.
+    // Manual SCARLETT_SECONDARY_MIP_BIAS override remains intact.
     assert_eq!(sampler::parse_secondary_mip_bias(None), None);
     assert_eq!(sampler::parse_secondary_mip_bias(Some("raw")), Some(0.0));
     assert_eq!(sampler::parse_secondary_mip_bias(Some("native")), Some(0.0));
@@ -61,7 +61,7 @@ fn contract_auto_mip_bias_holds_dlss_scales_at_the_floor_and_dlaa_at_zero() {
 
 #[test]
 fn contract_query_phase_count_follows_the_area_ratio_under_dlss_and_rr() {
-    assert!(std::env::var_os("LARP_DLSS_JITTER_32").is_none(), "pins the default phase floor: unset LARP_DLSS_JITTER_32");
+    assert!(std::env::var_os("SCARLETT_DLSS_JITTER_32").is_none(), "pins the default phase floor: unset SCARLETT_DLSS_JITTER_32");
     // Pure helper contract across all standard upscaler scales (4K output).
     let expected = [(7680_u32, 8), (3840, 8), (2960, 13), (2560, 18), (2224, 23), (1920, 32), (1280, 72)];
     for (render_w, phases) in expected {
@@ -252,8 +252,8 @@ fn contract_launcher_presets_and_launch_ps1_match_v071_defaults() {
 
     let launch_ps1 = include_str!("../../../packaging/frontier-launcher/bin/launch.ps1");
     assert!(
-        !launch_ps1.contains("$env:LARP_DLSS_REACTIVE = '0'"),
-        "launch.ps1 still forces LARP_DLSS_REACTIVE = '0'"
+        !launch_ps1.contains("$env:SCARLETT_DLSS_REACTIVE = '0'"),
+        "launch.ps1 still forces SCARLETT_DLSS_REACTIVE = '0'"
     );
 }
 

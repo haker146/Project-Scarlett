@@ -97,19 +97,19 @@ pub(super) fn wait(a: &mut AppState) -> Result<Action> {
     a.poll()
 }
 fn smoke(source: &Path, out: &Path) -> Result<String> {
-    let spec = if std::env::var("LARP_SMOKE_SIZE").as_deref() == Ok("1024x680") {
+    let spec = if std::env::var("SCARLETT_SMOKE_SIZE").as_deref() == Ok("1024x680") {
         OutputSpec::new(1024, 680, 1)
     } else {
         SPEC
     };
     let temp = tempfile::tempdir_in(out)?;
     let root = temp.path();
-    let art = std::env::var_os("LARP_SMOKE_ART")
+    let art = std::env::var_os("SCARLETT_SMOKE_ART")
         .map(PathBuf::from)
         .unwrap_or(core::state_dir()?.join("art"));
     let dropin = source.join("bin/version.json").is_file();
     let mut a = fixture(root, dropin.then_some(source), art)?;
-    if std::env::var_os("LARP_SMOKE_ART").is_some() {
+    if std::env::var_os("SCARLETT_SMOKE_ART").is_some() {
         ensure!(a.art.join("launcher_hero.png").is_file() && a.art.join("logo.png").is_file());
     }
     #[cfg(windows)]
@@ -138,7 +138,7 @@ fn smoke(source: &Path, out: &Path) -> Result<String> {
     };
     a.goto(Page::Setup(1));
     draw(&mut a, "01_firerun")?;
-    if std::env::var_os("LARP_SMOKE_ART").is_some() {
+    if std::env::var_os("SCARLETT_SMOKE_ART").is_some() {
         ensure!(a.custom_art && a.logo_art, "Art decoding failed")
     }
     a.input(Input::Pad(4096))?;
@@ -379,7 +379,7 @@ fn smoke_exercises_all_destinations() -> Result<()> {
 }
 #[test]
 fn idle_title_fixture() {
-    if std::env::var_os("LARP_IDLE_FIXTURE").is_some() {
+    if std::env::var_os("SCARLETT_IDLE_FIXTURE").is_some() {
         std::io::stdin().read_line(&mut String::new()).unwrap();
     }
 }

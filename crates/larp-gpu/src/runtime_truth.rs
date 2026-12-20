@@ -441,7 +441,7 @@ mod tests {
     #[test]
     fn runtime_truth_json_emits_perf_flags_sources_and_modules() {
         let mut lmb = HashSet::new();
-        lmb.insert("LARP_WDDM_BATCH".to_owned());
+        lmb.insert("SCARLETT_WDDM_BATCH".to_owned());
         let meta = HostRuntimeMeta {
             winmm_proxy: true,
             mfg_loaded: false,
@@ -459,7 +459,7 @@ mod tests {
             sha256: Some(sha256_hex(b"proxy")),
         }];
         let json = build_json(Path::new(r"C:\Games\Larp"), &lmb, &meta, Some(&mods));
-        assert!(json.contains("\"LARP_WDDM_BATCH\""));
+        assert!(json.contains("\"SCARLETT_WDDM_BATCH\""));
         assert!(json.contains("\"source\": \"lmb_toml\""));
         assert!(json.contains("\"winmm_proxy\": true"));
         assert!(json.contains("\"nv_heap_mb\": 1024"));

@@ -3,7 +3,7 @@
 //! polls sleep where its render thread ends a frame and where one of its
 //! pools has run out, and only the place tells those apart.
 //!
-//! The optional `LARP_WAIT_SPIN_US` setting lets all title-imported non-alertable single-object waits poll briefly
+//! The optional `SCARLETT_WAIT_SPIN_US` setting lets all title-imported non-alertable single-object waits poll briefly
 //! before blocking; it has no caller-RVA filter. It is off by default; see the FAQ before enabling it.
 #![allow(non_snake_case)]
 
@@ -59,7 +59,7 @@ impl PacerTimer {
         use windows_sys::Win32::System::Threading::{
             CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, CreateWaitableTimerExW,
         };
-        let enabled = std::env::var("LARP_AUDIO_PACER_HIRES").ok().is_none_or(|s| s.trim() != "0");
+        let enabled = std::env::var("SCARLETT_AUDIO_PACER_HIRES").ok().is_none_or(|s| s.trim() != "0");
         if !enabled {
             return None;
         }
@@ -145,7 +145,7 @@ fn parse_wait_spin_us(raw: Option<&str>) -> u32 {
 fn wait_spin_us() -> u32 {
     static SPIN_US: OnceLock<u32> = OnceLock::new();
     *SPIN_US.get_or_init(|| {
-        let raw = std::env::var("LARP_WAIT_SPIN_US").ok();
+        let raw = std::env::var("SCARLETT_WAIT_SPIN_US").ok();
         let requested = raw
             .as_deref()
             .and_then(|value| value.trim().parse::<u32>().ok());
@@ -156,11 +156,11 @@ fn wait_spin_us() -> u32 {
                 tracing::warn!(
                     requested_us = requested,
                     max_us = MAX_WAIT_SPIN_US,
-                    "LARP_WAIT_SPIN_US was clamped"
+                    "SCARLETT_WAIT_SPIN_US was clamped"
                 );
             }
         } else if raw.is_some() {
-            tracing::warn!("invalid LARP_WAIT_SPIN_US; wait polling remains disabled");
+            tracing::warn!("invalid SCARLETT_WAIT_SPIN_US; wait polling remains disabled");
         }
 
         if spin_us != 0 {

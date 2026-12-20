@@ -24,13 +24,13 @@ fn dispatch(hash: u32, end_title: impl FnOnce()) -> bool {
 }
 
 pub(super) fn enabled() -> bool {
-    wanted(std::env::var("LARP_EXIT_GAME").ok().as_deref())
+    wanted(std::env::var("SCARLETT_EXIT_GAME").ok().as_deref())
 }
 
 pub(super) fn install() -> Result<(), &'static str> {
     crate::scriptevents::register(received)?;
     tracing::info!(
-        "pause menu: Exit Game ends the title (LARP_EXIT_GAME=0 leaves it to the title)"
+        "pause menu: Exit Game ends the title (SCARLETT_EXIT_GAME=0 leaves it to the title)"
     );
     Ok(())
 }

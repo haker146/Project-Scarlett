@@ -17,10 +17,10 @@ static REPORTED: AtomicBool = AtomicBool::new(false);
 
 /// Arms the report of a streamed resource whose pointer falls outside its
 /// map, said before the title stops at its fixup trap (1.0.2.1 only);
-/// `LARP_FIXUP_MISS_REPORT=0` leaves it off.
+/// `SCARLETT_FIXUP_MISS_REPORT=0` leaves it off.
 pub fn report_fixup_misses(base: usize, hash: &blake3::Hash) {
-    if !crate::crash::default_on(std::env::var("LARP_FIXUP_MISS_REPORT").ok().as_deref()) {
-        tracing::info!("resource fixup report: off (LARP_FIXUP_MISS_REPORT=0)");
+    if !crate::crash::default_on(std::env::var("SCARLETT_FIXUP_MISS_REPORT").ok().as_deref()) {
+        tracing::info!("resource fixup report: off (SCARLETT_FIXUP_MISS_REPORT=0)");
         return;
     }
     match crate::hooks::fixup_miss_site(base, hash) {

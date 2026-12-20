@@ -252,7 +252,7 @@ const EIGHT_GB_AUTO_CEIL: u64 = 4000 << 20;
 const EIGHT_GB_FG_HIGHRES_AUTO_CEIL: u64 = 3200 << 20;
 /// Nominal 8 GiB VRAM upper bound (covers 8192 MiB cards with minor driver variance).
 const EIGHT_GB_VRAM_MAX: u64 = (8 << 30) + (512 << 20);
-/// Minimum host physical RAM required before `LARP_STREAM_POOL_12G=1` may raise
+/// Minimum host physical RAM required before `SCARLETT_STREAM_POOL_12G=1` may raise
 /// the stream pool budget above stock (prevents pagefile thrash on 16 GiB RAM PCs).
 const STREAM_POOL_12G_MIN_RAM: u64 = 24 << 30;
 
@@ -390,7 +390,7 @@ fn budget_from(from: u8) -> &'static str {
     match from {
         BUDGET_ASKED => "asked for at launch",
         BUDGET_AUTO => "automatic for this card's memory",
-        BUDGET_UNLOCKED => "unlocked for >=14 GiB VRAM (LARP_STREAM_POOL_12G)",
+        BUDGET_UNLOCKED => "unlocked for >=14 GiB VRAM (SCARLETT_STREAM_POOL_12G)",
         _ => "the title's own",
     }
 }
@@ -434,16 +434,16 @@ fn parse_stream_pool_12g(raw: Option<&str>) -> bool {
         .is_none_or(|v| matches!(v.to_ascii_lowercase().as_str(), "1" | "true" | "on" | "yes"))
 }
 
-/// `LARP_STREAM_POOL_12G=1` (default ON on >=14 GiB VRAM adapters): unlocks the
+/// `SCARLETT_STREAM_POOL_12G=1` (default ON on >=14 GiB VRAM adapters): unlocks the
 /// streaming pool above Series X's 6.09 GiB cap up to 12 GiB (scaled within 60%
 /// of dedicated VRAM and 75% of the reserved pager arena), strictly interlocked
 /// with the `0x20CF700` `0x7FFF` safety clamp.
 pub fn stream_pool_12g_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        let on = parse_stream_pool_12g(std::env::var("LARP_STREAM_POOL_12G").ok().as_deref());
+        let on = parse_stream_pool_12g(std::env::var("SCARLETT_STREAM_POOL_12G").ok().as_deref());
         if on {
-            tracing::info!("streamed memory: 12 GiB stream-pool unlock armed (LARP_STREAM_POOL_12G=1)");
+            tracing::info!("streamed memory: 12 GiB stream-pool unlock armed (SCARLETT_STREAM_POOL_12G=1)");
         }
         on
     })
@@ -474,7 +474,7 @@ pub fn clamp_mip_job_free_bytes(free_bytes: i64) -> u64 {
 
 fn stream_pool_16g_cap_enabled() -> bool {
     static CAP: OnceLock<bool> = OnceLock::new();
-    crate::perf_flags::env_bool_default_on(&CAP, "LARP_STREAM_POOL_16G_CAP", "cap the mid-tier stream pool at 8 GiB")
+    crate::perf_flags::env_bool_default_on(&CAP, "SCARLETT_STREAM_POOL_16G_CAP", "cap the mid-tier stream pool at 8 GiB")
 }
 
 fn resolve_unlocked_stream_budget(
@@ -528,13 +528,13 @@ fn lower_budget() {
                 tracing::info!(
                     total_ram_mib = total_ram >> 20,
                     title_budget_mib = own >> 20,
-                    "streamed memory: keeping title stream pool budget on <=16 GiB system RAM to prevent pagefile thrash (refusing LARP_STREAM_POOL_12G=1)"
+                    "streamed memory: keeping title stream pool budget on <=16 GiB system RAM to prevent pagefile thrash (refusing SCARLETT_STREAM_POOL_12G=1)"
                 );
                 return;
             }
             if !MIP_JOB_CLAMP_INSTALLED.load(std::sync::atomic::Ordering::Acquire) {
                 tracing::error!(
-                    "streamed memory: refusing LARP_STREAM_POOL_12G=1 unlock because the mandatory 0x20CF700 0x7FFF clamp detour is not installed; keeping title budget ({} MB)",
+                    "streamed memory: refusing SCARLETT_STREAM_POOL_12G=1 unlock because the mandatory 0x20CF700 0x7FFF clamp detour is not installed; keeping title budget ({} MB)",
                     own >> 20
                 );
                 return;
@@ -564,7 +564,7 @@ fn lower_budget() {
                             .join(", ")
                     };
                     tracing::info!(
-                        "streamed memory: unlocked pool budget from {} MB to {} MB (LARP_STREAM_POOL_12G=1, 0x20CF700 0x7FFF clamp active), category budgets from [{}] MB to [{}] MB",
+                        "streamed memory: unlocked pool budget from {} MB to {} MB (SCARLETT_STREAM_POOL_12G=1, 0x20CF700 0x7FFF clamp active), category budgets from [{}] MB to [{}] MB",
                         own >> 20,
                         target >> 20,
                         mb(0),
@@ -577,7 +577,7 @@ fn lower_budget() {
                         own_mb = own >> 20,
                         reserved_mb = reserved >> 20,
                         physical_mb = physical >> 20,
-                        "streamed memory: LARP_STREAM_POOL_12G=1 capped at or below title budget; keeping title budget"
+                        "streamed memory: SCARLETT_STREAM_POOL_12G=1 capped at or below title budget; keeping title budget"
                     );
                     return;
                 }
@@ -1643,11 +1643,11 @@ fn parse_refusal_park(raw: Option<&str>) -> bool {
     raw.is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "on" | "true" | "yes"))
 }
 
-/// `LARP_REFUSAL_PARK=1`: parks past the refusal streak burst on the Condvar
+/// `SCARLETT_REFUSAL_PARK=1`: parks past the refusal streak burst on the Condvar
 /// wait instead of yielding the core. Read once.
 fn refusal_park() -> bool {
     static PARK: OnceLock<bool> = OnceLock::new();
-    *PARK.get_or_init(|| parse_refusal_park(std::env::var("LARP_REFUSAL_PARK").ok().as_deref()))
+    *PARK.get_or_init(|| parse_refusal_park(std::env::var("SCARLETT_REFUSAL_PARK").ok().as_deref()))
 }
 
 /// Called after releasing the title lock and arena state. The epoch is
@@ -1658,7 +1658,7 @@ fn backoff_refusal(kind: RefusalKind, epoch: u64, timeout: Duration, on_wait: im
 
 /// Default refusal backoff: past the burst threshold, yield the core via
 /// `std::thread::yield_now()` instead of parking (which rounds up to the OS
-/// timer tick on Windows), unless `LARP_REFUSAL_PARK=1` opts into Condvar parking.
+/// timer tick on Windows), unless `SCARLETT_REFUSAL_PARK=1` opts into Condvar parking.
 fn backoff_refusal_in_game(kind: RefusalKind, epoch: u64) {
     if refusal_park() {
         let _ = backoff_refusal(kind, epoch, REFUSAL_BACKOFF, || {});
@@ -2315,7 +2315,7 @@ mod tests {
     fn xess_fg_2x_at_a_configured_1440p_caps_an_eight_gb_card_before_the_first_present() {
         const MIB: u64 = 1 << 20;
         let xess_fg_2 = fg_requested(0, false, true, false);
-        assert!(xess_fg_2, "LARP_XESS_FG=2 is known at open, before Intel's swap chain presents");
+        assert!(xess_fg_2, "SCARLETT_XESS_FG=2 is known at open, before Intel's swap chain presents");
         assert!(!fg_requested(0, false, false, false));
         let size = fg_output_size(None, Some([2560, 1440]), None, || Some([1920, 1080]));
         assert_eq!(size, Some([2560, 1440]), "the configured size wins over the display before a present");

@@ -1,4 +1,4 @@
-//! Opt-in 2 MiB OS large-page support (`LARP_LARGE_PAGES=0|auto|1`, default `0`,
+//! Opt-in 2 MiB OS large-page support (`SCARLETT_LARGE_PAGES=0|auto|1`, default `0`,
 //! and `W7-MIMALLOC-LARGEPAGES`).
 //!
 //! On Zen 5 9850X3D (64-entry L1 dTLB: 256 KiB reach at 4 KiB pages vs 128 MiB
@@ -28,9 +28,9 @@ use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicU64, AtomicUsize, Ordering};
 
 /// Environment variable controlling 2 MiB large pages (`0|auto|1`, default `0`).
-pub const ENV: &str = "LARP_LARGE_PAGES";
+pub const ENV: &str = "SCARLETT_LARGE_PAGES";
 
-/// `LARP_OPT_ACTIVE` toggle alias (`W7-MIMALLOC-LARGEPAGES=1` -> `Auto` when `LARP_LARGE_PAGES` is unset).
+/// `LARP_OPT_ACTIVE` toggle alias (`W7-MIMALLOC-LARGEPAGES=1` -> `Auto` when `SCARLETT_LARGE_PAGES` is unset).
 pub const OPT_ID: &str = "W7-MIMALLOC-LARGEPAGES";
 
 /// Standard x86_64 Windows large-page size (`2 MiB`).
@@ -54,7 +54,7 @@ pub const ERROR_NOT_ALL_ASSIGNED_CODE: u32 = 1300;
 
 const WORDS: [&str; 9] = ["0", "off", "false", "no", "auto", "1", "on", "true", "yes"];
 
-/// Requested large-page policy (`LARP_LARGE_PAGES`).
+/// Requested large-page policy (`SCARLETT_LARGE_PAGES`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum LargePageMode {
     /// Default (`0`): never request `SeLockMemoryPrivilege` or `MEM_LARGE_PAGES`.
@@ -66,7 +66,7 @@ pub enum LargePageMode {
     On,
 }
 
-/// Parses `LARP_LARGE_PAGES` (`0|auto|1`) with `W7-MIMALLOC-LARGEPAGES` fallback when unset.
+/// Parses `SCARLETT_LARGE_PAGES` (`0|auto|1`) with `W7-MIMALLOC-LARGEPAGES` fallback when unset.
 /// Unknown words log a warning via [`crate::switch::word_in`] and fail closed to [`LargePageMode::Off`].
 pub fn parse_mode(env_val: Option<&OsStr>, opt_enabled: bool) -> LargePageMode {
     let has_non_empty = env_val.is_some_and(|v| !v.to_string_lossy().trim().is_empty());
@@ -322,7 +322,7 @@ fn probe_lock_memory_privilege_os() -> PrivilegeProbe {
 
 /// Zero-heap-allocation pre-`main` probe called from `.CRT$XIM` (before `mimalloc`'s
 /// `.CRT$XIU` initializer) so `mi_option_allow_large_os_pages` is enabled **only**
-/// when `LARP_LARGE_PAGES=auto|1` (or `W7-MIMALLOC-LARGEPAGES=1`) AND
+/// when `SCARLETT_LARGE_PAGES=auto|1` (or `W7-MIMALLOC-LARGEPAGES=1`) AND
 /// `SeLockMemoryPrivilege` + `GetLargePageMinimum()` succeed.
 #[cfg(windows)]
 pub fn preinit_probe_raw() -> bool {
@@ -331,7 +331,7 @@ pub fn preinit_probe_raw() -> bool {
         fn GetEnvironmentVariableW(lpName: *const u16, lpBuffer: *mut u16, nSize: u32) -> u32;
     }
 
-    // "LARP_LARGE_PAGES\0"
+    // "SCARLETT_LARGE_PAGES\0"
     const ENV_WIDE: [u16; 17] = [
         b'L' as u16, b'A' as u16, b'R' as u16, b'P' as u16, b'_' as u16,
         b'L' as u16, b'A' as u16, b'R' as u16, b'G' as u16, b'E' as u16, b'_' as u16,
@@ -457,7 +457,7 @@ pub fn status() -> LargePagesStatus {
         if mode == LargePageMode::Off {
             tracing::info!(
                 mode = "off",
-                "large pages: disabled (LARP_LARGE_PAGES=0 default)"
+                "large pages: disabled (SCARLETT_LARGE_PAGES=0 default)"
             );
             return LargePagesStatus {
                 mode,
@@ -554,7 +554,7 @@ fn try_virtual_alloc_large_raw(_min_bytes: usize, _page_min: usize) -> Option<(N
 }
 
 #[cfg(windows)]
-const GUEST_ENV: &str = "LARP_GUEST_LARGE_PAGES";
+const GUEST_ENV: &str = "SCARLETT_GUEST_LARGE_PAGES";
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum GuestPageFallback {
@@ -592,7 +592,7 @@ pub fn try_guest_slab(bytes: usize) -> Result<(NonNull<u8>, usize), GuestPageFal
         MEM_COMMIT, MEM_LARGE_PAGES, MEM_RESERVE, PAGE_READWRITE, VirtualAlloc,
     };
 
-    // The guest switch is independent of LARP_LARGE_PAGES, which controls
+    // The guest switch is independent of SCARLETT_LARGE_PAGES, which controls
     // the host allocator and explicit host buffers.
     if !guest_enabled() {
         return Err(GuestPageFallback::Disabled);
@@ -729,7 +729,7 @@ unsafe impl Sync for VirtualBuffer {}
 
 impl VirtualBuffer {
     /// Allocates `len` zero-initialized bytes, using 2 MiB `MEM_LARGE_PAGES` if
-    /// `LARP_LARGE_PAGES=auto|1` is active and `len >= 2 MiB`, otherwise 4 KiB pages.
+    /// `SCARLETT_LARGE_PAGES=auto|1` is active and `len >= 2 MiB`, otherwise 4 KiB pages.
     pub fn alloc(len: usize) -> io::Result<Self> {
         let try_large = is_active() && len >= DEFAULT_LARGE_PAGE_BYTES;
         Self::alloc_with_options(len, try_large, MEM_RESERVE_FLAG | MEM_COMMIT_FLAG, false)

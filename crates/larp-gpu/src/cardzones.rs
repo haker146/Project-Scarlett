@@ -1,6 +1,6 @@
 //! Where the card's time goes: as zones in the profiler (builds that are
 //! its client, `larp_tracy::ON`), and in any build with
-//! `LARP_CARD_TIMES` set as sums by what ran, printed with the frame
+//! `SCARLETT_CARD_TIMES` set as sums by what ran, printed with the frame
 //! line ([`report`]). Nothing otherwise.
 //!
 //! A host list recorded while a profiler is connected, or with the sums
@@ -54,7 +54,7 @@
 //! NVIDIA driver. What the copy queue costs the host queues is in the time
 //! their submissions stand behind a wait for it ([`behind`]).
 //!
-//! The sums (`LARP_CARD_TIMES`, [`times`]): each stretch between two
+//! The sums (`SCARLETT_CARD_TIMES`, [`times`]): each stretch between two
 //! timestamps is added to its mark's name when the list lands, by queue, and
 //! the frame line is followed by the heaviest forty. Dispatches go under
 //! their program, and with the sums on so do draws, under their pipeline's
@@ -111,18 +111,18 @@ pub(crate) const START: &str = "list start, before a draw or dispatch";
 /// hold otherwise.
 pub(crate) const AFTER_UPSCALER: &str = "the title's work behind its upscaler dispatch";
 
-/// Cached `LARP_CARD_TIMES` state: `0` = uninitialized, `1` = off, `2` = on.
+/// Cached `SCARLETT_CARD_TIMES` state: `0` = uninitialized, `1` = off, `2` = on.
 static TIMES_STATE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
 
 #[cold]
 #[inline(never)]
 fn init_times() -> bool {
-    let on = std::env::var("LARP_CARD_TIMES").is_ok_and(|value| !value.is_empty() && value != "0");
+    let on = std::env::var("SCARLETT_CARD_TIMES").is_ok_and(|value| !value.is_empty() && value != "0");
     TIMES_STATE.store(if on { 2 } else { 1 }, Ordering::Relaxed);
     on
 }
 
-/// Whether the card's time is summed by what ran (`LARP_CARD_TIMES`
+/// Whether the card's time is summed by what ran (`SCARLETT_CARD_TIMES`
 /// set and not 0). Inlined as a single `Relaxed` byte load so disabled-stats
 /// callers (`tablefill::add`, `descriptor::stage::ways::add`) avoid 700M+
 /// out-of-line `OnceLock` calls per minute.
@@ -858,7 +858,7 @@ fn between(queue: usize, late: u64) -> Gaps {
     gaps
 }
 
-/// With `LARP_CARD_TIMES`, behind the frame line: the card's time since
+/// With `SCARLETT_CARD_TIMES`, behind the frame line: the card's time since
 /// the last report by what ran, over the frames presented since. Per queue the sum of all
 /// stretches a frame and the marks full lists did not take; then the
 /// heaviest forty kinds of both queues with their milliseconds a frame,
@@ -953,7 +953,7 @@ pub(crate) fn report() {
     last_stage.sort_by(|a, b| b.1.total_cmp(&a.1));
     let draws: Vec<String> = last_stage.iter().take(30).map(|(name, ms)| format!("{name} {ms:.3}")).collect();
     tracing::info!(
-        "the card's time by what ran (LARP_CARD_TIMES), per frame over {frames:.0} frames: graphics queue {:.2} ms in {} kinds, compute \
+        "the card's time by what ran (SCARLETT_CARD_TIMES), per frame over {frames:.0} frames: graphics queue {:.2} ms in {} kinds, compute \
          queue {:.2} ms in {} kinds, {:.1} marks not taken (list full); the heaviest as ms a frame (stretches a \
          frame, the longest stretch in ms): {}; the draws of all pipelines by their last stage's program (the pixel \
          program where there is one), the heaviest thirty of {} as ms a frame: {}",
@@ -971,7 +971,7 @@ pub(crate) fn report() {
     crate::descriptor::stage::ways::report(frames);
     if !stood.is_empty() {
         tracing::info!(
-            "the time submissions stood sent and not begun (LARP_CARD_TIMES), per frame over {frames:.0} frames, by the \
+            "the time submissions stood sent and not begun (SCARLETT_CARD_TIMES), per frame over {frames:.0} frames, by the \
              waits put on their queue ahead of them: {}",
             stood.join("; ")
         );
@@ -998,13 +998,13 @@ pub(crate) fn pipeline(p: &crate::pipeline::host::HostPipeline) -> Cow<'static, 
 }
 
 /// A program's name in a mark: the name the names file gives its hash
-/// (`LARP_SHADER_NAMES`: a file of lines `hash<TAB>name`, read once),
+/// (`SCARLETT_SHADER_NAMES`: a file of lines `hash<TAB>name`, read once),
 /// else its stage and hash. With the sums on, the stage and hash follow a
 /// name: the sums are read to find a program by.
 pub(crate) fn program(stage: &str, hash: &str) -> Cow<'static, str> {
     static NAMES: OnceLock<std::collections::HashMap<String, String>> = OnceLock::new();
     let names = NAMES.get_or_init(|| {
-        let text = std::env::var_os("LARP_SHADER_NAMES").and_then(|path| std::fs::read_to_string(path).ok());
+        let text = std::env::var_os("SCARLETT_SHADER_NAMES").and_then(|path| std::fs::read_to_string(path).ok());
         text.iter()
             .flat_map(|t| t.lines())
             .filter_map(|line| {

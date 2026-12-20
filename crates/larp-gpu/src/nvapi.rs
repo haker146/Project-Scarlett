@@ -8,7 +8,7 @@
 //! is verified against BAR1 / DXGI local segment deltas.
 //!
 //! Opt-in via the F10 menu (`nvapi_cvv = on` in `settings.ini`, takes effect on next start) or
-//! `LARP_CVV=1` (off by default).
+//! `SCARLETT_CVV=1` (off by default).
 
 use std::ffi::c_void;
 use std::marker::PhantomData;
@@ -137,7 +137,7 @@ fn parse_env_bool(value: &str) -> Option<bool> {
 }
 
 pub(crate) fn cvv_asked() -> bool {
-    if let Ok(v) = std::env::var("LARP_CVV")
+    if let Ok(v) = std::env::var("SCARLETT_CVV")
         && let Some(parsed) = parse_env_bool(&v)
     {
         return parsed;
@@ -1301,7 +1301,7 @@ pub fn tracked_bar1_free_bytes() -> u64 {
 }
 
 /// Total bytes of NVAPI CPU-visible video memory reported for `device`, cached once per process.
-/// Opt-in via F10 (`nvapi_cvv = on`) or `LARP_CVV=1`.
+/// Opt-in via F10 (`nvapi_cvv = on`) or `SCARLETT_CVV=1`.
 pub(crate) fn cpu_visible_vidmem(device: &ID3D12Device) -> Option<u64> {
     static TOTAL: OnceLock<Option<u64>> = OnceLock::new();
     *TOTAL.get_or_init(|| {
@@ -1525,7 +1525,7 @@ mod tests {
         // SAFETY: this ignored test runs alone in a fresh test process.
         unsafe {
             std::env::set_var("LARP_RT_NVAPI_NATIVE", "1");
-            std::env::set_var("LARP_SM_6_10", "0");
+            std::env::set_var("SCARLETT_SM_6_10", "0");
         }
         crate::host::host().expect("Wine D3D12 device");
         qualify_rt_positions();

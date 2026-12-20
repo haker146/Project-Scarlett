@@ -69,13 +69,13 @@ impl<T> Home<T> {
 /// Reset allocators currently held across all threads' [`Home`] pools, by kind.
 static HOME_FREE_COUNT: [AtomicUsize; 2] = [const { AtomicUsize::new(0) }; 2];
 
-/// `LARP_ALLOCATOR_AFFINE=0` reverts to the global shared `FREE` stack instead
+/// `SCARLETT_ALLOCATOR_AFFINE=0` reverts to the global shared `FREE` stack instead
 /// of per-thread affine [`Home`] pools (default ON).
 fn allocator_affine_on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| {
         !matches!(
-            std::env::var("LARP_ALLOCATOR_AFFINE").ok().as_deref().map(str::trim),
+            std::env::var("SCARLETT_ALLOCATOR_AFFINE").ok().as_deref().map(str::trim),
             Some("0" | "false" | "off" | "no")
         )
     })
@@ -158,14 +158,14 @@ fn lock(pooled: &Pooled) -> std::sync::MutexGuard<'_, State> {
 /// Allocators reset, with no list recorded from them, by kind.
 static FREE: Mutex<[Vec<Arc<Pooled>>; 2]> = Mutex::new([Vec::new(), Vec::new()]);
 
-/// `LARP_ALLOCATOR_TRIM=0` disables 1-by-1 release of peak-spiked / excess
+/// `SCARLETT_ALLOCATOR_TRIM=0` disables 1-by-1 release of peak-spiked / excess
 /// command allocators (default ON: frees permanently inflated NVIDIA UMD
 /// commit after heavy loading frames).
 fn allocator_trim_on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| {
         !matches!(
-            std::env::var("LARP_ALLOCATOR_TRIM").ok().as_deref().map(str::trim),
+            std::env::var("SCARLETT_ALLOCATOR_TRIM").ok().as_deref().map(str::trim),
             Some("0" | "false" | "off" | "no")
         )
     })
@@ -175,10 +175,10 @@ fn allocator_recycle_on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| {
         let enabled = !matches!(
-            std::env::var("LARP_V2_ALLOC_RECYCLE").ok().as_deref().map(str::trim),
+            std::env::var("SCARLETT_V2_ALLOC_RECYCLE").ok().as_deref().map(str::trim),
             Some("0" | "false" | "off" | "no")
         );
-        tracing::info!(enabled, "allocators: v2 command allocator recycle after 256 resets (LARP_V2_ALLOC_RECYCLE)");
+        tracing::info!(enabled, "allocators: v2 command allocator recycle after 256 resets (SCARLETT_V2_ALLOC_RECYCLE)");
         enabled
     })
 }
@@ -200,21 +200,21 @@ const FREE_CAP: usize = 24;
 const SPIKE_LISTS_OPT: u32 = 512;
 const FREE_CAP_OPT: usize = 96;
 
-/// `LARP_ALLOCATOR_POOL_OPT=0` reverts to the legacy `SPIKE_LISTS=64 / FREE_CAP=24`
+/// `SCARLETT_ALLOCATOR_POOL_OPT=0` reverts to the legacy `SPIKE_LISTS=64 / FREE_CAP=24`
 /// trim thresholds (default ON: prevents 8-worker per-frame command-allocator
 /// destroy/recreate churn and NVIDIA `WaitForSynchronizationObjectFromCpu` stalls).
 fn allocator_pool_opt_on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| {
         !matches!(
-            std::env::var("LARP_ALLOCATOR_POOL_OPT").ok().as_deref().map(str::trim),
+            std::env::var("SCARLETT_ALLOCATOR_POOL_OPT").ok().as_deref().map(str::trim),
             Some("0" | "false" | "off" | "no")
         )
     })
 }
 
 /// Resets an allocator no lease and no thread holds and keeps it for reuse
-/// (returned to its owning thread's [`Home`] pool when `LARP_ALLOCATOR_AFFINE`
+/// (returned to its owning thread's [`Home`] pool when `SCARLETT_ALLOCATOR_AFFINE`
 /// is ON, else to the global `FREE` stack), or drops it 1-by-1 when it spiked
 /// past the spike threshold or the free pool is full.
 fn free(pooled: Arc<Pooled>) {

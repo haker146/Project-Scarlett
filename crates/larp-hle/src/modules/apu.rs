@@ -46,14 +46,14 @@ fn parse_opt_toggle(raw: Option<&str>) -> Option<bool> {
     }
 }
 
-/// Explicit async offload override. When unset, `LARP_ASYNC_OPUS` applies.
+/// Explicit async offload override. When unset, `SCARLETT_ASYNC_OPUS` applies.
 fn apu_ahead_override() -> Option<bool> {
     static OVERRIDE: OnceLock<Option<bool>> = OnceLock::new();
-    *OVERRIDE.get_or_init(|| parse_opt_toggle(std::env::var("LARP_APU_AHEAD").ok().as_deref()))
+    *OVERRIDE.get_or_init(|| parse_opt_toggle(std::env::var("SCARLETT_APU_AHEAD").ok().as_deref()))
 }
 
 /// Runtime toggle for offloading `PROCESS` commands onto the async Opus
-/// pool (`LARP_APU_AHEAD=1|0` overrides; otherwise `LARP_ASYNC_OPUS=0` forces
+/// pool (`SCARLETT_APU_AHEAD=1|0` overrides; otherwise `SCARLETT_ASYNC_OPUS=0` forces
 /// synchronous decode on the caller thread).
 fn async_opus_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
@@ -63,7 +63,7 @@ fn async_opus_enabled() -> bool {
             v
         } else {
             !matches!(
-                std::env::var("LARP_ASYNC_OPUS")
+                std::env::var("SCARLETT_ASYNC_OPUS")
                     .ok()
                     .map(|v| v.trim().to_ascii_lowercase())
                     .as_deref(),
@@ -73,7 +73,7 @@ fn async_opus_enabled() -> bool {
         tracing::info!(
             async_opus = on,
             apu_ahead = ?ahead,
-            "audio decoder: async Opus worker pool (LARP_APU_AHEAD / LARP_ASYNC_OPUS)"
+            "audio decoder: async Opus worker pool (SCARLETT_APU_AHEAD / SCARLETT_ASYNC_OPUS)"
         );
         on
     })
@@ -140,14 +140,14 @@ fn run_opus_job(job: OpusJob) {
     }
 }
 
-/// Runtime toggle for native SIMD C `libopus` (`LARP_NATIVE_OPUS=0` falls back
+/// Runtime toggle for native SIMD C `libopus` (`SCARLETT_NATIVE_OPUS=0` falls back
 /// to pure-Rust `opus-pure` for clean A/B benchmarking).
 #[cfg(native_opus)]
 fn use_native_opus() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
         let on = !matches!(
-            std::env::var("LARP_NATIVE_OPUS").ok().as_deref().map(str::trim),
+            std::env::var("SCARLETT_NATIVE_OPUS").ok().as_deref().map(str::trim),
             Some("0" | "false" | "off" | "no")
         );
         tracing::info!(native_opus = on, "audio decoder: Opus backend selected");
@@ -249,21 +249,21 @@ fn parse_opus_cache_mb(raw: Option<&str>) -> usize {
 fn opus_cache_limit_bytes() -> usize {
     static LIMIT: OnceLock<usize> = OnceLock::new();
     *LIMIT.get_or_init(|| {
-        parse_opus_cache_mb(std::env::var("LARP_OPUS_CACHE_MB").ok().as_deref()) * 1024 * 1024
+        parse_opus_cache_mb(std::env::var("SCARLETT_OPUS_CACHE_MB").ok().as_deref()) * 1024 * 1024
     })
 }
 
-/// Runtime opt-in for decoded Opus PCM caching (`LARP_OPUS_CACHE=1`; default OFF).
+/// Runtime opt-in for decoded Opus PCM caching (`SCARLETT_OPUS_CACHE=1`; default OFF).
 fn opus_cache_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        let on = parse_opt_toggle(std::env::var("LARP_OPUS_CACHE").ok().as_deref())
+        let on = parse_opt_toggle(std::env::var("SCARLETT_OPUS_CACHE").ok().as_deref())
             .unwrap_or(false);
         if on {
             tracing::info!(
                 opus_cache = on,
                 limit_mb = opus_cache_limit_bytes() / (1024 * 1024),
-                "audio decoder: Opus PCM cache enabled (LARP_OPUS_CACHE)"
+                "audio decoder: Opus PCM cache enabled (SCARLETT_OPUS_CACHE)"
             );
         }
         on
@@ -1346,7 +1346,7 @@ impl Converter {
     }
 }
 
-/// `LARP_VOICE_LOG=<ms>`: every `ms`, a line per active stream with the
+/// `SCARLETT_VOICE_LOG=<ms>`: every `ms`, a line per active stream with the
 /// frames decoded for it since it was activated (`None`: deactivated).
 #[cfg(feature = "diagnostics")]
 fn opus_log(connection: *const Connection, stream: usize, frames: Option<u32>) {

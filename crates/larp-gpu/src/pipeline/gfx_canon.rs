@@ -12,7 +12,7 @@ use super::host::{
     root_signature_dwords,
 };
 
-pub(crate) const GFX_UNIFIED_ROOT_ENV: &str = "LARP_GFX_UNIFIED_ROOT";
+pub(crate) const GFX_UNIFIED_ROOT_ENV: &str = "SCARLETT_GFX_UNIFIED_ROOT";
 
 pub(crate) const MS_USER_DATA_MAX: u32 = 4;
 pub(crate) const VS_USER_DATA_MAX: u32 = 8;
@@ -221,7 +221,7 @@ fn unified_root_from(raw: Option<&str>) -> bool {
 
 fn stats() -> bool {
     static ENABLED: OnceLock<bool> = OnceLock::new();
-    crate::perf_flags::env_bool_default_off(&ENABLED, "LARP_GFX_ROOT_STATS", "graphics root argument counters")
+    crate::perf_flags::env_bool_default_off(&ENABLED, "SCARLETT_GFX_ROOT_STATS", "graphics root argument counters")
 }
 
 static COUNTERS: [AtomicU64; 6] = [const { AtomicU64::new(0) }; 6];

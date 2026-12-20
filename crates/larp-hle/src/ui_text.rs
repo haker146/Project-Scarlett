@@ -126,7 +126,7 @@ static DEV_OVERRIDES_ACTIVE: AtomicBool = AtomicBool::new(false);
 static DEV_OVERRIDES: LazyLock<RwLock<HashMap<u32, &'static CStr>>> =
     LazyLock::new(|| RwLock::new(HashMap::new()));
 
-/// Replaces active dev-only UI text overrides (`LARP_DEV_UI_OVERRIDE`).
+/// Replaces active dev-only UI text overrides (`SCARLETT_DEV_UI_OVERRIDE`).
 /// Strings are retained for the process lifetime so title pointers stay valid.
 pub fn set_dev_overrides(overrides: HashMap<u32, String>) -> Result<usize, &'static str> {
     let mut next = HashMap::with_capacity(overrides.len());

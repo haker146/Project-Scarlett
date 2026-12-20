@@ -92,18 +92,18 @@ pub fn check(
         return Ok(());
     }
     let gen_name = env
-        .get("LARP_FRAME_GENERATOR")
+        .get("SCARLETT_FRAME_GENERATOR")
         .or_else(|| game.get("frame_generator"))
         .map(|s| s.to_ascii_lowercase())
         .unwrap_or_default();
     let fg_val = env
-        .get("LARP_FRAME_GENERATION")
+        .get("SCARLETT_FRAME_GENERATION")
         .or_else(|| game.get("frame_generation"))
         .map(String::as_str)
         .unwrap_or("off");
     let streamline_needed = fg_active(fg_val)
         && env
-            .get("LARP_FG_BACKEND")
+            .get("SCARLETT_FG_BACKEND")
             .is_some_and(|s| s == "streamline")
         && gen_name != "skodar";
     if streamline_needed {
@@ -122,7 +122,7 @@ pub fn check(
         verify(&dlssg, true).context("invalid nvngx_dlssg.dll")?;
     }
     let up = env
-        .get("LARP_UPSCALER")
+        .get("SCARLETT_UPSCALER")
         .or_else(|| game.get("upscaler"))
         .map(|v| v.to_ascii_lowercase())
         .unwrap_or_default();

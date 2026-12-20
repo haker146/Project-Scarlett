@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       build_v3:
-        description: "Also build generic x86-64-v3 larp.exe (dist profile)"
+        description: "Also build generic x86-64-v3 scarlett.exe (dist profile)"
         required: false
         type: boolean
         default: false
@@ -23,6 +23,12 @@ permissions:
 concurrency:
   group: build-win64-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  AGILITY_SDK_VERSION: "1.620.2"
+  DLSS_VERSION: "310.9.16"
+  STREAMLINE_VERSION: "2.14.16"
+  STREAMLINE_SHA256: "32041e51db0cab709a271b72a352281b690c2abbd669a827809401a5dd23956b"
 
 jobs:
   build-win64:
@@ -56,6 +62,128 @@ jobs:
             }
           }
           clang-cl --version
+
+      - name: Cache official redistributable SDKs
+        id: sdk-cache
+        uses: actions/cache@v4
+        with:
+          path: .ci-sdk-cache
+          key: win64-sdks-agility-${{ env.AGILITY_SDK_VERSION }}-dlss-${{ env.DLSS_VERSION }}-sl-${{ env.STREAMLINE_VERSION }}
+
+      - name: Download & verify official redistributables (Agility SDK, DLSS, Streamline)
+        run: |
+          $ErrorActionPreference = "Stop"
+          $ProgressPreference = "SilentlyContinue"
+          $cache = ".ci-sdk-cache"
+          New-Item -ItemType Directory -Force -Path $cache | Out-Null
+
+          # 1. Microsoft DirectX 12 Agility SDK 1.620.2 (NuGet)
+          $agilityZip = Join-Path $cache "Microsoft.Direct3D.D3D12.$env:AGILITY_SDK_VERSION.zip"
+          if (-not (Test-Path $agilityZip)) {
+            $url = "https://www.nuget.org/api/v2/package/Microsoft.Direct3D.D3D12/$env:AGILITY_SDK_VERSION"
+            Write-Host "Downloading Agility SDK from $url ..."
+            Invoke-WebRequest -Uri $url -OutFile $agilityZip -UseBasicParsing
+          }
+
+          # 2. NVIDIA Streamline SDK 2.14.16 (GitHub Release, pinned SHA-256)
+          $slZip = Join-Path $cache "streamline-sdk-v$env:STREAMLINE_VERSION.zip"
+          if (-not (Test-Path $slZip)) {
+            $url = "https://github.com/NVIDIA-RTX/Streamline/releases/download/v$env:STREAMLINE_VERSION/streamline-sdk-v$env:STREAMLINE_VERSION.zip"
+            Write-Host "Downloading Streamline SDK from $url ..."
+            Invoke-WebRequest -Uri $url -OutFile $slZip -UseBasicParsing
+          }
+          $slHash = (Get-FileHash $slZip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($slHash -ne $env:STREAMLINE_SHA256) {
+            Remove-Item $slZip -Force
+            throw "Streamline SDK SHA-256 mismatch: expected $env:STREAMLINE_SHA256, got $slHash"
+          }
+
+          # 3. NVIDIA DLSS 310.9.16 (GitHub tag archive; falls back to shallow git/LFS if needed)
+          $dlssZip = Join-Path $cache "dlss-v$env:DLSS_VERSION.zip"
+          if (-not (Test-Path $dlssZip)) {
+            $url = "https://github.com/NVIDIA/DLSS/archive/refs/tags/v$env:DLSS_VERSION.zip"
+            Write-Host "Downloading DLSS SDK from $url ..."
+            Invoke-WebRequest -Uri $url -OutFile $dlssZip -UseBasicParsing
+          }
+
+          # Extract & stage into .ci-sdk-staged (clean)
+          $staged = ".ci-sdk-staged"
+          if (Test-Path $staged) { Remove-Item $staged -Recurse -Force }
+          $agilityEx = Join-Path $staged "agility"
+          $slEx = Join-Path $staged "streamline"
+          $dlssEx = Join-Path $staged "dlss"
+          Expand-Archive -Path $agilityZip -DestinationPath $agilityEx -Force
+          Expand-Archive -Path $slZip -DestinationPath $slEx -Force
+          Expand-Archive -Path $dlssZip -DestinationPath $dlssEx -Force
+
+          # Verify Authenticode helper
+          function Assert-Signed([string]$path, [string]$expectedOrg) {
+            $sig = Get-AuthenticodeSignature -FilePath $path
+            if ($sig.Status -ne "Valid") {
+              throw "Authenticode signature invalid for $path : $($sig.Status) ($($sig.StatusMessage))"
+            }
+            if ($expectedOrg -and $sig.SignerCertificate.Subject -notmatch $expectedOrg) {
+              throw "Unexpected signer for $path : $($sig.SignerCertificate.Subject)"
+            }
+            Write-Host "Verified Authenticode: $(Split-Path $path -Leaf) [$($sig.SignerCertificate.Subject)]"
+          }
+
+          $outD3D12 = Join-Path $staged "out\D3D12"
+          $outDlss = Join-Path $staged "out\dlss"
+          $outSl = Join-Path $staged "out\streamline"
+          New-Item -ItemType Directory -Force -Path $outD3D12, $outDlss, $outSl | Out-Null
+
+          # Stage Agility SDK x64 DLLs
+          foreach ($dll in @("D3D12Core.dll", "d3d12SDKLayers.dll")) {
+            $src = Join-Path $agilityEx "build\native\bin\x64\$dll"
+            if (-not (Test-Path $src)) {
+              $src = (Get-ChildItem -Path $agilityEx -Recurse -Filter $dll | Where-Object { $_.FullName -match "x64" } | Select-Object -First 1).FullName
+            }
+            if (-not $src) { throw "Missing $dll in Agility SDK $env:AGILITY_SDK_VERSION" }
+            $dst = Join-Path $outD3D12 $dll
+            Copy-Item $src $dst -Force
+            Assert-Signed $dst "Microsoft Corporation"
+          }
+          $agilityLic = Get-ChildItem -Path $agilityEx -Recurse -Include "LICENSE*", "THIRD*" | Select-Object -First 1
+          if ($agilityLic) { Copy-Item $agilityLic.FullName (Join-Path $outD3D12 "AgilitySDK.license.txt") -Force }
+
+          # Stage Streamline DLLs (production x64 only; exclude nvngx_dlss*.dll to deduplicate into bin\dlss\)
+          foreach ($dll in @("sl.interposer.dll", "sl.common.dll", "sl.dlss_g.dll", "sl.pcl.dll", "sl.reflex.dll")) {
+            $src = Get-ChildItem -Path $slEx -Recurse -Filter $dll | Where-Object { $_.FullName -match "\\bin\\x64\\" -and $_.FullName -notmatch "development" } | Select-Object -First 1
+            if (-not $src) {
+              $src = Get-ChildItem -Path $slEx -Recurse -Filter $dll | Where-Object { $_.FullName -match "x64" } | Select-Object -First 1
+            }
+            if (-not $src) { throw "Missing $dll in Streamline SDK $env:STREAMLINE_VERSION" }
+            $dst = Join-Path $outSl $dll
+            Copy-Item $src.FullName $dst -Force
+            Assert-Signed $dst "NVIDIA"
+          }
+          $slLic = Get-ChildItem -Path $slEx -Recurse -Filter "license*" | Select-Object -First 1
+          if ($slLic) { Copy-Item $slLic.FullName (Join-Path $outSl "Streamline.license.txt") -Force }
+
+          # Stage DLSS DLLs (deduplicated into bin\dlss\ only; search both DLSS archive & Streamline archive)
+          foreach ($dll in @("nvngx_dlss.dll", "nvngx_dlssd.dll", "nvngx_dlssg.dll")) {
+            $found = @($dlssEx, $slEx) | ForEach-Object {
+              Get-ChildItem -Path $_ -Recurse -Filter $dll -ErrorAction SilentlyContinue |
+                Where-Object { $_.Length -gt 1MB -and $_.FullName -match "x86_64|x64" -and $_.FullName -notmatch "dev" }
+            } | Select-Object -First 1
+            if (-not $found) {
+              # Fallback: check any matching file > 1MB regardless of folder name
+              $found = @($dlssEx, $slEx) | ForEach-Object {
+                Get-ChildItem -Path $_ -Recurse -Filter $dll -ErrorAction SilentlyContinue |
+                  Where-Object { $_.Length -gt 1MB }
+              } | Select-Object -First 1
+            }
+            if ($found) {
+              $dst = Join-Path $outDlss $dll
+              Copy-Item $found.FullName $dst -Force
+              Assert-Signed $dst "NVIDIA Corporation"
+            } else {
+              Write-Warning "$dll (>1MB) not found in DLSS/Streamline archives (likely Git LFS pointer); skipping in this run."
+            }
+          }
+          $dlssLic = Get-ChildItem -Path $dlssEx -Recurse -Filter "LICENSE*" | Select-Object -First 1
+          if ($dlssLic) { Copy-Item $dlssLic.FullName (Join-Path $outDlss "DLSS.license.txt") -Force }
 
       - name: Setup Rust toolchain (1.98.1)
         uses: dtolnay/rust-toolchain@master
@@ -103,19 +231,22 @@ jobs:
 
           $znver3 = "target\x86_64-pc-windows-msvc\release-znver3\larp.exe"
           Copy-Item $znver3 (Join-Path $bin "scarlett-znver3.exe")
-          Copy-Item $znver3 (Join-Path $bin "larp-znver3.exe")
 
           if ("${{ inputs.build_v3 }}" -eq "true") {
             $v3 = "target\x86_64-pc-windows-msvc\dist\larp.exe"
-            Copy-Item $v3 (Join-Path $bin "larp.exe")
+            Copy-Item $v3 (Join-Path $bin "scarlett.exe")
           } else {
-            Copy-Item $znver3 (Join-Path $bin "larp.exe")
+            Copy-Item $znver3 (Join-Path $bin "scarlett.exe")
           }
 
-          Copy-Item "launcher\target\x86_64-pc-windows-msvc\release\larp-launcher.exe" (Join-Path $out "larp-launcher.exe")
+          Copy-Item "launcher\target\x86_64-pc-windows-msvc\release\larp-launcher.exe" (Join-Path $out "scarlett-launcher.exe")
           Copy-Item "packaging\frontier-launcher\bin\presets" (Join-Path $bin "presets") -Recurse -ErrorAction SilentlyContinue
+          Copy-Item ".ci-sdk-staged\out\D3D12" (Join-Path $bin "D3D12") -Recurse -Force
+          Copy-Item ".ci-sdk-staged\out\dlss" (Join-Path $bin "dlss") -Recurse -Force
+          Copy-Item ".ci-sdk-staged\out\streamline" (Join-Path $bin "streamline") -Recurse -Force
           Copy-Item "tools\frame-report\frame_report.py" (Join-Path $out "frame_report.py")
           Copy-Item "README.md" (Join-Path $out "README.md")
+          Copy-Item "CREDITS.md" (Join-Path $out "CREDITS.md")
           Copy-Item "LICENSE" (Join-Path $out "LICENSE")
 
           $sha = git rev-parse --short HEAD
@@ -126,10 +257,11 @@ jobs:
           [System.IO.File]::WriteAllText((Join-Path $bin "version.json"), $versionJson, [System.Text.UTF8Encoding]::new($false))
 
           @(
-            "Project Scarlett (base: larp-more-better v0.7.0-experimental / 862f596)"
+            "Project Scarlett (start commit: 4851977)"
             "Commit: $sha"
             "Profile: release-znver3 (-C target-cpu=znver3, Fat LTO, codegen-units=1)"
             "Target: NVIDIA RTX 5070 (12 GB GDDR7) + AMD Ryzen 7 5700X3D (Zen 3)"
+            "Agility SDK: $env:AGILITY_SDK_VERSION | DLSS: $env:DLSS_VERSION | Streamline: $env:STREAMLINE_VERSION"
             "Build UTC: $([DateTime]::UtcNow.ToString('o'))"
           ) | Set-Content -Path (Join-Path $out "BUILD.txt") -Encoding UTF8
 
@@ -142,7 +274,7 @@ jobs:
       - name: Verify launcher recognizes packaged runtime
         run: |
           $out = Resolve-Path "artifact\Project-Scarlett-win64"
-          $inv = (& (Join-Path $out "larp-launcher.exe") --inventory | Out-String).Trim()
+          $inv = (& (Join-Path $out "scarlett-launcher.exe") --inventory | Out-String).Trim()
           Write-Host $inv
           if ($inv -notmatch "^Verified v0\.7\.0-scarlett-") {
             throw "Launcher inventory verification failed: $inv"

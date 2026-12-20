@@ -28,7 +28,7 @@ param(
     [string]$ToolEnv = '',
     # Set by the launcher's Play (which starts this with no window of its own): the file its build view
     # reads. This writes "check" at the start and "game" as the game starts; larp writes the shader build's
-    # progress into it between (LARP_PRECOMPILE_PROGRESS).
+    # progress into it between (SCARLETT_PRECOMPILE_PROGRESS).
     [string]$ProgressFile = '',
     [int64]$OverrideVramMb = -1,
     [int]$OverrideLogicalProcessors = -1,
@@ -51,7 +51,7 @@ if (-not $held) {
     Write-Host 'larp is already starting or running (another start holds it): this start stopped. Close the game first.'
     exit 1
 }
-# Linux (PowerShell 7 under linux/run.sh): larp.exe runs through Proton (umu-run), $env:LARP_LINUX_RUNNER.
+# Linux (PowerShell 7 under linux/run.sh): larp.exe runs through Proton (umu-run), $env:SCARLETT_LINUX_RUNNER.
 $onLinux = [bool](Get-Variable IsLinux -ValueOnly -ErrorAction SilentlyContinue)
 $bin = $PSScriptRoot
 $here = Split-Path -Parent $bin
@@ -229,17 +229,17 @@ function Get-HostCpuVariant([string]$BinDir) {
     $v3Exe = Join-Path $BinDir 'larp.exe'
     if (-not (Test-Path -LiteralPath $v3Exe -PathType Leaf)) { return 'x86-64-v3' }
     $was = $ErrorActionPreference
-    $prevNoMsgBox = $env:LARP_NO_MESSAGEBOX
+    $prevNoMsgBox = $env:SCARLETT_NO_MESSAGEBOX
     $ErrorActionPreference = 'Continue'
     try {
-        $env:LARP_NO_MESSAGEBOX = '1'
+        $env:SCARLETT_NO_MESSAGEBOX = '1'
         $raw = (& $v3Exe 'cpu-variant' 2>$null | ForEach-Object { "$_" }) -join "`n"
         $code = if ($null -ne $LASTEXITCODE) { [int]$LASTEXITCODE } else { 1 }
         return (Parse-CpuVariantOutput $raw $code)
     } catch {
         return 'x86-64-v3'
     } finally {
-        if ($null -eq $prevNoMsgBox) { Remove-Item Env:LARP_NO_MESSAGEBOX -ErrorAction SilentlyContinue } else { $env:LARP_NO_MESSAGEBOX = $prevNoMsgBox }
+        if ($null -eq $prevNoMsgBox) { Remove-Item Env:SCARLETT_NO_MESSAGEBOX -ErrorAction SilentlyContinue } else { $env:SCARLETT_NO_MESSAGEBOX = $prevNoMsgBox }
         $ErrorActionPreference = $was
     }
 }
@@ -256,17 +256,17 @@ function Resolve-CpuBinary(
     $z5 = Join-Path $BinDir 'larp-znver5.exe'
     $adl = Join-Path $BinDir 'larp-alderlake.exe'
     if ($CpuVariant -eq 'x86-64-v3') {
-        return [pscustomobject]@{ Exe = $v3; Message = 'CPU auto-select: LARP_CPU_VARIANT=x86-64-v3 -> using universal x86-64-v3 bin\larp.exe' }
+        return [pscustomobject]@{ Exe = $v3; Message = 'CPU auto-select: SCARLETT_CPU_VARIANT=x86-64-v3 -> using universal x86-64-v3 bin\larp.exe' }
     }
     if ($CpuVariant -eq 'znver5') {
         if ($HasZen5Exe) {
-            return [pscustomobject]@{ Exe = $z5; Message = 'CPU auto-select: LARP_CPU_VARIANT=znver5 -> bin\larp-znver5.exe' }
+            return [pscustomobject]@{ Exe = $z5; Message = 'CPU auto-select: SCARLETT_CPU_VARIANT=znver5 -> bin\larp-znver5.exe' }
         }
         return [pscustomobject]@{ Exe = $v3; Message = 'CPU auto-select: using universal x86-64-v3 bin\larp.exe' }
     }
     if ($CpuVariant -eq 'alderlake') {
         if ($HasAlderLakeExe) {
-            return [pscustomobject]@{ Exe = $adl; Message = 'CPU auto-select: LARP_CPU_VARIANT=alderlake -> bin\larp-alderlake.exe' }
+            return [pscustomobject]@{ Exe = $adl; Message = 'CPU auto-select: SCARLETT_CPU_VARIANT=alderlake -> bin\larp-alderlake.exe' }
         }
         return [pscustomobject]@{ Exe = $v3; Message = 'CPU auto-select: bin\larp-alderlake.exe not present -> falling back to universal x86-64-v3 bin\larp.exe' }
     }
@@ -282,13 +282,13 @@ function Resolve-CpuBinary(
 if ($Build -eq 'release') {
     $zen5Exe = Join-Path $bin 'larp-znver5.exe'
     $alderLakeExe = Join-Path $bin 'larp-alderlake.exe'
-    $cpuVariant = if ($env:LARP_CPU_VARIANT) { $env:LARP_CPU_VARIANT.Trim().ToLowerInvariant() } else { '' }
+    $cpuVariant = if ($env:SCARLETT_CPU_VARIANT) { $env:SCARLETT_CPU_VARIANT.Trim().ToLowerInvariant() } else { '' }
     $envIniEarly = Join-Path $here 'env.ini'
     if (Test-Path -LiteralPath $envIniEarly) {
         try {
             foreach ($line in [IO.File]::ReadAllLines($envIniEarly)) {
                 $t = ($line -split '#', 2)[0].Trim()
-                if ($t -cmatch '^LARP_CPU_VARIANT\s*=\s*(.*)$') {
+                if ($t -cmatch '^SCARLETT_CPU_VARIANT\s*=\s*(.*)$') {
                     $cpuVariant = $Matches[1].Trim().ToLowerInvariant()
                 }
             }
@@ -790,9 +790,9 @@ function Test-AmdAdapter([string]$AdapterName, [string]$DeviceId = '') {
 function Apply-AdapterRuntimeDefaults($Defaults, $Adapter) {
     if (-not $Defaults) { return }
     if ($Adapter -and (Test-AmdAdapter ([string]$Adapter.Name) ([string]$Adapter.DeviceId))) {
-        $Defaults['LARP_RT_OWN_COMPACTION'] = '0'
+        $Defaults['SCARLETT_RT_OWN_COMPACTION'] = '0'
     } elseif (-not $Adapter -or ($Adapter.DeviceId -notmatch '\bVEN_[0-9A-F]{4}\b' -and $Adapter.Name -notmatch '\b(NVIDIA|Intel)\b')) {
-        $Defaults['LARP_RT_OWN_COMPACTION'] = $null
+        $Defaults['SCARLETT_RT_OWN_COMPACTION'] = $null
     }
 }
 
@@ -813,28 +813,28 @@ function Get-HostRamMb([int64]$Override, [bool]$OnLinux) {
 
 function Apply-MemoryRuntimeDefaults($Defaults, $Options, [int64]$RamMb) {
     if ($Options['low_memory'] -eq 'on') {
-        $Defaults['LARP_PREWARM_TIER'] = 'essential'
-        $Defaults['LARP_KEEP_DRAWN_PIPELINES'] = '1'
-        $Defaults['LARP_KEEP_LASTING_PIPELINES'] = '0'
+        $Defaults['SCARLETT_PREWARM_TIER'] = 'essential'
+        $Defaults['SCARLETT_KEEP_DRAWN_PIPELINES'] = '1'
+        $Defaults['SCARLETT_KEEP_LASTING_PIPELINES'] = '0'
         $Defaults['LARP_SHED_DXIL'] = '1'
-        $Defaults['LARP_INFLATE_CACHE_MB'] = '0'
-        $Defaults['LARP_TEX_UPLOAD_BOUND_MB'] = '64'
-        $Defaults['LARP_COPY_SLABS_MB'] = '64'
-        $Defaults['LARP_WC_KEEP'] = '16'
+        $Defaults['SCARLETT_INFLATE_CACHE_MB'] = '0'
+        $Defaults['SCARLETT_TEX_UPLOAD_BOUND_MB'] = '64'
+        $Defaults['SCARLETT_COPY_SLABS_MB'] = '64'
+        $Defaults['SCARLETT_WC_KEEP'] = '16'
         return
     }
     if (($RamMb -gt 0 -and $RamMb -le 32768) -or $Options['pipeline_hold'] -eq 'drawn') {
-        $Defaults['LARP_KEEP_LASTING_PIPELINES'] = '0'
+        $Defaults['SCARLETT_KEEP_LASTING_PIPELINES'] = '0'
     }
     if ($RamMb -ge 22528 -and $RamMb -le 32768) {
-        $Defaults['LARP_INFLATE_CACHE_MB'] = '192'
+        $Defaults['SCARLETT_INFLATE_CACHE_MB'] = '192'
     }
 }
 
 function Get-MemoryModeSummary($Options) {
     $mode = if ($Options['low_memory'] -eq 'on') { 'Low RAM' } else { 'Auto' }
-    $names = @('LARP_PREWARM_TIER', 'LARP_KEEP_DRAWN_PIPELINES', 'LARP_KEEP_LASTING_PIPELINES', 'LARP_SHED_DXIL',
-        'LARP_INFLATE_CACHE_MB', 'LARP_TEX_UPLOAD_BOUND_MB', 'LARP_COPY_SLABS_MB', 'LARP_WC_KEEP', 'MIMALLOC_PURGE_DELAY')
+    $names = @('SCARLETT_PREWARM_TIER', 'SCARLETT_KEEP_DRAWN_PIPELINES', 'SCARLETT_KEEP_LASTING_PIPELINES', 'LARP_SHED_DXIL',
+        'SCARLETT_INFLATE_CACHE_MB', 'SCARLETT_TEX_UPLOAD_BOUND_MB', 'SCARLETT_COPY_SLABS_MB', 'SCARLETT_WC_KEEP', 'MIMALLOC_PURGE_DELAY')
     $values = foreach ($name in $names) {
         $value = [Environment]::GetEnvironmentVariable($name)
         "$name=$(if ($value) { $value } else { 'engine default' })"
@@ -943,8 +943,8 @@ $xess = $opt['xess_fg'] -ne 'off' -and (Get-Xess)
 # The output size. "monitor": the primary monitor's own size, in real pixels (not scaled by Windows' text size).
 $resolution = $opt['resolution']
 if ($resolution -eq 'monitor' -and $onLinux) {
-    # linux/run.sh measures the screen (xrandr / wlr-randr) into LARP_LINUX_SCREEN.
-    $resolution = if ($env:LARP_LINUX_SCREEN -match '^\d+x\d+$') { $env:LARP_LINUX_SCREEN } else { 'default' }
+    # linux/run.sh measures the screen (xrandr / wlr-randr) into SCARLETT_LINUX_SCREEN.
+    $resolution = if ($env:SCARLETT_LINUX_SCREEN -match '^\d+x\d+$') { $env:SCARLETT_LINUX_SCREEN } else { 'default' }
     Write-Host "resolution: $resolution (the screen, as linux/run.sh measured it)"
 } elseif ($resolution -eq 'monitor') {
     try {
@@ -993,124 +993,124 @@ if ($resolution -in $listed) {
 # Preserve explicit runtime overrides across the shell reset. Diagnostics also
 # keeps its timing, device-removed data and shader names switches.
 $runtimeDefaults = [ordered]@{
-    LARP_RT_OWN_COMPACTION = '1'
-    LARP_TABLE_MEMO = '1'
-    LARP_BUDGET_ZERO_AT_CLOSE = '1'
-    LARP_DEEP_BARRIERS = '0'
-    LARP_DISCARD_ZERO = 'auto'
-    LARP_GUEST_LARGE_PAGES = 'auto'
-    LARP_PLANE_MAIN_HEAP = '1'
-    LARP_W4_GUEST_READ_FAST = '1'
-    LARP_W4_STAGE_ELIDE = '1'
-    LARP_W4_PLACED_SRV_CACHE = '1'
-    LARP_COPY_MEMO = '0'
-    LARP_DESC_WAIT_ON_ADDR = $null
-    LARP_SENDPREP = '0'
-    LARP_PACKFILE_CACHE = '1'
-    LARP_CARD_CLOCK = '0'
-    LARP_XMEM_LAZY_COMMIT = '1'
-    LARP_DEFERRED_DRAIN = '1'
-    LARP_PREWARM_TIER = 'full'
-    LARP_KEEP_DRAWN_PIPELINES = '1'
-    LARP_KEEP_LASTING_PIPELINES = '1'
+    SCARLETT_RT_OWN_COMPACTION = '1'
+    SCARLETT_TABLE_MEMO = '1'
+    SCARLETT_BUDGET_ZERO_AT_CLOSE = '1'
+    SCARLETT_DEEP_BARRIERS = '0'
+    SCARLETT_DISCARD_ZERO = 'auto'
+    SCARLETT_GUEST_LARGE_PAGES = 'auto'
+    SCARLETT_PLANE_MAIN_HEAP = '1'
+    SCARLETT_W4_GUEST_READ_FAST = '1'
+    SCARLETT_W4_STAGE_ELIDE = '1'
+    SCARLETT_W4_PLACED_SRV_CACHE = '1'
+    SCARLETT_COPY_MEMO = '0'
+    SCARLETT_DESC_WAIT_ON_ADDR = $null
+    SCARLETT_SENDPREP = '0'
+    SCARLETT_PACKFILE_CACHE = '1'
+    SCARLETT_CARD_CLOCK = '0'
+    SCARLETT_XMEM_LAZY_COMMIT = '1'
+    SCARLETT_DEFERRED_DRAIN = '1'
+    SCARLETT_PREWARM_TIER = 'full'
+    SCARLETT_KEEP_DRAWN_PIPELINES = '1'
+    SCARLETT_KEEP_LASTING_PIPELINES = '1'
     LARP_SHADER_DENSE_USER_DATA = '1'
     # Rust finds the optional JSON beside the game and enables compiled-in tuning when unset.
     LARP_SHADER_TUNE_JSON = $null
-    LARP_S3_FAST_CLEAR = '1'
-    LARP_V2_DESC_FAST = '1'
-    LARP_V2_BIND_DEDUP = '1'
-    LARP_V2_NARROW_RT_BARRIERS = '1'
-    LARP_V2_ALLOC_RECYCLE = '1'
-    LARP_JOINWAKE_5DF640 = '1'
-    LARP_JOIN_WAKE = '1'
-    LARP_MAIN_PRIO = '1'
-    LARP_SMT_POLICY = 'prio'
-    LARP_SUBRENDER_UNLOCK_WAKE = '1'
-    LARP_BOOST_CAP = '1'
-    LARP_PHASE_AWARE_SPIN = '1'
-    LARP_SYSDEP_EXACT_WAKE = '1'
-    LARP_SYSDEP_LINKED_RECHECK = '1'
-    LARP_FIX_BOUND_SPLIT_RENDER_RES = '0'
-    LARP_BUFFER_SEQ_ISOLATE = '1'
-    LARP_TEXEVENTS_OURS_ASYNC = '1'
-    LARP_MIPS_FAST_EMPTY_DRAIN = '1'
-    LARP_GPU_UNTILE_SW4KB = '0'
-    LARP_HOST_BOUNDED_REAP = '1'
-    LARP_REGIONS_SEQLOCK = '1'
-    LARP_WCDEMAND_FAST = '1'
-    LARP_HOST_OFFLOCK_PREP = '0'
-    LARP_SUBMIT_PHASE_CLOCKS = '0'
-    LARP_RECOMP_TUPDATE_OPT = '0'
-    LARP_TUPDATE_JOB_TRACE = '0'
-    LARP_SLOW_SUBMIT_MS = $null
-    LARP_CS_SPIN_FLOOR = $null
-    LARP_SUBRENDER_WORKERS = $null
-    LARP_RECORDER_WORKERS = $null
-    LARP_SUBRENDER_CAP = $null
-    LARP_DSTORAGE_FAST_EMPTY_PROBE = '1'
-    LARP_DSTORAGE_SKIP_EMPTY_WAKE = '1'
-    LARP_DRAW_BORROW_FED = '1'
-    LARP_READONLY_EXTENT_CACHE = '0'
-    LARP_DSTORAGE_LOW_IO_PRIO = '1'
-    LARP_NATIVE_FENCE_WAIT = '0'
-    LARP_FILL_AT_CLOSE = '0'
-    LARP_PSO_IDLE_HYDRATE = '1'
-    LARP_LIGHTING_SPLIT_4WAY = '1'
-    LARP_INFLATE_CACHE_MB = $null
+    SCARLETT_S3_FAST_CLEAR = '1'
+    SCARLETT_V2_DESC_FAST = '1'
+    SCARLETT_V2_BIND_DEDUP = '1'
+    SCARLETT_V2_NARROW_RT_BARRIERS = '1'
+    SCARLETT_V2_ALLOC_RECYCLE = '1'
+    SCARLETT_JOINWAKE_5DF640 = '1'
+    SCARLETT_JOIN_WAKE = '1'
+    SCARLETT_MAIN_PRIO = '1'
+    SCARLETT_SMT_POLICY = 'prio'
+    SCARLETT_SUBRENDER_UNLOCK_WAKE = '1'
+    SCARLETT_BOOST_CAP = '1'
+    SCARLETT_PHASE_AWARE_SPIN = '1'
+    SCARLETT_SYSDEP_EXACT_WAKE = '1'
+    SCARLETT_SYSDEP_LINKED_RECHECK = '1'
+    SCARLETT_FIX_BOUND_SPLIT_RENDER_RES = '0'
+    SCARLETT_BUFFER_SEQ_ISOLATE = '1'
+    SCARLETT_TEXEVENTS_OURS_ASYNC = '1'
+    SCARLETT_MIPS_FAST_EMPTY_DRAIN = '1'
+    SCARLETT_GPU_UNTILE_SW4KB = '0'
+    SCARLETT_HOST_BOUNDED_REAP = '1'
+    SCARLETT_REGIONS_SEQLOCK = '1'
+    SCARLETT_WCDEMAND_FAST = '1'
+    SCARLETT_HOST_OFFLOCK_PREP = '0'
+    SCARLETT_SUBMIT_PHASE_CLOCKS = '0'
+    SCARLETT_RECOMP_TUPDATE_OPT = '0'
+    SCARLETT_TUPDATE_JOB_TRACE = '0'
+    SCARLETT_SLOW_SUBMIT_MS = $null
+    SCARLETT_CS_SPIN_FLOOR = $null
+    SCARLETT_SUBRENDER_WORKERS = $null
+    SCARLETT_RECORDER_WORKERS = $null
+    SCARLETT_SUBRENDER_CAP = $null
+    SCARLETT_DSTORAGE_FAST_EMPTY_PROBE = '1'
+    SCARLETT_DSTORAGE_SKIP_EMPTY_WAKE = '1'
+    SCARLETT_DRAW_BORROW_FED = '1'
+    SCARLETT_READONLY_EXTENT_CACHE = '0'
+    SCARLETT_DSTORAGE_LOW_IO_PRIO = '1'
+    SCARLETT_NATIVE_FENCE_WAIT = '0'
+    SCARLETT_FILL_AT_CLOSE = '0'
+    SCARLETT_PSO_IDLE_HYDRATE = '1'
+    SCARLETT_LIGHTING_SPLIT_4WAY = '1'
+    SCARLETT_INFLATE_CACHE_MB = $null
     LARP_SHED_DXIL = $null
-    LARP_TEX_UPLOAD_BOUND_MB = $null
-    LARP_COPY_SLABS_MB = $null
-    LARP_WC_KEEP = $null
-    LARP_ASYNC_RESIDENT = $null
-    LARP_RAM_TRIM = $null
-    LARP_STACKS_AT_KILL = $null
-    LARP_TITLE_WATCHDOG = $null
-    LARP_FIXUP_MISS_REPORT = $null
+    SCARLETT_TEX_UPLOAD_BOUND_MB = $null
+    SCARLETT_COPY_SLABS_MB = $null
+    SCARLETT_WC_KEEP = $null
+    SCARLETT_ASYNC_RESIDENT = $null
+    SCARLETT_RAM_TRIM = $null
+    SCARLETT_STACKS_AT_KILL = $null
+    SCARLETT_TITLE_WATCHDOG = $null
+    SCARLETT_FIXUP_MISS_REPORT = $null
 }
 $hostRamMb = Get-HostRamMb $OverrideRamMb $onLinux
 Apply-MemoryRuntimeDefaults $runtimeDefaults $opt $hostRamMb
 $keptForDiag = @{}
 if ($Build -eq 'diag') {
     # (and the pass recorder's: record-run.cmd)
-    # (LARP_RT_SUN_ABOVE_LOW: the launcher's denoiser recording lets the ray-traced sun shadows above Low.)
-    $names = @('LARP_GPU_TIMING', 'LARP_GPU_TIMING_TOP', 'LARP_D3D12_DRED', 'LARP_SHADER_NAMES', 'LARP_RT_SUN_ABOVE_LOW', 'LARP_RT_LOCAL_SHADOWS_ABOVE_RETAIL', 'LARP_SOFT_SHADOWS_ABOVE_LOW', 'LARP_CAPTURE', 'LARP_DUMP_TARGETS', 'LARP_CAPTURE_FRAMES') + @(Get-ChildItem env:LARP_RECORD* | ForEach-Object Name)
+    # (SCARLETT_RT_SUN_ABOVE_LOW: the launcher's denoiser recording lets the ray-traced sun shadows above Low.)
+    $names = @('SCARLETT_GPU_TIMING', 'SCARLETT_GPU_TIMING_TOP', 'SCARLETT_D3D12_DRED', 'SCARLETT_SHADER_NAMES', 'SCARLETT_RT_SUN_ABOVE_LOW', 'SCARLETT_RT_LOCAL_SHADOWS_ABOVE_RETAIL', 'SCARLETT_SOFT_SHADOWS_ABOVE_LOW', 'SCARLETT_CAPTURE', 'SCARLETT_DUMP_TARGETS', 'SCARLETT_CAPTURE_FRAMES') + @(Get-ChildItem env:SCARLETT_RECORD* | ForEach-Object Name)
     foreach ($k in $names) {
         $v = [Environment]::GetEnvironmentVariable($k)
         if ($v) { $keptForDiag[$k] = $v }
     }
 }
-$presetCacheDir = [string]$env:LARP_CACHE_DIR
-$coresFromShell = $env:LARP_CORES
+$presetCacheDir = [string]$env:SCARLETT_CACHE_DIR
+$coresFromShell = $env:SCARLETT_CORES
 Get-ChildItem env:LARP_* | Where-Object {
     $_.Name -notin $runtimeDefaults.Keys -and $_.Name -notin @(
-        'LARP_HDR_VIGNETTE', 'LARP_CONTROLS', 'LARP_OWNED', 'LARP_FRAME_PACING', 'LARP_FRAME_PACING_FPS', 'LARP_FRAME_CAP', 'LARP_CORES',
-        'LARP_MIXED_INPUT', 'LARP_DOF', 'LARP_SKIP_PIPELINES', 'LARP_RECOMP', 'LARP_TTAS_SPINFIX', 'LARP_TTAS_SPIN_CAP', 'LARP_TEXTURE_BIAS', 'LARP_HDR_SHOTS', 'LARP_HDR',
-        'LARP_HDR_AUTO', 'LARP_HDR_PAPER_WHITE', 'LARP_HDR_MAX_NITS', 'LARP_HDR_TONEMAP',
-        'LARP_MFG_UNLOCKER', 'LARP_MFG_UNLOCKER_DLL', 'LARP_FRAME_GENERATOR', 'LARP_FG_BACKEND',
-        'LARP_RESOLUTION', 'LARP_DLSS_RR_SCALE',
-        'LARP_AUDIO_LOGICAL_CAP', 'LARP_AUDIO_MIXER_DEMOTE', 'LARP_AUDIO_PACER_HIRES', 'LARP_AUDIO_PRIO',
-        'LARP_AUDIO_SPATIAL_PCM', 'LARP_AUDIO_TIMING', 'LARP_AUDIO_TELEMETRY', 'LARP_PAD_PARTIAL_TRIGGER',
+        'LARP_HDR_VIGNETTE', 'SCARLETT_CONTROLS', 'SCARLETT_OWNED', 'SCARLETT_FRAME_PACING', 'SCARLETT_FRAME_PACING_FPS', 'SCARLETT_FRAME_CAP', 'SCARLETT_CORES',
+        'SCARLETT_MIXED_INPUT', 'SCARLETT_DOF', 'SCARLETT_SKIP_PIPELINES', 'SCARLETT_RECOMP', 'SCARLETT_TTAS_SPINFIX', 'SCARLETT_TTAS_SPIN_CAP', 'SCARLETT_TEXTURE_BIAS', 'SCARLETT_HDR_SHOTS', 'SCARLETT_HDR',
+        'SCARLETT_HDR_AUTO', 'SCARLETT_HDR_PAPER_WHITE', 'SCARLETT_HDR_MAX_NITS', 'SCARLETT_HDR_TONEMAP',
+        'SCARLETT_MFG_UNLOCKER', 'SCARLETT_MFG_UNLOCKER_DLL', 'SCARLETT_FRAME_GENERATOR', 'SCARLETT_FG_BACKEND',
+        'SCARLETT_RESOLUTION', 'SCARLETT_DLSS_RR_SCALE',
+        'SCARLETT_AUDIO_LOGICAL_CAP', 'SCARLETT_AUDIO_MIXER_DEMOTE', 'SCARLETT_AUDIO_PACER_HIRES', 'SCARLETT_AUDIO_PRIO',
+        'SCARLETT_AUDIO_SPATIAL_PCM', 'SCARLETT_AUDIO_TIMING', 'SCARLETT_AUDIO_TELEMETRY', 'SCARLETT_PAD_PARTIAL_TRIGGER',
         'LARP_SHADER_REPLACE',
-        'LARP_RR_DENOISER', 'LARP_DLSS_JITTER_32', 'LARP_SECONDARY_MIP_BIAS', 'LARP_ALLOW_TREE_TESSELLATION',
-        'LARP_BIND_PLAN', 'LARP_FRAME_RING_PAGES', 'LARP_FRAME_RING_PAGE_KB', 'LARP_DSP_SILENCE_SKIP',
-        'LARP_DSP_FAST', 'LARP_OPUS_CACHE', 'LARP_OPUS_CACHE_MB', 'LARP_SAFECOPY_VEX128', 'LARP_STAGED_MEMO',
-        'LARP_DESC_BATCH_32', 'LARP_CONST_RAW_SRV_CACHE', 'LARP_PLACED_WORDS_FAST', 'LARP_DSTORAGE_ZLIB_PERSIST',
-        'LARP_ASYNC_PRELUDE_SPLIT', 'LARP_DSTORAGE_ZLIB_CAP_MB', 'LARP_KEEP_MIN_FREE_MB',
-        'LARP_RT_NVAPI_NATIVE', 'LARP_RT_NVAPI_ELIDE_COPIES', 'LARP_RR_RT_BLEND', 'LARP_SYSDEP_WAIT_MODE',
-        'LARP_SPLIT_CARD', 'LARP_COPY_SLAB', 'LARP_COPY_SLAB_REUSE', 'LARP_COPY_SLAB_BINS',
-        'LARP_COPY_SLAB_BUDGET', 'LARP_BIND_SPARE_TRIM', 'LARP_NATIVE_SETTINGS'
+        'SCARLETT_RR_DENOISER', 'SCARLETT_DLSS_JITTER_32', 'SCARLETT_SECONDARY_MIP_BIAS', 'SCARLETT_ALLOW_TREE_TESSELLATION',
+        'SCARLETT_BIND_PLAN', 'SCARLETT_FRAME_RING_PAGES', 'SCARLETT_FRAME_RING_PAGE_KB', 'SCARLETT_DSP_SILENCE_SKIP',
+        'SCARLETT_DSP_FAST', 'SCARLETT_OPUS_CACHE', 'SCARLETT_OPUS_CACHE_MB', 'SCARLETT_SAFECOPY_VEX128', 'SCARLETT_STAGED_MEMO',
+        'SCARLETT_DESC_BATCH_32', 'SCARLETT_CONST_RAW_SRV_CACHE', 'SCARLETT_PLACED_WORDS_FAST', 'SCARLETT_DSTORAGE_ZLIB_PERSIST',
+        'SCARLETT_ASYNC_PRELUDE_SPLIT', 'SCARLETT_DSTORAGE_ZLIB_CAP_MB', 'SCARLETT_KEEP_MIN_FREE_MB',
+        'LARP_RT_NVAPI_NATIVE', 'SCARLETT_RT_NVAPI_ELIDE_COPIES', 'LARP_RR_RT_BLEND', 'SCARLETT_SYSDEP_WAIT_MODE',
+        'SCARLETT_SPLIT_CARD', 'SCARLETT_COPY_SLAB', 'SCARLETT_COPY_SLAB_REUSE', 'SCARLETT_COPY_SLAB_BINS',
+        'SCARLETT_COPY_SLAB_BUDGET', 'SCARLETT_BIND_SPARE_TRIM', 'SCARLETT_NATIVE_SETTINGS'
     )
 } | ForEach-Object { Remove-Item "env:$($_.Name)" }
 foreach ($k in $keptForDiag.Keys) { Set-Item -LiteralPath "env:$k" -Value $keptForDiag[$k]; Write-Host "diagnostics: $k = $($keptForDiag[$k]) (from the shell)" }
 # Keep a preset cache directory, otherwise select the shared v0.6.0 cache or this install's fallback.
-$env:LARP_CACHE_DIR = Join-Path $here 'cache-v06'
-if ($presetCacheDir) { $env:LARP_CACHE_DIR = $presetCacheDir }
+$env:SCARLETT_CACHE_DIR = Join-Path $here 'cache-v06'
+if ($presetCacheDir) { $env:SCARLETT_CACHE_DIR = $presetCacheDir }
 if (Test-Path -LiteralPath (Join-Path $bin 'tracks.ps1')) {
     try {
         . (Join-Path $bin 'tracks.ps1')
         $cacheDir, $cacheWhy = Get-SharedCache $here $presetCacheDir
         if (-not $presetCacheDir) { $cacheDir, $cacheWhy = Select-RunCache (Join-Path $here 'cache-v06') $cacheDir $cacheWhy }
-        $env:LARP_CACHE_DIR = $cacheDir
+        $env:SCARLETT_CACHE_DIR = $cacheDir
         Write-Host "shader cache: $cacheWhy"
         # Pipeline lists asked for once (cache\pipelines\seed-from.txt: another install's cache\pipelines folder):
         # its creations of earlier runs taken over where this one has fewer (Copy-PipelineLists), then forgotten.
@@ -1122,39 +1122,39 @@ if (Test-Path -LiteralPath (Join-Path $bin 'tracks.ps1')) {
         }
     } catch { Write-Host "shader cache: its own (tracks not read: $($_.Exception.Message))" }
 }
-$env:LARP_DATA_DIR = Join-Path $dataRoot 'data'
-$env:LARP_DLSS_PATH = Join-Path $bin 'dlss'
-$env:LARP_FSR_PATH = Join-Path $bin 'fsr'
-$env:LARP_SDL_PATH = $bin
+$env:SCARLETT_DATA_DIR = Join-Path $dataRoot 'data'
+$env:SCARLETT_DLSS_PATH = Join-Path $bin 'dlss'
+$env:SCARLETT_FSR_PATH = Join-Path $bin 'fsr'
+$env:SCARLETT_SDL_PATH = $bin
 $slDir = Join-Path $bin 'streamline'
-if (Test-Path -LiteralPath (Join-Path $slDir 'sl.interposer.dll') -PathType Leaf) { $env:LARP_STREAMLINE_DIR = $slDir }
+if (Test-Path -LiteralPath (Join-Path $slDir 'sl.interposer.dll') -PathType Leaf) { $env:SCARLETT_STREAMLINE_DIR = $slDir }
 
 # Runtime defaults
 # env.ini takes precedence.
-# LARP_GFX_UNIFIED_ROOT, LARP_GFX_STATIC_SAMPLER_ROOT and LARP_GFX_ULDC_S3 use the engine ON defaults.
-# The engine also defaults LARP_SMT_POLICY to prio and LARP_HEAPFEED_FAST_COPY to 0.
-$env:LARP_DXCACHE_WS_TRIM = 'once'
-$env:LARP_DXCACHE_MAX_AGE_S = '95'
-$env:LARP_REPLACE_SIG_GUARD = '1'
+# SCARLETT_GFX_UNIFIED_ROOT, LARP_GFX_STATIC_SAMPLER_ROOT and LARP_GFX_ULDC_S3 use the engine ON defaults.
+# The engine also defaults SCARLETT_SMT_POLICY to prio and SCARLETT_HEAPFEED_FAST_COPY to 0.
+$env:SCARLETT_DXCACHE_WS_TRIM = 'once'
+$env:SCARLETT_DXCACHE_MAX_AGE_S = '95'
+$env:SCARLETT_REPLACE_SIG_GUARD = '1'
 $env:LARP_CS_S23_SINGLE_BANK = '1'
 $env:LARP_CS_SINGLE_ROOT = '1'
-$env:LARP_PROMO_FAST_USE_AT = '1'
-$env:LARP_DESC_READ_YIELD = '1'
-# LARP_TTAS_SPIN_CAP defaults in the engine (1024 AMD/non-hybrid, 512 Intel hybrid/12th+ gen).
+$env:SCARLETT_PROMO_FAST_USE_AT = '1'
+$env:SCARLETT_DESC_READ_YIELD = '1'
+# SCARLETT_TTAS_SPIN_CAP defaults in the engine (1024 AMD/non-hybrid, 512 Intel hybrid/12th+ gen).
 if (-not $env:LARP_FLM3) { $env:LARP_FLM3 = '1' }
 $env:LARP_SHADER_D2 = '1'
 $env:LARP_W32_PRESSURE_HOIST = '1'
 Apply-AdapterRuntimeDefaults $runtimeDefaults $primaryAdapter
-$mainPrioFromShell = [bool]$env:LARP_MAIN_PRIO
+$mainPrioFromShell = [bool]$env:SCARLETT_MAIN_PRIO
 foreach ($key in $runtimeDefaults.Keys) {
     if ($null -ne $runtimeDefaults[$key] -and -not [Environment]::GetEnvironmentVariable($key)) {
         Set-Item -LiteralPath "env:$key" -Value $runtimeDefaults[$key]
     }
 }
-$env:LARP_SWAPCHAIN_BUFFERS = '3'
-$env:LARP_HELD_LATELY_64 = '1'
-$env:LARP_SINGLE_READ_STAND = '1'
-$env:LARP_XMA_SIMD = '1'
+$env:SCARLETT_SWAPCHAIN_BUFFERS = '3'
+$env:SCARLETT_HELD_LATELY_64 = '1'
+$env:SCARLETT_SINGLE_READ_STAND = '1'
+$env:SCARLETT_XMA_SIMD = '1'
 # Subrender worker scaling: on hybrid CPUs, size from physical P-cores / P-LPs so
 # HIGHEST-priority recording workers do not spill onto slower E-cores or LP-E cores:
 # <=6P -> 5, 8P no-HT (Arrow Lake 265/275HX/285K) -> 6, >=8P with HT (16+ P-LPs) -> 8.
@@ -1218,11 +1218,11 @@ function Get-GameFrameGenSettings([string]$SettingsPath) {
     [pscustomobject]@{ FrameGeneration = $fg; FrameGenerator = $gen }
 }
 function Get-ChosenFrameGenerator([string]$SettingsPath) {
-    $named = ([string]$env:LARP_FRAME_GENERATOR).Trim()
+    $named = ([string]$env:SCARLETT_FRAME_GENERATOR).Trim()
     if ($named) { return $named }
     (Get-GameFrameGenSettings $SettingsPath).FrameGenerator
 }
-# Shared-mode WASAPI audio buffer floor (LARP_AUDIO_DEVICE_MS).
+# Shared-mode WASAPI audio buffer floor (SCARLETT_AUDIO_DEVICE_MS).
 function Resolve-AudioDeviceMs([string]$setting) {
     if (-not $setting) { return '' }
     switch ($setting.Trim().ToLowerInvariant()) {
@@ -1243,27 +1243,27 @@ function Resolve-AudioDeviceMs([string]$setting) {
 }
 $logicalCpus = if ($OverrideLogicalProcessors -gt 0) { $OverrideLogicalProcessors } else { [Environment]::ProcessorCount }
 $audioDeviceMs = Resolve-AudioDeviceMs $opt['audio_buffer']
-if ($audioDeviceMs -and -not $env:LARP_AUDIO_DEVICE_MS) { $env:LARP_AUDIO_DEVICE_MS = $audioDeviceMs }
-if ($opt['audio_priority'] -eq 'off' -and -not $env:LARP_AUDIO_PRIORITY) { $env:LARP_AUDIO_PRIORITY = '0' }
-$env:LARP_INPLACE = '0'
-$env:LARP_HEAP_AHEAD = '0'
+if ($audioDeviceMs -and -not $env:SCARLETT_AUDIO_DEVICE_MS) { $env:SCARLETT_AUDIO_DEVICE_MS = $audioDeviceMs }
+if ($opt['audio_priority'] -eq 'off' -and -not $env:SCARLETT_AUDIO_PRIORITY) { $env:SCARLETT_AUDIO_PRIORITY = '0' }
+$env:SCARLETT_INPLACE = '0'
+$env:SCARLETT_HEAP_AHEAD = '0'
 # Deliberate default: Mode-1 detour bridge regressed +0.39 ms on 8-worker builds and
-# LARP_RECOMP_TABLES conflicts with descriptor_tables hooks (docs/rea-cpu-handoff.md).
-# Preserve pre-set shell LARP_RECOMP and env.ini overrides for power users.
-if (-not $env:LARP_RECOMP) { $env:LARP_RECOMP = '0' }
+# SCARLETT_RECOMP_TABLES conflicts with descriptor_tables hooks (docs/rea-cpu-handoff.md).
+# Preserve pre-set shell SCARLETT_RECOMP and env.ini overrides for power users.
+if (-not $env:SCARLETT_RECOMP) { $env:SCARLETT_RECOMP = '0' }
 
 # Frontier visual stack defaults (DLSS reactive/transparency mask on, 16x AF, auto mip bias, weather & hair shadows on)
-$env:LARP_ANISO_16 = $(if ($opt['aniso_16'] -eq 'off') { '0' } else { '1' })
+$env:SCARLETT_ANISO_16 = $(if ($opt['aniso_16'] -eq 'off') { '0' } else { '1' })
 if ($opt['depth_of_field'] -eq 'off') {
-    if (-not $env:LARP_DOF) { $env:LARP_DOF = '0' }
+    if (-not $env:SCARLETT_DOF) { $env:SCARLETT_DOF = '0' }
 }
 if ($opt['vignette'] -eq 'off') {
-    $env:LARP_VIGNETTE = '0'
+    $env:SCARLETT_VIGNETTE = '0'
     if (-not $env:LARP_HDR_VIGNETTE) { $env:LARP_HDR_VIGNETTE = '0' }
 }
-$env:LARP_WEATHER_FIX = $(if ($opt['weather_fix'] -eq 'off') { '0' } else { '1' })
-$env:LARP_HAIR_TILE_SHADOWS = $(if ($opt['hair_tile_shadows'] -eq 'off') { '0' } else { '1' })
-if (-not $env:LARP_TEXTURE_BIAS) { $env:LARP_TEXTURE_BIAS = 'auto' }
+$env:SCARLETT_WEATHER_FIX = $(if ($opt['weather_fix'] -eq 'off') { '0' } else { '1' })
+$env:SCARLETT_HAIR_TILE_SHADOWS = $(if ($opt['hair_tile_shadows'] -eq 'off') { '0' } else { '1' })
+if (-not $env:SCARLETT_TEXTURE_BIAS) { $env:SCARLETT_TEXTURE_BIAS = 'auto' }
 
 
 # Streaming pool 12G: fails closed ('0') when VRAM is undetected (0 MB) or <11000 MB (<=8-10 GB cards)
@@ -1275,29 +1275,29 @@ function Resolve-StreamPool12G([bool]$isSeriesS, [string]$setting, [int64]$vramM
     return '0'
 }
 # $gpuVramMb already detected via Get-DetectedVramMb above.
-$env:LARP_STREAM_POOL_12G = Resolve-StreamPool12G ([bool]$SeriesS) $opt['stream_pool_12g'] $gpuVramMb
-if ($opt['wave_lanes'] -ne 'default') { $env:LARP_HOST_MAX_WAVE = $opt['wave_lanes'] }
-# Keyboard/mouse controls are read directly by the engine from controls.ini; kbm_controls = on forces LARP_CONTROLS=mnk.
+$env:SCARLETT_STREAM_POOL_12G = Resolve-StreamPool12G ([bool]$SeriesS) $opt['stream_pool_12g'] $gpuVramMb
+if ($opt['wave_lanes'] -ne 'default') { $env:SCARLETT_HOST_MAX_WAVE = $opt['wave_lanes'] }
+# Keyboard/mouse controls are read directly by the engine from controls.ini; kbm_controls = on forces SCARLETT_CONTROLS=mnk.
 function Set-DisplayAndInputEnvironment($Options) {
-    if ($Options['kbm_controls'] -eq 'on' -and -not $env:LARP_CONTROLS) { $env:LARP_CONTROLS = 'mnk' }
-    # Leave LARP_MIXED_INPUT unset at default ('on') so the F10 Mixed input toggle stays mutable and persists.
-    if ($Options['mixed_input'] -eq 'off' -and -not $env:LARP_MIXED_INPUT) { $env:LARP_MIXED_INPUT = '0' }
-    if ($Options['vsync'] -eq 'on') { $env:LARP_VSYNC = '1' }
-    elseif ($Options['vsync'] -eq 'off') { $env:LARP_VSYNC = '0' }
-    if ($Options['no_tearing'] -eq 'on') { $env:LARP_NO_TEARING = '1' }
-    elseif ($Options['no_tearing'] -eq 'off') { $env:LARP_NO_TEARING = '0' }
-    if ($Options['background_fps'] -in @('off', '0')) { $env:LARP_UNFOCUSED_FPS = '0' }
-    elseif ($Options['background_fps'] -and $Options['background_fps'] -ne 'default') { $env:LARP_UNFOCUSED_FPS = $Options['background_fps'] }
+    if ($Options['kbm_controls'] -eq 'on' -and -not $env:SCARLETT_CONTROLS) { $env:SCARLETT_CONTROLS = 'mnk' }
+    # Leave SCARLETT_MIXED_INPUT unset at default ('on') so the F10 Mixed input toggle stays mutable and persists.
+    if ($Options['mixed_input'] -eq 'off' -and -not $env:SCARLETT_MIXED_INPUT) { $env:SCARLETT_MIXED_INPUT = '0' }
+    if ($Options['vsync'] -eq 'on') { $env:SCARLETT_VSYNC = '1' }
+    elseif ($Options['vsync'] -eq 'off') { $env:SCARLETT_VSYNC = '0' }
+    if ($Options['no_tearing'] -eq 'on') { $env:SCARLETT_NO_TEARING = '1' }
+    elseif ($Options['no_tearing'] -eq 'off') { $env:SCARLETT_NO_TEARING = '0' }
+    if ($Options['background_fps'] -in @('off', '0')) { $env:SCARLETT_UNFOCUSED_FPS = '0' }
+    elseif ($Options['background_fps'] -and $Options['background_fps'] -ne 'default') { $env:SCARLETT_UNFOCUSED_FPS = $Options['background_fps'] }
 }
 function Set-FramePacingEnvironment($Options) {
     $mode = [string]$Options['frame_pacing']
     if ($mode -eq 'smooth') {
-        if (-not $env:LARP_FRAME_PACING) { $env:LARP_FRAME_PACING = 'smooth' }
+        if (-not $env:SCARLETT_FRAME_PACING) { $env:SCARLETT_FRAME_PACING = 'smooth' }
     } elseif ($mode -eq 'static') {
-        if (-not $env:LARP_FRAME_PACING) { $env:LARP_FRAME_PACING = 'static' }
+        if (-not $env:SCARLETT_FRAME_PACING) { $env:SCARLETT_FRAME_PACING = 'static' }
         $fps = [string]$Options['pacing_fps']
-        if ($fps -and $fps -ne 'auto' -and $fps -match '^[1-9][0-9]{1,2}(\.[0-9]+)?$' -and -not $env:LARP_FRAME_PACING_FPS) {
-            $env:LARP_FRAME_PACING_FPS = $fps
+        if ($fps -and $fps -ne 'auto' -and $fps -match '^[1-9][0-9]{1,2}(\.[0-9]+)?$' -and -not $env:SCARLETT_FRAME_PACING_FPS) {
+            $env:SCARLETT_FRAME_PACING_FPS = $fps
         }
     }
 }
@@ -1323,16 +1323,16 @@ function Resolve-OwnedAddons($Options) {
     return ($ids -join ',')
 }
 function Set-OwnedAddonsEnvironment($Options) {
-    if ($env:LARP_OWNED) { return }
+    if ($env:SCARLETT_OWNED) { return }
     $owned = Resolve-OwnedAddons $Options
-    if ($owned) { $env:LARP_OWNED = $owned }
+    if ($owned) { $env:SCARLETT_OWNED = $owned }
 }
 Set-OwnedAddonsEnvironment $opt
-if ($opt['gpu_debug'] -eq 'on') { $env:LARP_D3D12_DRED = '1' }
-if ($opt['pipeline_wait'] -ne 'full') { $env:LARP_PIPELINE_WAIT_MS = $opt['pipeline_wait'] }
-if ($opt['cpu_cores'] -ne 'fast') { $env:LARP_CORES = $opt['cpu_cores'] }
-if ($opt['compile_threads'] -ne 'default') { $env:LARP_PRELOAD_THREADS = $opt['compile_threads'] }
-if ($opt['leave_out'] -ne 'none') { $env:LARP_LEAVE_OUT = $opt['leave_out'] }
+if ($opt['gpu_debug'] -eq 'on') { $env:SCARLETT_D3D12_DRED = '1' }
+if ($opt['pipeline_wait'] -ne 'full') { $env:SCARLETT_PIPELINE_WAIT_MS = $opt['pipeline_wait'] }
+if ($opt['cpu_cores'] -ne 'fast') { $env:SCARLETT_CORES = $opt['cpu_cores'] }
+if ($opt['compile_threads'] -ne 'default') { $env:SCARLETT_PRELOAD_THREADS = $opt['compile_threads'] }
+if ($opt['leave_out'] -ne 'none') { $env:SCARLETT_LEAVE_OUT = $opt['leave_out'] }
 if ($opt['shader_loop_limit'] -ne 'default') { $env:LARP_SHADER_LOOP_LIMIT = $opt['shader_loop_limit'] }
 if ($opt['tiled_shadows'] -ne 'default') { $env:LARP_TILED_SHADOWS = $opt['tiled_shadows'] }
 if (-not $env:LARP_SHADER_REPLACE) {
@@ -1348,61 +1348,61 @@ if (-not $env:LARP_SHADER_REPLACE) {
         $env:LARP_SHADER_REPLACE = 'off'
     }
 }
-$env:LARP_FG_TARGET = $opt['fg_target']
-$env:LARP_FG_MIN_FPS = $opt['fg_min_fps']
-if ($opt['fg_hudless'] -eq 'off') { $env:LARP_FG_HUDLESS = '0' } elseif ($opt['fg_hudless'] -eq 'on') { $env:LARP_FG_HUDLESS = '1' }
-if ($opt['amd_leave_out'] -ne 'default') { $env:LARP_AMD_LEAVE_OUT = $opt['amd_leave_out'] }
+$env:SCARLETT_FG_TARGET = $opt['fg_target']
+$env:SCARLETT_FG_MIN_FPS = $opt['fg_min_fps']
+if ($opt['fg_hudless'] -eq 'off') { $env:SCARLETT_FG_HUDLESS = '0' } elseif ($opt['fg_hudless'] -eq 'on') { $env:SCARLETT_FG_HUDLESS = '1' }
+if ($opt['amd_leave_out'] -ne 'default') { $env:SCARLETT_AMD_LEAVE_OUT = $opt['amd_leave_out'] }
 if ($opt['no_live_quads'] -ne 'default') { $env:LARP_NO_LIVE_QUADS = $opt['no_live_quads'] }
-if ($xess) { $env:LARP_XESS_FG = $opt['xess_fg']; $env:LARP_XESS_PATH = Join-Path $bin 'xess' }
+if ($xess) { $env:SCARLETT_XESS_FG = $opt['xess_fg']; $env:SCARLETT_XESS_PATH = Join-Path $bin 'xess' }
 if ($opt['heap_first_lane'] -eq 'on') { $env:LARP_HEAP_FIRST_LANE = '1' }
 if ($opt['heap_first_lane'] -eq 'off') { $env:LARP_HEAP_FIRST_LANE = '0' }
-if ($opt['byte_views'] -eq 'off') { $env:LARP_BYTE_VIEWS = '0' }
+if ($opt['byte_views'] -eq 'off') { $env:SCARLETT_BYTE_VIEWS = '0' }
 
-if ($resolution -ne 'default' -and -not $env:LARP_RESOLUTION) { $env:LARP_RESOLUTION = $resolution }
+if ($resolution -ne 'default' -and -not $env:SCARLETT_RESOLUTION) { $env:SCARLETT_RESOLUTION = $resolution }
 $displayMode = Get-LaunchDisplayMode $gameIniPath $opt
-if ($displayMode) { $env:LARP_DISPLAY_MODE = $displayMode }
-if ($opt['prompts'] -ne 'auto') { $env:LARP_PROMPTS = $opt['prompts'] }
+if ($displayMode) { $env:SCARLETT_DISPLAY_MODE = $displayMode }
+if ($opt['prompts'] -ne 'auto') { $env:SCARLETT_PROMPTS = $opt['prompts'] }
 # The most the screen is given (below the monitor's refresh), and DLSS frame generation's dynamic target.
 # View distance: the world's object detail distance scale (1.00 the game's); F10's Object detail distance overrides it.
-$env:LARP_LOD_SCALE_DEFAULT = $opt['view_distance']
+$env:SCARLETT_LOD_SCALE_DEFAULT = $opt['view_distance']
 # Movie skip switches (C-GDev Bink skip).
 switch ($opt['movies']) {
-    'intro' { $env:LARP_SKIP_INTRO = '1' }
-    'once' { $env:LARP_SKIP_BINK = '1' }
-    'all' { $env:LARP_SKIP_BINK = 'all' }
+    'intro' { $env:SCARLETT_SKIP_INTRO = '1' }
+    'once' { $env:SCARLETT_SKIP_BINK = '1' }
+    'all' { $env:SCARLETT_SKIP_BINK = 'all' }
 }
-if ($opt['decoders'] -eq 'old') { $env:LARP_INFLATE = 'zlib' }
+if ($opt['decoders'] -eq 'old') { $env:SCARLETT_INFLATE = 'zlib' }
 # bandaid: NVAPI's CPU-visible card memory where D3D12 has no GPU upload heaps (RTX 20, Windows 10).
-if ($opt['nvapi_cvv'] -eq 'on') { $env:LARP_CVV = '1' }
+if ($opt['nvapi_cvv'] -eq 'on') { $env:SCARLETT_CVV = '1' }
 # RT Ultra: auto (Crisp), crisp, max, raw, rr, or off (leave unset at default 'off' so F10 stays unlocked).
-if ($opt['rt_ultra'] -ne 'off' -and -not $env:LARP_RT_ULTRA) { $env:LARP_RT_ULTRA = $opt['rt_ultra'] }
-if ($opt['rt_gi_ultra'] -eq 'on' -and -not $env:LARP_RT_GI_ULTRA) { $env:LARP_RT_GI_ULTRA = '1' }
-$env:LARP_RT_Q3_PROBES = $opt['rt_q3_probes']
+if ($opt['rt_ultra'] -ne 'off' -and -not $env:SCARLETT_RT_ULTRA) { $env:SCARLETT_RT_ULTRA = $opt['rt_ultra'] }
+if ($opt['rt_gi_ultra'] -eq 'on' -and -not $env:SCARLETT_RT_GI_ULTRA) { $env:SCARLETT_RT_GI_ULTRA = '1' }
+$env:SCARLETT_RT_Q3_PROBES = $opt['rt_q3_probes']
 # Experimental RT (Q2+ / full-res Q3): strictly opt-in ('off' by default); explicit 'default' lets rtultra.rs auto-enable on >8 GB NVIDIA and stay OFF on <=8 GB.
-$env:LARP_RT_EXPERIMENTAL = $(if ($SeriesS -and $opt['rt_experimental'] -eq 'default') { 'off' } else { $opt['rt_experimental'] })
+$env:SCARLETT_RT_EXPERIMENTAL = $(if ($SeriesS -and $opt['rt_experimental'] -eq 'default') { 'off' } else { $opt['rt_experimental'] })
 
 $curUpscaler = ''
 try {
     $uRow = (Read-GameSettings $gameIniPath) | Where-Object { $_.Key -eq 'upscaler' } | Select-Object -First 1
     if ($uRow) { $curUpscaler = $uRow.Value.Trim().ToLowerInvariant() }
 } catch { }
-if ($curUpscaler -eq 'dlss-rr') { $env:LARP_RR_HIT_DISTANCE = '1' }
+if ($curUpscaler -eq 'dlss-rr') { $env:SCARLETT_RR_HIT_DISTANCE = '1' }
 if ($opt['rr_rt_blend'] -ne 'auto' -and -not $env:LARP_RR_RT_BLEND) { $env:LARP_RR_RT_BLEND = $opt['rr_rt_blend'] }
 # Screen surfaces kept in video memory first (WDDM priorities; default: cards over 12 GB, crates\larp-gpu\src\residency.rs).
-if ($opt['vram_priority'] -ne 'default' -and -not $env:LARP_RESIDENCY_PRIORITY) { $env:LARP_RESIDENCY_PRIORITY = $(if ($opt['vram_priority'] -eq 'on') { '1' } else { '0' }) }
+if ($opt['vram_priority'] -ne 'default' -and -not $env:SCARLETT_RESIDENCY_PRIORITY) { $env:SCARLETT_RESIDENCY_PRIORITY = $(if ($opt['vram_priority'] -eq 'on') { '1' } else { '0' }) }
 function Set-ControllerAndMfgEnvironment($Options, [string]$BinDir = '', [string]$GpuName = '', [string]$MenuMfg = '', [string]$Generator = '') {
-    if ($Options['ds_triggers'] -eq 'off') { $env:LARP_DS_TRIGGERS = '0' }
-    if ($Options['ds_haptics'] -eq 'off') { $env:LARP_DS_HAPTICS = '0' }
-    $env:LARP_HAPTICS_GAIN_DB = $Options['ds_haptics_gain']
-    $env:LARP_DS_TRIGGER_STRENGTH = $Options['ds_trigger_strength']
-    if ($Options['ds_trigger_rumble'] -eq 'wall') { $env:LARP_DS_TRIGGER_RUMBLE = 'wall' }
-    if ($Options['ds_lightbar'] -ne 'game') { $env:LARP_DS_LIGHTBAR = $Options['ds_lightbar'] }
-    if ($Options['ds_speaker'] -eq 'off') { $env:LARP_DS_SPEAKER = '0' }
-    if ($Options['ds_speaker_gain'] -and $Options['ds_speaker_gain'] -ne '0') { $env:LARP_DS_SPEAKER_GAIN_DB = $Options['ds_speaker_gain'] }
-    if ($Options['ds_police_radio'] -eq 'off') { $env:LARP_DS_POLICE_RADIO = '0' }
-    if ($Options['mfg_unlocker'] -eq 'on') { $env:LARP_MFG_UNLOCKER = '1' }
-    elseif ($Options['mfg_unlocker'] -eq 'off') { $env:LARP_MFG_UNLOCKER = '0' }
-    elseif (-not $env:LARP_MFG_UNLOCKER -and -not $MenuMfg -and $Generator -ne 'skodar' -and $BinDir -and $GpuName -notmatch 'GeForce RTX\s*50\d\d' -and (Test-MfgUnlockerDll $BinDir)) { $env:LARP_MFG_UNLOCKER = '1' }
+    if ($Options['ds_triggers'] -eq 'off') { $env:SCARLETT_DS_TRIGGERS = '0' }
+    if ($Options['ds_haptics'] -eq 'off') { $env:SCARLETT_DS_HAPTICS = '0' }
+    $env:SCARLETT_HAPTICS_GAIN_DB = $Options['ds_haptics_gain']
+    $env:SCARLETT_DS_TRIGGER_STRENGTH = $Options['ds_trigger_strength']
+    if ($Options['ds_trigger_rumble'] -eq 'wall') { $env:SCARLETT_DS_TRIGGER_RUMBLE = 'wall' }
+    if ($Options['ds_lightbar'] -ne 'game') { $env:SCARLETT_DS_LIGHTBAR = $Options['ds_lightbar'] }
+    if ($Options['ds_speaker'] -eq 'off') { $env:SCARLETT_DS_SPEAKER = '0' }
+    if ($Options['ds_speaker_gain'] -and $Options['ds_speaker_gain'] -ne '0') { $env:SCARLETT_DS_SPEAKER_GAIN_DB = $Options['ds_speaker_gain'] }
+    if ($Options['ds_police_radio'] -eq 'off') { $env:SCARLETT_DS_POLICE_RADIO = '0' }
+    if ($Options['mfg_unlocker'] -eq 'on') { $env:SCARLETT_MFG_UNLOCKER = '1' }
+    elseif ($Options['mfg_unlocker'] -eq 'off') { $env:SCARLETT_MFG_UNLOCKER = '0' }
+    elseif (-not $env:SCARLETT_MFG_UNLOCKER -and -not $MenuMfg -and $Generator -ne 'skodar' -and $BinDir -and $GpuName -notmatch 'GeForce RTX\s*50\d\d' -and (Test-MfgUnlockerDll $BinDir)) { $env:SCARLETT_MFG_UNLOCKER = '1' }
 }
 Set-ControllerAndMfgEnvironment $opt $bin $(if ($primaryAdapter) { [string]$primaryAdapter.Name } else { '' }) (Get-MenuMfgUnlocker $gameIniPath) (Get-ChosenFrameGenerator $gameIniPath)
 $warp = if ($fromIni.Contains('frame_warp')) {
@@ -1413,25 +1413,25 @@ $warp = if ($fromIni.Contains('frame_warp')) {
     $opt['reflex2']
 }
 if ($warp -ne 'off') {
-    $env:LARP_FRAME_WARP = 'on'
-    $env:LARP_FRAME_WARP_BACKEND = $warp
+    $env:SCARLETT_FRAME_WARP = 'on'
+    $env:SCARLETT_FRAME_WARP_BACKEND = $warp
 }
-if ($opt['cull_first'] -eq 'off') { $env:LARP_CULL_FIRST = '0' }
-if ($opt['opt_fast_heap_tables'] -eq 'off') { $env:LARP_FAST_HEAP_TABLES = '0' }
-if ($opt['opt_copy_batch'] -eq 'off') { $env:LARP_OPT_COPY_BATCH = '0' }
+if ($opt['cull_first'] -eq 'off') { $env:SCARLETT_CULL_FIRST = '0' }
+if ($opt['opt_fast_heap_tables'] -eq 'off') { $env:SCARLETT_FAST_HEAP_TABLES = '0' }
+if ($opt['opt_copy_batch'] -eq 'off') { $env:SCARLETT_OPT_COPY_BATCH = '0' }
 # From bandaid (dasidk/bandaid): submissions batched, the heap feed's copies read in place, mesh pipelines warmed.
-# From bandaid: the game's list calls written down on its threads and translated by larp's own (LARP_DEFER),
-# replayed with the state's lock held over runs (LARP_REPLAY=lean).
+# From bandaid: the game's list calls written down on its threads and translated by larp's own (SCARLETT_DEFER),
+# replayed with the state's lock held over runs (SCARLETT_REPLAY=lean).
 # From bandaid: the runtime's background shader recompiles off, and up to 256 MB of the arena's freed pages kept.
 # From bandaid: viewports, scissors, targets and the like not sent again when the card's list has them.
-if ($opt['opt_view_mirror'] -eq 'off') { $env:LARP_OPT_VIEW_MIRROR = '0' }
-if ($opt['opt_list_reuse'] -eq 'off') { $env:LARP_OPT_LIST_REUSE = '0' }
-if ($opt['opt_release_held'] -eq 'off') { $env:LARP_OPT_RELEASE_HELD = '0' }
-if ($opt['kept_textures'] -ne 'default') { $env:LARP_KEPT_MIPS_MB = $opt['kept_textures'] }
-if ($opt['ui_half'] -ne 'default' -and -not $env:LARP_UI_HALF) {
-    $env:LARP_UI_HALF = if ($opt['ui_half'] -eq 'on') { '1' } else { '0' }
+if ($opt['opt_view_mirror'] -eq 'off') { $env:SCARLETT_OPT_VIEW_MIRROR = '0' }
+if ($opt['opt_list_reuse'] -eq 'off') { $env:SCARLETT_OPT_LIST_REUSE = '0' }
+if ($opt['opt_release_held'] -eq 'off') { $env:SCARLETT_OPT_RELEASE_HELD = '0' }
+if ($opt['kept_textures'] -ne 'default') { $env:SCARLETT_KEPT_MIPS_MB = $opt['kept_textures'] }
+if ($opt['ui_half'] -ne 'default' -and -not $env:SCARLETT_UI_HALF) {
+    $env:SCARLETT_UI_HALF = if ($opt['ui_half'] -eq 'on') { '1' } else { '0' }
 }
-if ($opt['dlss_preset'] -and $opt['dlss_preset'] -ne 'default' -and -not $env:LARP_DLSS_PRESET) { $env:LARP_DLSS_PRESET = $opt['dlss_preset'] }
+if ($opt['dlss_preset'] -and $opt['dlss_preset'] -ne 'default' -and -not $env:SCARLETT_DLSS_PRESET) { $env:SCARLETT_DLSS_PRESET = $opt['dlss_preset'] }
 
 $miPurge = Resolve-MimallocPurgeDelay $hostRamMb ([string]$env:MIMALLOC_PURGE_DELAY) ($opt['low_memory'] -eq 'on')
 if ($miPurge) { $env:MIMALLOC_PURGE_DELAY = $miPurge }
@@ -1440,98 +1440,98 @@ if ($miPurge) { $env:MIMALLOC_PURGE_DELAY = $miPurge }
 $cacheFreeGb = $OverrideFreeDiskGb
 if ($cacheFreeGb -lt 0 -and -not $onLinux) {
     try {
-        $cacheRoot = [IO.Path]::GetPathRoot([IO.Path]::GetFullPath($env:LARP_CACHE_DIR))
+        $cacheRoot = [IO.Path]::GetPathRoot([IO.Path]::GetFullPath($env:SCARLETT_CACHE_DIR))
         if ($cacheRoot) {
             $di = [IO.DriveInfo]::new($cacheRoot)
             $cacheFreeGb = [double]$di.AvailableFreeSpace / 1GB
         }
     } catch { $cacheFreeGb = -1 }
 }
-$dsCacheGb = Resolve-DstorageCacheGb $cacheFreeGb ([string]$env:LARP_DSTORAGE_CACHE_GB)
-if ($dsCacheGb) { $env:LARP_DSTORAGE_CACHE_GB = $dsCacheGb }
+$dsCacheGb = Resolve-DstorageCacheGb $cacheFreeGb ([string]$env:SCARLETT_DSTORAGE_CACHE_GB)
+if ($dsCacheGb) { $env:SCARLETT_DSTORAGE_CACHE_GB = $dsCacheGb }
 
 # Select defaults after tool and env.ini overrides so the guard sees the same MFG request as larp.exe.
 function Set-FrameGenerationEnvironment($Options, [string]$SettingsPath, [string]$BinDir, [string]$GpuName, [bool]$XessOn, $EnvironmentOverrides) {
     $fg = Get-GameFrameGenSettings $SettingsPath
-    $multiplier = if ($env:LARP_FRAME_GENERATION) { $env:LARP_FRAME_GENERATION } else { $fg.FrameGeneration }
+    $multiplier = if ($env:SCARLETT_FRAME_GENERATION) { $env:SCARLETT_FRAME_GENERATION } else { $fg.FrameGeneration }
     $menuMfg = Get-MenuMfgUnlocker $SettingsPath
-    if ($Options['mfg_unlocker'] -eq 'auto' -and -not $env:LARP_MFG_UNLOCKER -and
-        -not $EnvironmentOverrides.Contains('LARP_MFG_UNLOCKER') -and -not $menuMfg -and
+    if ($Options['mfg_unlocker'] -eq 'auto' -and -not $env:SCARLETT_MFG_UNLOCKER -and
+        -not $EnvironmentOverrides.Contains('SCARLETT_MFG_UNLOCKER') -and -not $menuMfg -and
         (Get-ChosenFrameGenerator $SettingsPath) -ne 'skodar' -and
         ([string]$multiplier).Trim() -match '^[3-6]x$' -and $GpuName -match 'GeForce RTX\s+40\d\d') {
-        $env:LARP_MFG_UNLOCKER = '1'
+        $env:SCARLETT_MFG_UNLOCKER = '1'
     }
-    $mfgSwitch = if ($env:LARP_MFG_UNLOCKER) { [string]$env:LARP_MFG_UNLOCKER } elseif (Test-MfgUnlockerDll $BinDir) { $menuMfg } else { '' }
-    $mfgRequested = $mfgSwitch.Trim() -in @('1', 'true', 'on') -or [bool]$env:LARP_MFG_UNLOCKER_DLL
+    $mfgSwitch = if ($env:SCARLETT_MFG_UNLOCKER) { [string]$env:SCARLETT_MFG_UNLOCKER } elseif (Test-MfgUnlockerDll $BinDir) { $menuMfg } else { '' }
+    $mfgRequested = $mfgSwitch.Trim() -in @('1', 'true', 'on') -or [bool]$env:SCARLETT_MFG_UNLOCKER_DLL
     if ($mfgRequested) {
-        $mfgDll = Find-MfgUnlockerDll $BinDir $env:LARP_MFG_UNLOCKER_DLL
+        $mfgDll = Find-MfgUnlockerDll $BinDir $env:SCARLETT_MFG_UNLOCKER_DLL
         $mfgConflict = Get-MfgUnlockerConflict $BinDir $mfgDll
         if ($mfgConflict) { Write-Warning $mfgConflict -WarningAction Continue }
     }
-    if (-not $env:LARP_FRAME_GENERATOR -and -not $EnvironmentOverrides.Contains('LARP_FRAME_GENERATOR')) {
+    if (-not $env:SCARLETT_FRAME_GENERATOR -and -not $EnvironmentOverrides.Contains('SCARLETT_FRAME_GENERATOR')) {
         $mfgUnlocked = $mfgRequested -or
             ($Options['dlss_unlocked'] -ne 'off' -and (Test-Path -LiteralPath (Join-Path $BinDir 'dlss-unlocked') -PathType Container))
         $guarded = Resolve-FrameGeneratorGuard $GpuName $multiplier $fg.FrameGenerator '' $mfgUnlocked
         if ($guarded) {
-            $env:LARP_FRAME_GENERATOR = $guarded
-            Write-Host "Frame generation guard: $GpuName at $multiplier -> LARP_FRAME_GENERATOR=$guarded"
+            $env:SCARLETT_FRAME_GENERATOR = $guarded
+            Write-Host "Frame generation guard: $GpuName at $multiplier -> SCARLETT_FRAME_GENERATOR=$guarded"
         }
     }
-    $warpOn = ([string]$env:LARP_FRAME_WARP).Trim() -in @('1', 'on', 'true', 'native', 'ngx')
-    if ($warpOn -and $XessOn -and -not $EnvironmentOverrides.Contains('LARP_XESS_FG')) {
-        $env:LARP_XESS_FG = 'off'
+    $warpOn = ([string]$env:SCARLETT_FRAME_WARP).Trim() -in @('1', 'on', 'true', 'native', 'ngx')
+    if ($warpOn -and $XessOn -and -not $EnvironmentOverrides.Contains('SCARLETT_XESS_FG')) {
+        $env:SCARLETT_XESS_FG = 'off'
     }
-    if ($env:LARP_FG_BACKEND -or $EnvironmentOverrides.Contains('LARP_FG_BACKEND')) { return }
-    $generator = ([string]$env:LARP_FRAME_GENERATOR).Trim()
+    if ($env:SCARLETT_FG_BACKEND -or $EnvironmentOverrides.Contains('SCARLETT_FG_BACKEND')) { return }
+    $generator = ([string]$env:SCARLETT_FRAME_GENERATOR).Trim()
     if (-not $generator) { $generator = $fg.FrameGenerator }
     if ($warpOn) {
-        $env:LARP_FG_BACKEND = 'native'
+        $env:SCARLETT_FG_BACKEND = 'native'
     } elseif ($generator -eq 'skodar') {
         # Skodar initializes its own Streamline backend. Stop the MFG DLL loader from also
         # selecting regular Streamline, while preserving its missing-runtime check.
-        if ($mfgRequested -and (Test-Streamline $BinDir $env:LARP_STREAMLINE_DIR $env:LARP_DLSS_PATH)) {
-            $env:LARP_FG_BACKEND = 'native'
+        if ($mfgRequested -and (Test-Streamline $BinDir $env:SCARLETT_STREAMLINE_DIR $env:SCARLETT_DLSS_PATH)) {
+            $env:SCARLETT_FG_BACKEND = 'native'
         }
     } elseif ($Options['streamline'] -eq 'on' -and -not $XessOn -and ([string]$multiplier).Trim() -notin @('', 'off', '0')) {
-        $env:LARP_FG_BACKEND = 'streamline'
+        $env:SCARLETT_FG_BACKEND = 'streamline'
     }
 }
 # F11 in play: a screenshot (in HDR a .jxr and an SDR .png) in the install's screenshots folder,
 # and an .lhdr capture in hdrcalibration for the launcher's HDR calibration (hdrshot.rs gates on HDR active).
-$env:LARP_SCREENSHOTS = Join-Path $here 'screenshots'
-if (-not $env:LARP_HDR_SHOTS) { $env:LARP_HDR_SHOTS = Join-Path $here 'hdrcalibration' }
+$env:SCARLETT_SCREENSHOTS = Join-Path $here 'screenshots'
+if (-not $env:SCARLETT_HDR_SHOTS) { $env:SCARLETT_HDR_SHOTS = Join-Path $here 'hdrcalibration' }
 # HDR10: the game's HDR mode and its HDR menu show only with it (Windows' HDR must be on too).
 function Set-HdrEnvironment($Options) {
-    if (-not $env:LARP_HDR -and $Options['hdr'] -eq 'on') { $env:LARP_HDR = '1' }
-    if (([string]$env:LARP_HDR).Trim() -notin @('1', 'true', 'on')) { return }
+    if (-not $env:SCARLETT_HDR -and $Options['hdr'] -eq 'on') { $env:SCARLETT_HDR = '1' }
+    if (([string]$env:SCARLETT_HDR).Trim() -notin @('1', 'true', 'on')) { return }
     # Windows HDR switched on for the game and off after it, unless asked to leave it as it is.
-    if (-not $env:LARP_HDR_AUTO -and $Options['hdr_auto'] -eq 'off') { $env:LARP_HDR_AUTO = '0' }
-    if (-not $env:LARP_HDR_PAPER_WHITE) { $env:LARP_HDR_PAPER_WHITE = $Options['hdr_paper_white'] }
-    if (-not $env:LARP_HDR_MAX_NITS -and $Options['hdr_max_nits'] -ne 'display') { $env:LARP_HDR_MAX_NITS = $Options['hdr_max_nits'] }
-    if (-not $env:LARP_HDR_TONEMAP) { $env:LARP_HDR_TONEMAP = $Options['hdr_tonemap'] }
+    if (-not $env:SCARLETT_HDR_AUTO -and $Options['hdr_auto'] -eq 'off') { $env:SCARLETT_HDR_AUTO = '0' }
+    if (-not $env:SCARLETT_HDR_PAPER_WHITE) { $env:SCARLETT_HDR_PAPER_WHITE = $Options['hdr_paper_white'] }
+    if (-not $env:SCARLETT_HDR_MAX_NITS -and $Options['hdr_max_nits'] -ne 'display') { $env:SCARLETT_HDR_MAX_NITS = $Options['hdr_max_nits'] }
+    if (-not $env:SCARLETT_HDR_TONEMAP) { $env:SCARLETT_HDR_TONEMAP = $Options['hdr_tonemap'] }
 }
 function Set-DlssNrEnvironment([hashtable]$Options, [string]$BinDir) {
-    if ($Options['dlss_nr'] -eq 'on' -and -not $env:LARP_DLSS_NR) { $env:LARP_DLSS_NR = '1' }
-    if (([string]$env:LARP_DLSS_NR).Trim().ToLowerInvariant() -notin @('1', 'on', 'true', 'yes')) { return }
+    if ($Options['dlss_nr'] -eq 'on' -and -not $env:SCARLETT_DLSS_NR) { $env:SCARLETT_DLSS_NR = '1' }
+    if (([string]$env:SCARLETT_DLSS_NR).Trim().ToLowerInvariant() -notin @('1', 'on', 'true', 'yes')) { return }
     $build = if ($Options['dlss_nr_build'] -eq 'fp16') { 'fp16' } else { 'standard' }
-    if (-not $env:LARP_DLSS_NR_BUILD) { $env:LARP_DLSS_NR_BUILD = $build }
-    if (-not $env:LARP_DLSS_NR_INTENSITY) { $env:LARP_DLSS_NR_INTENSITY = $Options['dlss_nr_intensity'] }
-    if (-not $env:LARP_DLSS_NR_STRUCTURE) { $env:LARP_DLSS_NR_STRUCTURE = $Options['dlss_nr_structure'] }
-    if (-not $env:LARP_DLSS_NR_TONE) { $env:LARP_DLSS_NR_TONE = $Options['dlss_nr_tone'] }
-    if (-not $env:LARP_DLSS_NR_SKIN) { $env:LARP_DLSS_NR_SKIN = $Options['dlss_nr_skin'] }
-    if (-not $env:LARP_DLSS_NR_MODEL) {
-        $env:LARP_DLSS_NR_MODEL = switch ($Options['dlss_nr_model']) { 'a' { '0' } 'b' { '1' } default { '2' } }
+    if (-not $env:SCARLETT_DLSS_NR_BUILD) { $env:SCARLETT_DLSS_NR_BUILD = $build }
+    if (-not $env:SCARLETT_DLSS_NR_INTENSITY) { $env:SCARLETT_DLSS_NR_INTENSITY = $Options['dlss_nr_intensity'] }
+    if (-not $env:SCARLETT_DLSS_NR_STRUCTURE) { $env:SCARLETT_DLSS_NR_STRUCTURE = $Options['dlss_nr_structure'] }
+    if (-not $env:SCARLETT_DLSS_NR_TONE) { $env:SCARLETT_DLSS_NR_TONE = $Options['dlss_nr_tone'] }
+    if (-not $env:SCARLETT_DLSS_NR_SKIN) { $env:SCARLETT_DLSS_NR_SKIN = $Options['dlss_nr_skin'] }
+    if (-not $env:SCARLETT_DLSS_NR_MODEL) {
+        $env:SCARLETT_DLSS_NR_MODEL = switch ($Options['dlss_nr_model']) { 'a' { '0' } 'b' { '1' } default { '2' } }
     }
-    if (-not $env:LARP_DLSS_NR_PRESET) { $env:LARP_DLSS_NR_PRESET = $Options['dlss_nr_network'] }
-    if (-not $env:LARP_DLSS_NR_AUTOMASK) { $env:LARP_DLSS_NR_AUTOMASK = if ($Options['dlss_nr_automask'] -eq 'off') { '0' } else { '1' } }
-    if ($BinDir -and -not $env:LARP_DLSS_NR_PATH) {
+    if (-not $env:SCARLETT_DLSS_NR_PRESET) { $env:SCARLETT_DLSS_NR_PRESET = $Options['dlss_nr_network'] }
+    if (-not $env:SCARLETT_DLSS_NR_AUTOMASK) { $env:SCARLETT_DLSS_NR_AUTOMASK = if ($Options['dlss_nr_automask'] -eq 'off') { '0' } else { '1' } }
+    if ($BinDir -and -not $env:SCARLETT_DLSS_NR_PATH) {
         $buildDir = Join-Path (Join-Path $BinDir 'dlssnr') $build
         $flatDir = Join-Path $BinDir 'dlssnr'
         $dlssDir = Join-Path $BinDir 'dlss'
         if (Test-Path -LiteralPath (Join-Path $buildDir 'nvngx_dlssnr.dll')) {
-            $env:LARP_DLSS_NR_PATH = $buildDir
+            $env:SCARLETT_DLSS_NR_PATH = $buildDir
         } elseif (Test-Path -LiteralPath (Join-Path $flatDir 'nvngx_dlssnr.dll')) {
-            $env:LARP_DLSS_NR_PATH = $flatDir
+            $env:SCARLETT_DLSS_NR_PATH = $flatDir
         } elseif (-not (Test-Path -LiteralPath (Join-Path $dlssDir 'nvngx_dlssnr.dll'))) {
             Write-Warning "DLSS 5 neural rendering is on, but nvngx_dlssnr.dll was not found in bin\dlssnr\$build or bin\dlss; the game will fall back cleanly."
         }
@@ -1549,7 +1549,7 @@ if ($ToolEnv) {
 }
 
 $logs = Join-Path $here 'logs'
-New-Item -ItemType Directory -Force $env:LARP_CACHE_DIR, $env:LARP_DATA_DIR, $logs | Out-Null
+New-Item -ItemType Directory -Force $env:SCARLETT_CACHE_DIR, $env:SCARLETT_DATA_DIR, $logs | Out-Null
 $log = Join-Path $logs "$LogName.log"
 # The two runs before this one are kept: play-1.log (the last) and play-2.log. A tool's log is written anew.
 if ($LogName -ne 'play') { foreach ($f in $log, "$log.err") { if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f -Force } } }
@@ -1565,7 +1565,7 @@ if ($onLinux) {
         $sys = @(
             "graphics: " + ((& lspci 2>$null | Select-String -Pattern 'VGA|3D|Display') -join '; ')
             "cpu:      " + ((Get-Content /proc/cpuinfo | Select-String -Pattern '^model name' | Select-Object -First 1) -replace '^model name\s*:\s*', '')
-            "linux:    " + (& uname -sr) + ", runner $env:LARP_LINUX_RUNNER, Proton $env:PROTONPATH"
+            "linux:    " + (& uname -sr) + ", runner $env:SCARLETT_LINUX_RUNNER, Proton $env:PROTONPATH"
             "console:  Xbox Series $(if ($SeriesS) { 'S' } else { 'X' })"
             "options:  " + (($opt.Keys | Sort-Object | ForEach-Object { "$_=$($opt[$_])" }) -join ' ')
         )
@@ -1605,15 +1605,15 @@ if ($onLinux) {
 } catch { } }
 Set-Location -LiteralPath $here
 
-# The timing run (the diagnostics build with LARP_GPU_TIMING, timing-run.cmd): each list is timed only on the
+# The timing run (the diagnostics build with SCARLETT_GPU_TIMING, timing-run.cmd): each list is timed only on the
 # path that sends a submission's lists one at a time, so the paths that send them otherwise are left out for it:
 # sent as prepared, batched, deferred. (Their speed is not what a timing run measures.)
 function Test-GpuTimingEnabled([string]$Value) {
     if ([string]::IsNullOrWhiteSpace($Value)) { return $false }
     return $Value.Trim().ToLowerInvariant() -notin @('0', 'off', 'false', 'no')
 }
-if ($Build -eq 'diag' -and (Test-GpuTimingEnabled $env:LARP_GPU_TIMING)) {
-    Remove-Item env:LARP_EXEC_BATCH, env:LARP_EXEC_HELP -ErrorAction SilentlyContinue
+if ($Build -eq 'diag' -and (Test-GpuTimingEnabled $env:SCARLETT_GPU_TIMING)) {
+    Remove-Item env:SCARLETT_EXEC_BATCH, env:SCARLETT_EXEC_HELP -ErrorAction SilentlyContinue
     Write-Host 'timing run: lists sent one at a time'
 }
 # env.ini (the launcher's Diagnostics tab): NAME = value lines set last, so one there wins over the
@@ -1642,42 +1642,42 @@ function Add-SkipPipelines([string]$Current, [string[]]$Hashes) {
 
 
 function Clear-ReportMainPrio([string]$EnvIni, [bool]$FromShell, $Overrides = $null) {
-    if (($null -ne $Overrides -and $Overrides.Contains('LARP_MAIN_PRIO')) -or $FromShell -or
-        ([string]$env:LARP_JOIN_WAKE).Trim() -cne 'report' -or (Get-EnvIniValue $EnvIni 'LARP_MAIN_PRIO')) { return }
-    Remove-Item -LiteralPath 'env:LARP_MAIN_PRIO' -ErrorAction SilentlyContinue
-    Write-Host 'join wake report: LARP_MAIN_PRIO left unset, so the title-main priority is only observed'
+    if (($null -ne $Overrides -and $Overrides.Contains('SCARLETT_MAIN_PRIO')) -or $FromShell -or
+        ([string]$env:SCARLETT_JOIN_WAKE).Trim() -cne 'report' -or (Get-EnvIniValue $EnvIni 'SCARLETT_MAIN_PRIO')) { return }
+    Remove-Item -LiteralPath 'env:SCARLETT_MAIN_PRIO' -ErrorAction SilentlyContinue
+    Write-Host 'join wake report: SCARLETT_MAIN_PRIO left unset, so the title-main priority is only observed'
 }
 
 Set-EnvIni (Join-Path $here 'env.ini') $environmentOverrides
 Set-HdrEnvironment $opt
 Set-DlssNrEnvironment $opt $bin
-if ($opt['launcher_heatwave'] -eq 'off' -and -not ($environmentOverrides.Contains('LARP_SKIP_PIPELINES') -and -not $env:LARP_SKIP_PIPELINES)) {
-    $env:LARP_SKIP_PIPELINES = Add-SkipPipelines $env:LARP_SKIP_PIPELINES @('0ae87df57872cddb', 'a9f81cb27f8acf70', '731a39171b568298')
+if ($opt['launcher_heatwave'] -eq 'off' -and -not ($environmentOverrides.Contains('SCARLETT_SKIP_PIPELINES') -and -not $env:SCARLETT_SKIP_PIPELINES)) {
+    $env:SCARLETT_SKIP_PIPELINES = Add-SkipPipelines $env:SCARLETT_SKIP_PIPELINES @('0ae87df57872cddb', 'a9f81cb27f8acf70', '731a39171b568298')
 }
 # Preserve the explicit recorder count or alias before supplying the CPU-based default.
-if (-not $env:LARP_SUBRENDER_WORKERS -and -not $env:LARP_RECORDER_WORKERS -and
-    -not $environmentOverrides.Contains('LARP_SUBRENDER_WORKERS')) {
+if (-not $env:SCARLETT_SUBRENDER_WORKERS -and -not $env:SCARLETT_RECORDER_WORKERS -and
+    -not $environmentOverrides.Contains('SCARLETT_SUBRENDER_WORKERS')) {
     $cpuTopo = if (-not $onLinux -and $OverrideLogicalProcessors -le 0) { Get-ProcessorTopologySummary } else { $null }
     if ($null -ne $cpuTopo) {
-        $env:LARP_SUBRENDER_WORKERS = Resolve-SubrenderWorkers $logicalCpus $opt['threads_auto'] $cpuTopo.PCores $cpuTopo.PLps $cpuTopo.IsHybrid
+        $env:SCARLETT_SUBRENDER_WORKERS = Resolve-SubrenderWorkers $logicalCpus $opt['threads_auto'] $cpuTopo.PCores $cpuTopo.PLps $cpuTopo.IsHybrid
     } else {
-        $env:LARP_SUBRENDER_WORKERS = Resolve-SubrenderWorkers $logicalCpus $opt['threads_auto']
+        $env:SCARLETT_SUBRENDER_WORKERS = Resolve-SubrenderWorkers $logicalCpus $opt['threads_auto']
     }
 }
-# When cpu_cores is at its default ('fast') and neither shell nor env.ini set LARP_CORES,
-# leave LARP_CORES unset so the Rust engine applies its unified default across all launch paths:
+# When cpu_cores is at its default ('fast') and neither shell nor env.ini set SCARLETT_CORES,
+# leave SCARLETT_CORES unset so the Rust engine applies its unified default across all launch paths:
 # soft no-lpe on 3-tier Core Ultra (LP-E > 0), free on 2-tier Intel hybrids, and fast on AMD/non-hybrid.
 if (-not $tool) {
-    try { Seed-GameSettings $gameIniPath ([ordered]@{}) -SeedRrMode -RrUpscalerOverride ([string]$env:LARP_UPSCALER).Trim() }
+    try { Seed-GameSettings $gameIniPath ([ordered]@{}) -SeedRrMode -RrUpscalerOverride ([string]$env:SCARLETT_UPSCALER).Trim() }
     catch { Write-Verbose "Could not seed RR mode ($($_.Exception.Message))" }
 }
 Clear-ReportMainPrio (Join-Path $here 'env.ini') $mainPrioFromShell $environmentOverrides
 Write-Host (Get-MemoryModeSummary $opt)
 $primaryGpuName = if ($primaryAdapter) { [string]$primaryAdapter.Name } else { '' }
 Set-FrameGenerationEnvironment $opt $gameIniPath $bin $primaryGpuName ([bool]$xess) $environmentOverrides
-if (-not $tool -and -not $onLinux -and $env:LARP_D3D_BG_WORK -ne '1') {
-    $multiplier = if ($env:LARP_FRAME_GENERATION) { $env:LARP_FRAME_GENERATION } else { (Get-GameFrameGenSettings $gameIniPath).FrameGeneration }
-    $developerModeNotice = Get-DeveloperModeNotice (Test-FrameGenerationEnabled $multiplier $env:LARP_XESS_FG)
+if (-not $tool -and -not $onLinux -and $env:SCARLETT_D3D_BG_WORK -ne '1') {
+    $multiplier = if ($env:SCARLETT_FRAME_GENERATION) { $env:SCARLETT_FRAME_GENERATION } else { (Get-GameFrameGenSettings $gameIniPath).FrameGeneration }
+    $developerModeNotice = Get-DeveloperModeNotice (Test-FrameGenerationEnabled $multiplier $env:SCARLETT_XESS_FG)
     if ($developerModeNotice) { Write-Warning "$developerModeNotice Open ms-settings:developers." -WarningAction Continue }
 }
 
@@ -1685,8 +1685,8 @@ if (-not $tool -and -not $onLinux -and $env:LARP_D3D_BG_WORK -ne '1') {
 # $CaptureDir, a run of $CaptureFrames frames in a row each time a file named `now` appears there.
 if ($CaptureDir) {
     New-Item -ItemType Directory -Force $CaptureDir | Out-Null
-    $env:LARP_CAPTURE = $CaptureDir
-    $env:LARP_CAPTURE_FRAMES = [string]$CaptureFrames
+    $env:SCARLETT_CAPTURE = $CaptureDir
+    $env:SCARLETT_CAPTURE_FRAMES = [string]$CaptureFrames
     Write-Host "capture: F12 saves $CaptureFrames frames in a row into $CaptureDir"
 }
 
@@ -1710,7 +1710,7 @@ Write-Host "log:  $log"
 # who went through its graphics page; now any start on an NVIDIA card below the target asks for administrator
 # rights (larp.exe nv-profile, one Windows prompt). Declined, the game starts anyway and the next start asks again.
 if ($presetCacheDir -and -not $tool -and -not $onLinux) {
-    Write-Host 'NVIDIA shader heap: not checked (LARP_CACHE_DIR set before the launch: the driver profile is left as it is)'
+    Write-Host 'NVIDIA shader heap: not checked (SCARLETT_CACHE_DIR set before the launch: the driver profile is left as it is)'
 } elseif (-not $tool -and -not $onLinux) {
     try {
         if (Test-Nvidia) {
@@ -1718,9 +1718,9 @@ if ($presetCacheDir -and -not $tool -and -not $onLinux) {
             $heapHave = Get-ShaderHeapMb -ExePath $exe
             if ($heapHave -lt $heapWant) {
                 Write-Host "NVIDIA shader heap: $(if ($heapHave) { "$heapHave MiB" } else { 'the driver''s 512 MiB' }), below the $heapWant MiB that stops Device Removed: asking Windows for administrator rights to set it"
-                $runCacheDir = $env:LARP_CACHE_DIR
-                Remove-Item env:LARP_CACHE_DIR -ErrorAction SilentlyContinue
-                try { $heapSet = Set-ShaderHeap -Yes -ExePath $exe } finally { $env:LARP_CACHE_DIR = $runCacheDir }
+                $runCacheDir = $env:SCARLETT_CACHE_DIR
+                Remove-Item env:SCARLETT_CACHE_DIR -ErrorAction SilentlyContinue
+                try { $heapSet = Set-ShaderHeap -Yes -ExePath $exe } finally { $env:SCARLETT_CACHE_DIR = $runCacheDir }
                 if ($heapSet) { Write-Host "NVIDIA shader heap: set to $heapWant MiB" }
                 else { Write-Host 'NVIDIA shader heap: not set (the prompt was declined or failed); the game starts anyway and the next start asks again' }
             }
@@ -1737,18 +1737,18 @@ Write-Host "larp: $exe"
 if ($onLinux) {
     # larp.exe runs in Wine: every LARP_ path and the game's path as Wine sees them (Z: is /).
     $wine = { param($p) if ($p -is [string] -and $p.StartsWith('/')) { 'Z:' + $p.Replace('/', '\') } else { $p } }
-    foreach ($v in Get-ChildItem env: | Where-Object { $_.Name -like 'LARP_*' -and $_.Name -ne 'LARP_LINUX_RUNNER' -and $_.Value.StartsWith('/') }) {
+    foreach ($v in Get-ChildItem env: | Where-Object { $_.Name -like 'LARP_*' -and $_.Name -ne 'SCARLETT_LINUX_RUNNER' -and $_.Value.StartsWith('/') }) {
         Set-Item -LiteralPath "env:$($v.Name)" -Value (& $wine $v.Value)
     }
     $args_ = @($args_ | ForEach-Object { if ($_ -like '"/*"') { '"' + (& $wine $_.Trim('"')) + '"' } else { $_ } })
     # Set by linux/run.sh; a launcher started another way (a shortcut, pwsh by hand) comes without it: umu-run as
     # PATH or the usual places have it.
-    if (-not $env:LARP_LINUX_RUNNER) {
+    if (-not $env:SCARLETT_LINUX_RUNNER) {
         $umu = Get-Command umu-run -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-        $env:LARP_LINUX_RUNNER = if ($umu) { $umu.Source } else { @('/usr/bin/umu-run', '/usr/local/bin/umu-run', "$HOME/.local/bin/umu-run") | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1 }
-        if ($env:LARP_LINUX_RUNNER) { Write-Host "Linux: LARP_LINUX_RUNNER not set (not started through linux/run.sh): $env:LARP_LINUX_RUNNER" }
+        $env:SCARLETT_LINUX_RUNNER = if ($umu) { $umu.Source } else { @('/usr/bin/umu-run', '/usr/local/bin/umu-run', "$HOME/.local/bin/umu-run") | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1 }
+        if ($env:SCARLETT_LINUX_RUNNER) { Write-Host "Linux: SCARLETT_LINUX_RUNNER not set (not started through linux/run.sh): $env:SCARLETT_LINUX_RUNNER" }
     }
-    if (-not $env:LARP_LINUX_RUNNER) { throw 'no LARP_LINUX_RUNNER and no umu-run found: start the game with linux/run.sh, or set it in env.ini' }
+    if (-not $env:SCARLETT_LINUX_RUNNER) { throw 'no SCARLETT_LINUX_RUNNER and no umu-run found: start the game with linux/run.sh, or set it in env.ini' }
     # DLSS Unlocked (DLSSG for SM86) under Proton: NVIDIA's API and CUDA passed through, as its own Linux
     # notes ask (its frame generation backend runs CUDA kernels). Set where it is asked for or installed.
     $dlssUnlocked = ($opt['dlss_unlocked'] -ne 'off') -and (($opt['dlss_unlocked'] -ne 'auto') -or (Test-Path -LiteralPath (Join-Path $bin 'dlss-unlocked')))
@@ -1757,13 +1757,13 @@ if ($onLinux) {
         if (-not $env:PROTON_NVIDIA_NVCUDA) { $env:PROTON_NVIDIA_NVCUDA = '1' }
         Write-Host 'Linux: DLSS Unlocked: PROTON_ENABLE_NVAPI=1 PROTON_NVIDIA_NVCUDA=1'
     }
-    $p = Start-Process -FilePath $env:LARP_LINUX_RUNNER -ArgumentList (@("`"$exe`"") + $args_) -NoNewWindow -PassThru `
+    $p = Start-Process -FilePath $env:SCARLETT_LINUX_RUNNER -ArgumentList (@("`"$exe`"") + $args_) -NoNewWindow -PassThru `
         -RedirectStandardOutput $log -RedirectStandardError "$log.err"
 } else {
 # Xbox Game Bar: larp.exe remembered as a game (its "Remember this is a game", which Windows keeps per
 # program path, so each version folder needs it): an entry in HKCU\System\GameConfigStore\Children as Game Bar
-# writes one (Type 1, Flags 17, Parent the program's name sealed for this user). LARP_GAMEBAR=0 leaves it.
-if (-not $tool -and $env:LARP_GAMEBAR -ne '0') {
+# writes one (Type 1, Flags 17, Parent the program's name sealed for this user). SCARLETT_GAMEBAR=0 leaves it.
+if (-not $tool -and $env:SCARLETT_GAMEBAR -ne '0') {
     try {
         $gbRoot = 'HKCU:\System\GameConfigStore\Children'
         $gbKnown = @(Get-ChildItem $gbRoot -ErrorAction SilentlyContinue | Where-Object { (Get-ItemProperty -LiteralPath $_.PSPath -ErrorAction SilentlyContinue).MatchedExeFullPath -eq $exe })
@@ -1794,15 +1794,15 @@ if ($p.ExitCode -eq 0x4E4F4350 -or $p.ExitCode -eq -1073741795 -or $p.ExitCode -
     $exeLeaf = ($exe -split '[/\\]')[-1]
     if ($exeLeaf.Equals('larp-znver5.exe', [StringComparison]::OrdinalIgnoreCase)) {
         if ($p.ExitCode -eq 0x4E4F4350) {
-            Write-Host 'This Zen 5 binary requires CPU features unavailable on this processor. See logs\play.log, or use bin\larp.exe (x86-64-v3) / set LARP_CPU_VARIANT = x86-64-v3 in env.ini.'
+            Write-Host 'This Zen 5 binary requires CPU features unavailable on this processor. See logs\play.log, or use bin\larp.exe (x86-64-v3) / set SCARLETT_CPU_VARIANT = x86-64-v3 in env.ini.'
         } else {
-            Write-Host "Exit 0xC000001D (STATUS_ILLEGAL_INSTRUCTION) in ${exeLeaf}: if it exited immediately on startup, this CPU may lack required Zen 5 features; use bin\larp.exe (x86-64-v3) or set LARP_CPU_VARIANT = x86-64-v3 in env.ini. If this happened after launch, the title hit an illegal-instruction trap. Check logs\play.log and data\<title_id>\crashes.log."
+            Write-Host "Exit 0xC000001D (STATUS_ILLEGAL_INSTRUCTION) in ${exeLeaf}: if it exited immediately on startup, this CPU may lack required Zen 5 features; use bin\larp.exe (x86-64-v3) or set SCARLETT_CPU_VARIANT = x86-64-v3 in env.ini. If this happened after launch, the title hit an illegal-instruction trap. Check logs\play.log and data\<title_id>\crashes.log."
         }
     } elseif ($exeLeaf.Equals('larp-alderlake.exe', [StringComparison]::OrdinalIgnoreCase)) {
         if ($p.ExitCode -eq 0x4E4F4350) {
-            Write-Host 'This Intel hybrid (alderlake) binary requires CPU features unavailable on this processor. See logs\play.log, or use bin\larp.exe (x86-64-v3) / set LARP_CPU_VARIANT = x86-64-v3 in env.ini.'
+            Write-Host 'This Intel hybrid (alderlake) binary requires CPU features unavailable on this processor. See logs\play.log, or use bin\larp.exe (x86-64-v3) / set SCARLETT_CPU_VARIANT = x86-64-v3 in env.ini.'
         } else {
-            Write-Host "Exit 0xC000001D (STATUS_ILLEGAL_INSTRUCTION) in ${exeLeaf}: if it exited immediately on startup, this CPU may lack required Intel hybrid features; use bin\larp.exe (x86-64-v3) or set LARP_CPU_VARIANT = x86-64-v3 in env.ini. If this happened after launch, the title hit an illegal-instruction trap. Check logs\play.log and data\<title_id>\crashes.log."
+            Write-Host "Exit 0xC000001D (STATUS_ILLEGAL_INSTRUCTION) in ${exeLeaf}: if it exited immediately on startup, this CPU may lack required Intel hybrid features; use bin\larp.exe (x86-64-v3) or set SCARLETT_CPU_VARIANT = x86-64-v3 in env.ini. If this happened after launch, the title hit an illegal-instruction trap. Check logs\play.log and data\<title_id>\crashes.log."
         }
     } elseif ($p.ExitCode -eq 0x4E4F4350) {
         Write-Host 'This x86-64-v3 binary requires CPU features (AVX2/FMA/BMI2/F16C) unavailable on this processor. See the startup error in logs\play.log.'

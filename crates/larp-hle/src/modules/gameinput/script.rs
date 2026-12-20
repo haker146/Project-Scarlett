@@ -1,4 +1,4 @@
-//! Scripted gamepad input, `LARP_INPUT_SCRIPT=<path>`: timed steps that
+//! Scripted gamepad input, `SCARLETT_INPUT_SCRIPT=<path>`: timed steps that
 //! press host pad slot 0's buttons, sticks and triggers, for runs nobody
 //! plays. Slot 0 is then always connected: the script's state on top of the
 //! host pad there (buttons added, a stick or trigger the script sets taking
@@ -196,7 +196,7 @@ fn parse_isolation(raw: Option<&str>) -> bool {
     raw.is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "on" | "yes"))
 }
 
-/// Parses `LARP_BENCH_LOCK_PHYSICAL_INPUT` (`1`/`true`/`on`/`yes`).
+/// Parses `SCARLETT_BENCH_LOCK_PHYSICAL_INPUT` (`1`/`true`/`on`/`yes`).
 pub(super) fn parse_bench_lock(raw: Option<&str>) -> bool {
     parse_isolation(raw)
 }
@@ -204,24 +204,24 @@ pub(super) fn parse_bench_lock(raw: Option<&str>) -> bool {
 static PHYSICAL_LOCKED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
 static SCRIPT_ISOLATION_ACTIVE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-/// True when `LARP_BENCH_LOCK_PHYSICAL_INPUT=1` is set so ALL physical host
+/// True when `SCARLETT_BENCH_LOCK_PHYSICAL_INPUT=1` is set so ALL physical host
 /// controllers (XInput/SDL/HID), keyboard keys, and mouse/raw deltas are
-/// neutralized at ingress — even when NO `LARP_INPUT_SCRIPT` is active.
+/// neutralized at ingress — even when NO `SCARLETT_INPUT_SCRIPT` is active.
 /// Cached once in `OnceLock` so normal play pays zero env lookups on hot paths.
 pub(crate) fn physical_input_locked() -> bool {
     *PHYSICAL_LOCKED.get_or_init(|| {
-        parse_bench_lock(std::env::var("LARP_BENCH_LOCK_PHYSICAL_INPUT").ok().as_deref())
+        parse_bench_lock(std::env::var("SCARLETT_BENCH_LOCK_PHYSICAL_INPUT").ok().as_deref())
     })
 }
 
 /// True when physical host input is currently isolated from the title
-/// (either `LARP_BENCH_LOCK_PHYSICAL_INPUT=1`, or a valid parsed script loaded
-/// with `LARP_INPUT_SCRIPT_ISOLATE_HOST_PAD=1`).
+/// (either `SCARLETT_BENCH_LOCK_PHYSICAL_INPUT=1`, or a valid parsed script loaded
+/// with `SCARLETT_INPUT_SCRIPT_ISOLATE_HOST_PAD=1`).
 pub(super) fn host_input_isolated() -> bool {
     physical_input_locked() || SCRIPT_ISOLATION_ACTIVE.load(std::sync::atomic::Ordering::Acquire)
 }
 
-/// Synthetic neutral slot-0-only source used when `LARP_BENCH_LOCK_PHYSICAL_INPUT=1`
+/// Synthetic neutral slot-0-only source used when `SCARLETT_BENCH_LOCK_PHYSICAL_INPUT=1`
 /// is active without a `.script` file: exposes an idle neutral pad on slot 0,
 /// disconnects slots 1..3, suppresses all host keys, and silences rumble.
 pub(super) struct LockedNeutralPad;
@@ -436,19 +436,19 @@ fn process_start() -> Instant {
     }
 }
 
-/// Initializes the input source cleanly: reads and validates `LARP_INPUT_SCRIPT`
+/// Initializes the input source cleanly: reads and validates `SCARLETT_INPUT_SCRIPT`
 /// BEFORE choosing between the real host source and `NullHost`, so an invalid script
 /// under script-only isolation never disconnects physical pads, while valid isolated
-/// scripts and `LARP_BENCH_LOCK_PHYSICAL_INPUT=1` never even open SDL/XInput.
+/// scripts and `SCARLETT_BENCH_LOCK_PHYSICAL_INPUT=1` never even open SDL/XInput.
 pub(super) fn init_source(
     make_host: impl FnOnce() -> Box<dyn Source>,
     make_null: impl FnOnce() -> Box<dyn Source>,
 ) -> Box<dyn Source> {
     let bench_locked = physical_input_locked();
-    let Some(path) = std::env::var_os("LARP_INPUT_SCRIPT").filter(|p| !p.is_empty()) else {
+    let Some(path) = std::env::var_os("SCARLETT_INPUT_SCRIPT").filter(|p| !p.is_empty()) else {
         SCRIPT_ISOLATION_ACTIVE.store(false, std::sync::atomic::Ordering::Release);
         if bench_locked {
-            tracing::info!("LARP_BENCH_LOCK_PHYSICAL_INPUT=1: physical controllers, keys, and mouse locked; exposing synthetic neutral slot 0 only");
+            tracing::info!("SCARLETT_BENCH_LOCK_PHYSICAL_INPUT=1: physical controllers, keys, and mouse locked; exposing synthetic neutral slot 0 only");
             return Box::new(LockedNeutralPad);
         }
         return make_host();
@@ -464,9 +464,9 @@ pub(super) fn init_source(
     };
     match parse(&text) {
         Ok(steps) => {
-            let post_compile = anchor_post_compile(std::env::var("LARP_INPUT_SCRIPT_ANCHOR").ok().as_deref());
+            let post_compile = anchor_post_compile(std::env::var("SCARLETT_INPUT_SCRIPT_ANCHOR").ok().as_deref());
             let isolated = bench_locked
-                || parse_isolation(std::env::var("LARP_INPUT_SCRIPT_ISOLATE_HOST_PAD").ok().as_deref());
+                || parse_isolation(std::env::var("SCARLETT_INPUT_SCRIPT_ISOLATE_HOST_PAD").ok().as_deref());
             SCRIPT_ISOLATION_ACTIVE.store(isolated, std::sync::atomic::Ordering::Release);
             let started = (!post_compile).then(process_start);
             let base = if isolated { make_null() } else { make_host() };

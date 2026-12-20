@@ -8,7 +8,7 @@
 //! at runtime from the title's own loaded in-memory `SetEntry` / `CycleEntry` /
 //! `DayPattern` tables — no title data tables or asset strings are embedded.
 //!
-//! Opt-in: the fixes are installed only when `LARP_WEATHER_FIX=1` and this
+//! Opt-in: the fixes are installed only when `SCARLETT_WEATHER_FIX=1` and this
 //! build has a weather hook table (`larp_game::hooks::Hooks::weather`). They
 //! are not installed, and no state of theirs is armed, otherwise.
 
@@ -1335,7 +1335,7 @@ extern "system" fn hook_update_dynamic() {
 // Installation
 // ---------------------------------------------------------------------------
 
-/// Whether `LARP_WEATHER_FIX` (or `LARP_WEATHER`) enables the seasonal dynamic weather fix.
+/// Whether `SCARLETT_WEATHER_FIX` (or `SCARLETT_WEATHER`) enables the seasonal dynamic weather fix.
 /// Enabled by default; `0`, `off`, or `false` disables it.
 fn parse_enabled(value: Option<&str>) -> bool {
     match value.map(str::trim) {
@@ -1347,8 +1347,8 @@ fn parse_enabled(value: Option<&str>) -> bool {
 fn env_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        let legacy = std::env::var("LARP_WEATHER").ok();
-        let fix = std::env::var("LARP_WEATHER_FIX").ok();
+        let legacy = std::env::var("SCARLETT_WEATHER").ok();
+        let fix = std::env::var("SCARLETT_WEATHER_FIX").ok();
         parse_enabled(fix.as_deref()) && parse_enabled(legacy.as_deref())
     })
 }
@@ -1410,7 +1410,7 @@ unsafe fn restore_code_bytes(target: usize, orig: &[u8]) {
 /// Call before the title runs.
 pub fn install(blake3_hex: &str, base: usize) {
     if !env_enabled() {
-        tracing::info!("weather: disabled (LARP_WEATHER_FIX=0 / LARP_WEATHER=off)");
+        tracing::info!("weather: disabled (SCARLETT_WEATHER_FIX=0 / SCARLETT_WEATHER=off)");
         return;
     }
     let Some(w) = larp_game::hooks::hooks(blake3_hex).and_then(|h| h.weather) else {

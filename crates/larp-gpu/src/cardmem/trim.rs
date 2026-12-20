@@ -1,4 +1,4 @@
-//! Proactive age-tiered background VRAM trimmer (`LARP_VRAM_TRIM`).
+//! Proactive age-tiered background VRAM trimmer (`SCARLETT_VRAM_TRIM`).
 //!
 //! Runs on a dedicated low-priority `larp-vram-trim` thread (raised to normal
 //! priority only across brief `try_lock` candidate scans/evictions) so cold
@@ -26,7 +26,7 @@ pub(crate) use rules::{Candidate, Kind, Load, Tier};
 pub(crate) fn parse_trim_enabled(value: Option<&OsStr>) -> bool {
     !matches!(
         larp_core::switch::word_in(
-            "LARP_VRAM_TRIM",
+            "SCARLETT_VRAM_TRIM",
             value,
             &["0", "off", "false", "no", "1", "on", "true", "yes"],
         ),
@@ -34,15 +34,15 @@ pub(crate) fn parse_trim_enabled(value: Option<&OsStr>) -> bool {
     )
 }
 
-/// Whether the proactive age-tiered VRAM trimmer is enabled (`LARP_VRAM_TRIM`,
+/// Whether the proactive age-tiered VRAM trimmer is enabled (`SCARLETT_VRAM_TRIM`,
 /// default ON; `0|off|false|no` disables).
 pub(crate) fn on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        let on = parse_trim_enabled(std::env::var_os("LARP_VRAM_TRIM").as_deref());
+        let on = parse_trim_enabled(std::env::var_os("SCARLETT_VRAM_TRIM").as_deref());
         tracing::info!(
             on,
-            "card memory: proactive age-tiered VRAM trim {} (LARP_VRAM_TRIM: calm 300s [goal=0 below target], \
+            "card memory: proactive age-tiered VRAM trim {} (SCARLETT_VRAM_TRIM: calm 300s [goal=0 below target], \
              >=70% 60s, >=80% 20s, >=88% 5s, >=100% 2s)",
             if on { "on" } else { "off" }
         );
@@ -282,7 +282,7 @@ pub(crate) fn stats() -> TrimStats {
 }
 
 /// Starts the dedicated `larp-vram-trim` background thread once when
-/// `LARP_VRAM_TRIM` is enabled.
+/// `SCARLETT_VRAM_TRIM` is enabled.
 pub(crate) fn start() {
     if !on() || THREAD.get().is_some() {
         return;
@@ -575,7 +575,7 @@ fn log_periodic(tier: Tier, was: Tier, load: Option<Load>, stretch: u64, said: &
 /// Compact summary appended to `cardmem::line()`.
 pub(crate) fn summary_line() -> String {
     if !on() {
-        return "; vram trim (LARP_VRAM_TRIM): off".to_owned();
+        return "; vram trim (SCARLETT_VRAM_TRIM): off".to_owned();
     }
     let s = stats();
     let kinds = Kind::ALL
@@ -594,7 +594,7 @@ pub(crate) fn summary_line() -> String {
         .collect::<Vec<_>>()
         .join(", ");
     format!(
-        "; vram trim (LARP_VRAM_TRIM): tier {}, stretch x{}, {} passes ({} wakes, max {} us), evicted: {kinds}",
+        "; vram trim (SCARLETT_VRAM_TRIM): tier {}, stretch x{}, {} passes ({} wakes, max {} us), evicted: {kinds}",
         s.tier.name(),
         s.stretch,
         s.passes,

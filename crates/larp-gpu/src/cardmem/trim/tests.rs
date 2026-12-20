@@ -476,7 +476,7 @@ fn commit_retry_recovers_once_caps_at_one_retry_and_honors_disable_switch() {
     let after2 = commit::stats();
     assert_eq!(after2.refused_again, mid.refused_again + 1);
 
-    // 3. LARP_COMMIT_GIVE_BACK=0 (`enabled = false`): skips reclaim and fails on attempt 1.
+    // 3. SCARLETT_COMMIT_GIVE_BACK=0 (`enabled = false`): skips reclaim and fails on attempt 1.
     let (mut attempts3, mut reclaims3) = (0u32, 0u32);
     let res3: Result<u32, windows::core::HRESULT> = retry_once_with(
         false,
@@ -518,13 +518,13 @@ fn commit_retry_recovers_once_caps_at_one_retry_and_honors_disable_switch() {
 #[test]
 fn env_kill_switches_parse_default_on_and_off_words() {
     for off in ["0", "off", "OFF", "false", "no", " 0 "] {
-        assert!(!parse_trim_enabled(Some(OsStr::new(off))), "LARP_VRAM_TRIM={off}");
-        assert!(!parse_give_back_enabled(Some(OsStr::new(off))), "LARP_COMMIT_GIVE_BACK={off}");
+        assert!(!parse_trim_enabled(Some(OsStr::new(off))), "SCARLETT_VRAM_TRIM={off}");
+        assert!(!parse_give_back_enabled(Some(OsStr::new(off))), "SCARLETT_COMMIT_GIVE_BACK={off}");
     }
     for on in [None, Some("1"), Some("on"), Some("true"), Some("yes"), Some("bogus")] {
         let os = on.map(OsStr::new);
-        assert!(parse_trim_enabled(os), "LARP_VRAM_TRIM={on:?}");
-        assert!(parse_give_back_enabled(os), "LARP_COMMIT_GIVE_BACK={on:?}");
+        assert!(parse_trim_enabled(os), "SCARLETT_VRAM_TRIM={on:?}");
+        assert!(parse_give_back_enabled(os), "SCARLETT_COMMIT_GIVE_BACK={on:?}");
     }
 }
 

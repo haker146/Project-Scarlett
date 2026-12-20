@@ -83,7 +83,7 @@ pub fn run(
     let title = larp_hle::runtime::Title::from_manifest(&manifest);
     let settings = cfg.data_dir.join(format!("{:08X}", title.id)).join("settings.ini");
     let keep = larp_hle::settings::layer_value(&settings, "keep_graphics_pipelines");
-    let keep_env = std::env::var_os("LARP_KEEP_GRAPHICS_PIPELINES");
+    let keep_env = std::env::var_os("SCARLETT_KEEP_GRAPHICS_PIPELINES");
     larp_hle::modules::d3d12x::configure_graphics_pipeline_residency(keep_graphics_pipelines(
         keep_env.as_deref(),
         keep.as_deref(),
@@ -163,7 +163,7 @@ pub fn run(
         dlls: &dlls,
     };
     // The title's Bink exports go through the movie skipper when
-    // LARP_SKIP_BINK / LARP_SKIP_INTRO ask for it (bound as before otherwise).
+    // SCARLETT_SKIP_BINK / SCARLETT_SKIP_INTRO ask for it (bound as before otherwise).
     let with_dlls = larp_hle::modules::bink::SkipMovies { inner: &with_dlls };
     let show = |name: &str, report: BindReport| {
         println!(
@@ -191,7 +191,7 @@ pub fn run(
     {
         use crate::prompt_switch::{self, Selection};
         use larp_game::prompts::{Style, hook::Looks};
-        let mode = match prompt_switch::selection(std::env::var("LARP_PROMPTS").ok().as_deref()) {
+        let mode = match prompt_switch::selection(std::env::var("SCARLETT_PROMPTS").ok().as_deref()) {
             Selection::Live => 0,
             Selection::Stock => 1,
             Selection::Pinned(Style::PlayStation) => 2,
@@ -298,8 +298,8 @@ pub fn run(
     crate::hooks::audio_mix_unlock(&hash, image.base());
     crate::hooks::capacities(&hash, image.base());
     crate::hooks::range_allocator(&hash, image.base());
-    // More parallel-for batch contexts (prevents `int3` at title+0x8F67E7, LARP_JOBPOOL_SCALE=4)
-    // and vehicle pool free-list cycle/OOB guards (prevents 30 s watchdog freeze, LARP_VEH_FREELIST_GUARD).
+    // More parallel-for batch contexts (prevents `int3` at title+0x8F67E7, SCARLETT_JOBPOOL_SCALE=4)
+    // and vehicle pool free-list cycle/OOB guards (prevents 30 s watchdog freeze, SCARLETT_VEH_FREELIST_GUARD).
     crate::jobpool::install(&hash, image.base());
     crate::poolfix::install(&hash, image.base());
     crate::poolfull::install(&hash, image.base());
@@ -379,16 +379,16 @@ pub fn run(
     crate::hooks::speech(&hash, image.base());
     crate::hooks::video_planes(&hash, image.base());
     crate::heap_events::heap_events(&hash, image.base());
-    // Direct 1:1 mouse camera (`LARP_MOUSE_CAMERA=direct`), before the title runs.
+    // Direct 1:1 mouse camera (`SCARLETT_MOUSE_CAMERA=direct`), before the title runs.
     // SAFETY: the mapped title image; no title thread runs yet.
     unsafe { larp_hle::mousehook::install(image.base()) };
     // Keyboard driving and the vehicle camera auto-center switch (both opt-in).
     // SAFETY: the mapped title image; no title thread runs yet.
     unsafe { larp_hle::vehicle::install(&hash, image.base()) };
-    // Null-vtable child entity guard (0xC0000005 read 0x28; LARP_CHILD_GUARD=0 disables).
+    // Null-vtable child entity guard (0xC0000005 read 0x28; SCARLETT_CHILD_GUARD=0 disables).
     // SAFETY: the mapped title image; no title thread runs yet.
     unsafe { larp_hle::crashguard::install(&hash, image.base()) };
-    // 16-bit record-set overflow guard (byte-verified retail build only; LARP_RECSET_GUARD=0 disables).
+    // 16-bit record-set overflow guard (byte-verified retail build only; SCARLETT_RECSET_GUARD=0 disables).
     {
         let size = image_size;
         // SAFETY: mapped title image of `size` bytes; no title thread runs yet.
@@ -444,7 +444,7 @@ pub fn run(
     Ok(())
 }
 
-/// The folder compiled pipelines are kept in: `LARP_PIPELINE_CACHE_DIR`,
+/// The folder compiled pipelines are kept in: `SCARLETT_PIPELINE_CACHE_DIR`,
 /// else `pipeline_cache_dir` of the title's settings file (read here, before
 /// the title starts), else the cache's `pipelines`. A folder asked for that
 /// is inside the source tree or cannot be made is said once, and the
@@ -452,10 +452,10 @@ pub fn run(
 fn pipelines_dir(cfg: &larp_core::Config, settings: &Path) -> Result<std::path::PathBuf> {
     use larp_core::config::{PipelinesFrom, cache_dir_at, pipelines_override};
     let setting = larp_hle::settings::layer_value(settings, "pipeline_cache_dir");
-    let env = std::env::var_os("LARP_PIPELINE_CACHE_DIR");
+    let env = std::env::var_os("SCARLETT_PIPELINE_CACHE_DIR");
     if let Some((dir, from)) = pipelines_override(env.as_deref(), setting.as_deref()) {
         let by = match from {
-            PipelinesFrom::Env => "LARP_PIPELINE_CACHE_DIR".to_owned(),
+            PipelinesFrom::Env => "SCARLETT_PIPELINE_CACHE_DIR".to_owned(),
             PipelinesFrom::Settings => format!("pipeline_cache_dir in {}", settings.display()),
         };
         match cache_dir_at(&dir) {
@@ -464,7 +464,7 @@ fn pipelines_dir(cfg: &larp_core::Config, settings: &Path) -> Result<std::path::
                 println!(
                     "pipelines      kept in {} (from {by}){}",
                     dir.display(),
-                    if fixed { "; fixed by the environment: pipeline_cache_dir (LARP_PIPELINE_CACHE_DIR)" } else { "" }
+                    if fixed { "; fixed by the environment: pipeline_cache_dir (SCARLETT_PIPELINE_CACHE_DIR)" } else { "" }
                 );
                 return Ok(dir);
             }
@@ -555,7 +555,7 @@ fn bvh_builder(image: &larp_loader::LoadedImage, hash: &str) -> Result<()> {
     Ok(())
 }
 
-/// Unless `LARP_UPSCALER=off` (or `0`): the title's FidelityFX upscaler is answered
+/// Unless `SCARLETT_UPSCALER=off` (or `0`): the title's FidelityFX upscaler is answered
 /// by DLSS, FSR or DittoSR (`larp_gpu::dlss`, `larp_gpu::fsr`): the four
 /// FidelityFX imports go to the layer and the title's upscaler pick is
 /// detoured to the FidelityFX path. Everything is checked first (the build's
@@ -625,7 +625,7 @@ fn dlss(hash: &str, image: &larp_loader::LoadedImage) -> Result<()> {
     // never called.
     for (symbol, entry) in imports {
         image.hook_import(DLL, symbol, entry)?;
-        tracing::debug!("hook: {symbol} (LARP_UPSCALER)");
+        tracing::debug!("hook: {symbol} (SCARLETT_UPSCALER)");
     }
     if crate::hooks::upscaler_mode(image.base(), &mode) {
         // Frame generation goes by the upscaler dispatch's inputs.
@@ -773,8 +773,8 @@ impl LoaderLock {
     }
 }
 
-/// The prompt style `LARP_PROMPTS=auto` picks, once at start: key caps when
-/// mouse & keyboard is asked for (`LARP_CONTROLS=mnk`) or no controller is
+/// The prompt style `SCARLETT_PROMPTS=auto` picks, once at start: key caps when
+/// mouse & keyboard is asked for (`SCARLETT_CONTROLS=mnk`) or no controller is
 /// connected, PlayStation symbols for a DualSense/DS4, else the stock Xbox
 /// prompts (`None`).
 fn auto_prompt_style() -> Option<larp_game::prompts::Style> {
@@ -797,7 +797,7 @@ fn auto_prompt_style() -> Option<larp_game::prompts::Style> {
             Some(larp_game::prompts::Style::Steam) => "Steam",
             None => "Xbox",
         },
-        "prompts: LARP_PROMPTS=auto picked the button style"
+        "prompts: SCARLETT_PROMPTS=auto picked the button style"
     );
     style
 }
@@ -862,57 +862,57 @@ mod prompt_style_tests {
 }
 
 pub(crate) const MENU_VARS: [(&str, &str, fn(&str) -> Option<&'static str>); 14] = [
-    ("controls", "LARP_CONTROLS", |v| match v {
+    ("controls", "SCARLETT_CONTROLS", |v| match v {
         "mnk" => Some("mnk"),
         "pad" => Some("pad"),
         _ => None,
     }),
-    ("prompts", "LARP_PROMPTS", |v| match v {
+    ("prompts", "SCARLETT_PROMPTS", |v| match v {
         "xbox" => Some("xbox"),
         "playstation" => Some("playstation"),
         "keys" => Some("keys"),
         "steam" => Some("steam"),
         _ => None,
     }),
-    ("ds_triggers", "LARP_DS_TRIGGERS", |v| match v {
+    ("ds_triggers", "SCARLETT_DS_TRIGGERS", |v| match v {
         "0" => Some("0"),
         "1" => Some("1"),
         _ => None,
     }),
-    ("mfg_unlocker", "LARP_MFG_UNLOCKER", |v| match v {
+    ("mfg_unlocker", "SCARLETT_MFG_UNLOCKER", |v| match v {
         "1" => Some("1"),
         "0" => Some("0"),
         _ => None,
     }),
-    ("fg_backend", "LARP_FG_BACKEND", |v| (v == "streamline").then_some("streamline")),
-    ("perf_overlay", "LARP_PERF_OVERLAY", |v| match v {
+    ("fg_backend", "SCARLETT_FG_BACKEND", |v| (v == "streamline").then_some("streamline")),
+    ("perf_overlay", "SCARLETT_PERF_OVERLAY", |v| match v {
         "mini" => Some("mini"),
         "1" | "medium" => Some("medium"),
         _ => None,
     }),
-    ("advisor", "LARP_NO_ADVISOR", |v| (v == "0").then_some("1")),
-    ("stretch", "LARP_STRETCH", |v| (v == "1").then_some("1")),
-    ("display_mode", "LARP_DISPLAY_MODE", |v| match v {
+    ("advisor", "SCARLETT_NO_ADVISOR", |v| (v == "0").then_some("1")),
+    ("stretch", "SCARLETT_STRETCH", |v| (v == "1").then_some("1")),
+    ("display_mode", "SCARLETT_DISPLAY_MODE", |v| match v {
         "borderless" => Some("borderless"),
         "fullscreen" => Some("fullscreen"),
         "windowed" => Some("windowed"),
         _ => None,
     }),
-    ("panel_corner", "LARP_PANEL_CORNER", |v| match v {
+    ("panel_corner", "SCARLETT_PANEL_CORNER", |v| match v {
         "top-right" => Some("top-right"),
         "bottom-left" => Some("bottom-left"),
         "bottom-right" => Some("bottom-right"),
         _ => None,
     }),
-    ("panel_opacity", "LARP_PANEL_OPACITY", |v| match v {
+    ("panel_opacity", "SCARLETT_PANEL_OPACITY", |v| match v {
         "0" => Some("0"),
         "25" => Some("25"),
         "75" => Some("75"),
         "100" => Some("100"),
         _ => None,
     }),
-    ("panel_small_detail", "LARP_PANEL_SMALL_DETAIL", |v| (v == "0").then_some("0")),
-    ("panel_scale", "LARP_PANEL_SCALE", |v| match v {
+    ("panel_small_detail", "SCARLETT_PANEL_SMALL_DETAIL", |v| (v == "0").then_some("0")),
+    ("panel_scale", "SCARLETT_PANEL_SCALE", |v| match v {
         "50" => Some("50"),
         "60" => Some("60"),
         "70" => Some("70"),
@@ -925,7 +925,7 @@ pub(crate) const MENU_VARS: [(&str, &str, fn(&str) -> Option<&'static str>); 14]
         "150" => Some("150"),
         _ => None,
     }),
-    ("panel_color", "LARP_PANEL_COLOR", |v| match v {
+    ("panel_color", "SCARLETT_PANEL_COLOR", |v| match v {
         "plum" => Some("plum"),
         "graphite" => Some("graphite"),
         "navy" => Some("navy"),
@@ -944,22 +944,22 @@ fn saved_switch(value: &str) -> Option<&'static str> {
 }
 
 const SHEET_VARS: [(&str, &str, fn(&str) -> Option<&'static str>); 9] = [
-    ("vsync", "LARP_VSYNC", saved_switch),
-    ("vignette", "LARP_VIGNETTE", saved_switch),
-    ("ds_haptics", "LARP_DS_HAPTICS", saved_switch),
-    ("rt_gi_ultra", "LARP_RT_GI_ULTRA", saved_switch),
-    ("hdr", "LARP_HDR", |v| (v == "1").then_some("1")),
-    ("rt_ultra", "LARP_RT_ULTRA", |v| match v {
+    ("vsync", "SCARLETT_VSYNC", saved_switch),
+    ("vignette", "SCARLETT_VIGNETTE", saved_switch),
+    ("ds_haptics", "SCARLETT_DS_HAPTICS", saved_switch),
+    ("rt_gi_ultra", "SCARLETT_RT_GI_ULTRA", saved_switch),
+    ("hdr", "SCARLETT_HDR", |v| (v == "1").then_some("1")),
+    ("rt_ultra", "SCARLETT_RT_ULTRA", |v| match v {
         "crisp" => Some("crisp"),
         "max" => Some("max"),
         "auto" => Some("auto"),
         _ => None,
     }),
-    ("dlss_preset", "LARP_DLSS_PRESET", |v| {
+    ("dlss_preset", "SCARLETT_DLSS_PRESET", |v| {
         larp_hle::settings::lmb_config::dlss_preset_choice(v).filter(|p| !p.is_empty())
     }),
-    ("frame_warp", "LARP_FRAME_WARP", |v| (v == "on").then_some("on")),
-    ("dlss_nr", "LARP_DLSS_NR", |v| (v == "1").then_some("1")),
+    ("frame_warp", "SCARLETT_FRAME_WARP", |v| (v == "on").then_some("on")),
+    ("dlss_nr", "SCARLETT_DLSS_NR", |v| (v == "1").then_some("1")),
 ];
 
 /// The start options chosen in the settings menu (its own file beside the
@@ -1017,21 +1017,21 @@ pub fn menu_choices(exe: &Path, stream: Option<u64>, card: Option<u64>) -> (Opti
         if !applied_lmb_vars.is_empty() {
             larp_gpu::bug_bundle::note_lmb_vars(applied_lmb_vars);
         }
-        if plan.heatwave_off && !plan.clears("LARP_SKIP_PIPELINES") {
-            let existing = std::env::var("LARP_SKIP_PIPELINES").ok();
+        if plan.heatwave_off && !plan.clears("SCARLETT_SKIP_PIPELINES") {
+            let existing = std::env::var("SCARLETT_SKIP_PIPELINES").ok();
             let merged = larp_hle::settings::lmb_config::append_skip_pipelines(
                 existing.as_deref(),
                 larp_hle::settings::lmb_config::HEATWAVE_SKIP_HASHES,
             );
             // SAFETY: single-threaded startup before worker threads spawn.
-            unsafe { std::env::set_var("LARP_SKIP_PIPELINES", &merged) };
+            unsafe { std::env::set_var("SCARLETT_SKIP_PIPELINES", &merged) };
             if existing.is_none() {
-                larp_hle::settings::set_by_menu("LARP_SKIP_PIPELINES");
+                larp_hle::settings::set_by_menu("SCARLETT_SKIP_PIPELINES");
             }
-            println!("settings       lmb.toml: LARP_SKIP_PIPELINES={merged}");
+            println!("settings       lmb.toml: SCARLETT_SKIP_PIPELINES={merged}");
         }
         larp_hle::settings::prime_frame_generation();
-        let skodar = std::env::var("LARP_FRAME_GENERATOR")
+        let skodar = std::env::var("SCARLETT_FRAME_GENERATOR")
             .ok()
             .as_deref()
             .map(str::trim)
@@ -1092,11 +1092,11 @@ mod menu_choice_tests {
     #[test]
     fn launcher_handoff_primes_fg_before_loading_title_settings() {
         use larp_hle::settings::{self, lmb_config};
-        const CHILD: &str = "LARP_TEST_LMB_HANDOFF";
+        const CHILD: &str = "SCARLETT_TEST_LMB_HANDOFF";
         if std::env::var_os(CHILD).is_none() {
             let result = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", "run::menu_choice_tests::launcher_handoff_primes_fg_before_loading_title_settings"])
-                .env(CHILD, "1").env("LARP_REFLEX", "boost").status().unwrap();
+                .env(CHILD, "1").env("SCARLETT_REFLEX", "boost").status().unwrap();
             assert!(result.success());
             return;
         }
@@ -1109,8 +1109,8 @@ mod menu_choice_tests {
         lmb_config::set_active_path(lmb_config::resolve_active_path(Some(&config)));
         super::menu_choices(&dir.join("title.exe"), None, None);
         assert_eq!(larp_gpu::dlssfg::asked_count(), 1);
-        assert_eq!(std::env::var("LARP_FG_BACKEND").as_deref(), Ok("streamline"));
-        assert_eq!(std::env::var("LARP_PERF_OVERLAY").as_deref(), Ok("mini"));
+        assert_eq!(std::env::var("SCARLETT_FG_BACKEND").as_deref(), Ok("streamline"));
+        assert_eq!(std::env::var("SCARLETT_PERF_OVERLAY").as_deref(), Ok("mini"));
         settings::load(stale);
         assert_eq!(larp_gpu::dlssfg::asked_count(), 1);
     }
@@ -1118,7 +1118,7 @@ mod menu_choice_tests {
     #[test]
     fn the_mfg_unlocker_menu_choice_passes_only_an_explicit_on_or_off() {
         let (_, var, to) = super::MENU_VARS.into_iter().find(|(key, ..)| *key == "mfg_unlocker").unwrap();
-        assert_eq!(var, "LARP_MFG_UNLOCKER");
+        assert_eq!(var, "SCARLETT_MFG_UNLOCKER");
         assert_eq!(to("1"), Some("1"));
         assert_eq!(to("0"), Some("0"));
         for auto in ["auto", "", "on", "off", "2"] {
@@ -1143,7 +1143,7 @@ mod menu_choice_tests {
     #[test]
     fn the_dlss_preset_menu_choice_passes_only_explicit_presets() {
         let (_, var, to) = super::SHEET_VARS.into_iter().find(|(key, ..)| *key == "dlss_preset").unwrap();
-        assert_eq!(var, "LARP_DLSS_PRESET");
+        assert_eq!(var, "SCARLETT_DLSS_PRESET");
         for preset in ["j", "k", "l", "m"] {
             assert_eq!(to(preset), Some(preset));
         }
@@ -1158,7 +1158,7 @@ mod menu_choice_tests {
     fn a_bench_run_keeps_its_own_hud_and_never_takes_the_saved_one() {
         assert!(menu_sets("perf_overlay", false, false));
         assert!(!menu_sets("perf_overlay", false, true), "a saved size never reaches a bench run");
-        assert!(!menu_sets("perf_overlay", true, true), "an explicit LARP_PERF_OVERLAY stays as the recipe set it");
+        assert!(!menu_sets("perf_overlay", true, true), "an explicit SCARLETT_PERF_OVERLAY stays as the recipe set it");
         assert!(!menu_sets("perf_overlay", true, false));
         for key in ["hdr", "rt_ultra", "dlss_preset", "frame_warp", "dlss_nr"] {
             assert!(menu_sets(key, false, false));
@@ -1168,7 +1168,7 @@ mod menu_choice_tests {
         assert!(menu_sets("fg_backend", false, true));
     }
 }
-/// `LARP_TITLE_WATCHDOG=0`: the title's watchdog is told to quit. It ends
+/// `SCARLETT_TITLE_WATCHDOG=0`: the title's watchdog is told to quit. It ends
 /// the process when its heartbeat has not changed for 30 one-second ticks,
 /// by writing to address 0 (`+0x23cf683`, which reads as a crash); larp
 /// feeds the heartbeat while a draw waits for its pipeline, but a stall
@@ -1193,14 +1193,14 @@ impl Drop for QuietTitleWatchdog {
 }
 
 fn quiet_title_watchdog(base: usize, hash: &blake3::Hash) -> Option<QuietTitleWatchdog> {
-    if !std::env::var("LARP_TITLE_WATCHDOG").is_ok_and(|v| v.trim() == "0") {
+    if !std::env::var("SCARLETT_TITLE_WATCHDOG").is_ok_and(|v| v.trim() == "0") {
         return None;
     }
     let Some(flag) = larp_loader::watchdog_quit_flag(base, hash) else {
-        eprintln!("LARP_TITLE_WATCHDOG=0: the title's watchdog is not where it is in 1.0.2.1; left alone");
+        eprintln!("SCARLETT_TITLE_WATCHDOG=0: the title's watchdog is not where it is in 1.0.2.1; left alone");
         return None;
     };
-    eprintln!("LARP_TITLE_WATCHDOG=0: the title's 30 s watchdog is told to quit");
+    eprintln!("SCARLETT_TITLE_WATCHDOG=0: the title's 30 s watchdog is told to quit");
     let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let worker_stop = std::sync::Arc::clone(&stop);
     let worker = std::thread::Builder::new().name("larp-watchdog-off".to_owned()).spawn(move || {
@@ -1214,7 +1214,7 @@ fn quiet_title_watchdog(base: usize, hash: &blake3::Hash) -> Option<QuietTitleWa
     match worker {
         Ok(worker) => Some(QuietTitleWatchdog { stop, worker: Some(worker) }),
         Err(error) => {
-            eprintln!("LARP_TITLE_WATCHDOG=0: the title's watchdog could not be told to quit: {error}");
+            eprintln!("SCARLETT_TITLE_WATCHDOG=0: the title's watchdog could not be told to quit: {error}");
             None
         }
     }

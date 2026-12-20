@@ -15,10 +15,10 @@ pub(crate) fn on() -> bool {
     }
     let Some(dedicated) = crate::texheap::card_vram() else { return false };
     *ON.get_or_init(|| {
-        let on = wanted(std::env::var("LARP_KEPT_AGAIN").ok().as_deref(), dedicated);
+        let on = wanted(std::env::var("SCARLETT_KEPT_AGAIN").ok().as_deref(), dedicated);
         if on {
             tracing::info!(
-                "LARP_KEPT_AGAIN=1: a kept texture asked for again within {} s of its drop is protected while it is used \
+                "SCARLETT_KEPT_AGAIN=1: a kept texture asked for again within {} s of its drop is protected while it is used \
                  at least every {} s (at most {} of {} of the kept textures): when it comes up to be dropped it is kept \
                  as if new and the next one goes",
                 AGAIN_MS / 1000,
@@ -27,7 +27,7 @@ pub(crate) fn on() -> bool {
                 PROTECTED_SHARE.1
             );
         } else if crate::texheap::compacting_card(dedicated) {
-            tracing::info!("LARP_KEPT_AGAIN=0: SLRU/2Q kept-mip protection disabled (FIFO/LRU)");
+            tracing::info!("SCARLETT_KEPT_AGAIN=0: SLRU/2Q kept-mip protection disabled (FIFO/LRU)");
         }
         on
     })
@@ -172,7 +172,7 @@ fn per_1000(n: u64, of: u64) -> f64 {
 
 fn line(c: &[u64; 5], d: &[u64; 5], holding: u64) -> String {
     format!(
-        "kept textures asked again (LARP_KEPT_AGAIN=1): the last 30 s: drops {}, asked again {} ({:.1} per 1000 drops; \
+        "kept textures asked again (SCARLETT_KEPT_AGAIN=1): the last 30 s: drops {}, asked again {} ({:.1} per 1000 drops; \
          within {} s {}), drops passed over (protected) {} ({} MB kept); the run: drops {}, asked again {} ({:.1} per \
          1000), passed over {} ({} MB); textures protected now {holding}",
         d[DROPS],

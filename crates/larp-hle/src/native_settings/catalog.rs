@@ -16,7 +16,7 @@ pub const DISPLAY_TAB: u32 = 0x8cb1_18f1;
 // FUN_14324a230 maps this tab hash to GraphicsSetting for either input tab.
 pub const GRAPHICS_TAB: u32 = 0x7a62_ca2d;
 pub const UI_TAB: u32 = 0xe1fa_e40b;
-pub const GRAPHICS_LABEL_KEY: u32 = joaat_lower("LARP_TAB_GRAPHICS");
+pub const GRAPHICS_LABEL_KEY: u32 = joaat_lower("SCARLETT_TAB_GRAPHICS");
 
 #[derive(Clone, Copy, Eq, PartialEq)]
 pub enum NativeRowId {
@@ -90,15 +90,15 @@ impl Group {
 
     pub const fn text_key(self) -> u32 {
         match self {
-            Self::Display => joaat_lower("LARP_SETTINGS_GROUP_DISPLAY"),
-            Self::Presets => joaat_lower("LARP_SETTINGS_GROUP_PRESETS"),
-            Self::Upscaling => joaat_lower("LARP_SETTINGS_GROUP_UPSCALING"),
-            Self::Quality => joaat_lower("LARP_SETTINGS_GROUP_QUALITY"),
-            Self::PostProcessing => joaat_lower("LARP_SETTINGS_GROUP_POST_PROCESSING"),
-            Self::Advanced => joaat_lower("LARP_SETTINGS_GROUP_ADVANCED"),
-            Self::KeyboardMouse => joaat_lower("LARP_SETTINGS_GROUP_KEYBOARD_MOUSE"),
-            Self::Controllers => joaat_lower("LARP_SETTINGS_GROUP_CONTROLLERS"),
-            Self::Interface => joaat_lower("LARP_SETTINGS_GROUP_INTERFACE"),
+            Self::Display => joaat_lower("SCARLETT_SETTINGS_GROUP_DISPLAY"),
+            Self::Presets => joaat_lower("SCARLETT_SETTINGS_GROUP_PRESETS"),
+            Self::Upscaling => joaat_lower("SCARLETT_SETTINGS_GROUP_UPSCALING"),
+            Self::Quality => joaat_lower("SCARLETT_SETTINGS_GROUP_QUALITY"),
+            Self::PostProcessing => joaat_lower("SCARLETT_SETTINGS_GROUP_POST_PROCESSING"),
+            Self::Advanced => joaat_lower("SCARLETT_SETTINGS_GROUP_ADVANCED"),
+            Self::KeyboardMouse => joaat_lower("SCARLETT_SETTINGS_GROUP_KEYBOARD_MOUSE"),
+            Self::Controllers => joaat_lower("SCARLETT_SETTINGS_GROUP_CONTROLLERS"),
+            Self::Interface => joaat_lower("SCARLETT_SETTINGS_GROUP_INTERFACE"),
         }
     }
 }
@@ -233,9 +233,9 @@ impl NativeRow {
 
     pub(super) fn rr_body(&self) -> Option<(u32, &'static str)> {
         match self.id {
-            NativeRowId::Setting(SettingId::UpscaleQuality) => Some((joaat_lower("LARP_SR_QUALITY_RR_BODY"),
+            NativeRowId::Setting(SettingId::UpscaleQuality) => Some((joaat_lower("SCARLETT_SR_QUALITY_RR_BODY"),
                 "Controlled by Ray Reconstruction Quality while DLSS Ray Reconstruction is active.")),
-            NativeRowId::Setting(SettingId::DlssPreset) => Some((joaat_lower("LARP_SR_MODEL_RR_BODY"),
+            NativeRowId::Setting(SettingId::DlssPreset) => Some((joaat_lower("SCARLETT_SR_MODEL_RR_BODY"),
                 "Uses the Ray Reconstruction model while DLSS Ray Reconstruction is active.")),
             _ => None,
         }

@@ -1,4 +1,4 @@
-//! `LARP_VIEW_FINISH_GUARD=report|1` (off by default; read at start): a
+//! `SCARLETT_VIEW_FINISH_GUARD=report|1` (off by default; read at start): a
 //! bound on the title's view-finish fill of one item (`title+0x50EB750`,
 //! called from the view finish job's fill `title+0x31890`, which the
 //! `view_finished` hook of this module's parent wraps).
@@ -101,6 +101,7 @@ thread_local! {
 }
 
 /// The 5 s line's window, on the flip's thread.
+#[allow(dead_code)]
 struct Window {
     at: Instant,
     frames: u64,
@@ -108,7 +109,9 @@ struct Window {
     ticks: u64,
     absent: u64,
 }
+#[allow(dead_code)]
 static WINDOW: Mutex<Option<Window>> = Mutex::new(None);
+#[allow(dead_code)]
 const LINE_EVERY: Duration = Duration::from_secs(5);
 
 fn tsc() -> u64 {
@@ -330,6 +333,7 @@ extern "system" fn fill(entity: u32, object: usize, item: usize, mask: u16, shad
 
 /// At every flip (the update thread): counts the frame and every 5 s
 /// writes the line. Nothing when the guard is off.
+#[allow(dead_code)]
 pub(super) fn flipped() {
     if MODE.load(Ordering::Relaxed) == OFF {
         return;
@@ -369,25 +373,25 @@ pub(super) fn flipped() {
     *w = Window { at: now, frames, lookups, ticks, absent };
 }
 
-/// Places the guard by default (`1`); `LARP_VIEW_FINISH_GUARD=0|off` disables,
+/// Places the guard by default (`1`); `SCARLETT_VIEW_FINISH_GUARD=0|off` disables,
 /// `report` logs only. Only for the known build.
 ///
 /// # Safety
 /// `base` is the mapped title image and no title code runs yet.
 pub(super) unsafe fn install(blake3_hex: &str, base: usize) {
-    let mode = match std::env::var("LARP_VIEW_FINISH_GUARD").ok().as_deref().map(str::trim) {
+    let mode = match std::env::var("SCARLETT_VIEW_FINISH_GUARD").ok().as_deref().map(str::trim) {
         None | Some("") | Some("1") | Some("on") | Some("true") => ACT,
         Some("0") | Some("off") | Some("false") => return,
         Some("report") => REPORT,
         Some(other) => {
-            tracing::warn!("view finish guard (LARP_VIEW_FINISH_GUARD={other}): not 0, report or 1; nothing placed");
+            tracing::warn!("view finish guard (SCARLETT_VIEW_FINISH_GUARD={other}): not 0, report or 1; nothing placed");
             return;
         }
     };
     let name = if mode == ACT { "1" } else { "report" };
     if !blake3_hex.eq_ignore_ascii_case(KNOWN_BLAKE3) {
         let text = format!(
-            "view finish guard (LARP_VIEW_FINISH_GUARD={name}): refused: the image hash {blake3_hex} is not the known \
+            "view finish guard (SCARLETT_VIEW_FINISH_GUARD={name}): refused: the image hash {blake3_hex} is not the known \
              build's; nothing placed"
         );
         eprintln!("{text}");
@@ -404,7 +408,7 @@ pub(super) unsafe fn install(blake3_hex: &str, base: usize) {
         Ok(()) => {
             MODE.store(mode, Ordering::Relaxed);
             tracing::info!(
-                "view finish guard (LARP_VIEW_FINISH_GUARD={name}): placed on the fill at title+{FILL:#x}; every \
+                "view finish guard (SCARLETT_VIEW_FINISH_GUARD={name}): placed on the fill at title+{FILL:#x}; every \
                  lookup bounded to the map's groups; {}; a `view finish guard` line every 5 s",
                 if mode == ACT {
                     "a key the map does not hold is left out (one instance, one view, one frame)"
@@ -414,7 +418,7 @@ pub(super) unsafe fn install(blake3_hex: &str, base: usize) {
             );
         }
         Err(e) => tracing::warn!(
-            "view finish guard (LARP_VIEW_FINISH_GUARD={name}): the hook at title+{FILL:#x} was not placed: {e}; \
+            "view finish guard (SCARLETT_VIEW_FINISH_GUARD={name}): the hook at title+{FILL:#x} was not placed: {e}; \
              nothing changed"
         ),
     }

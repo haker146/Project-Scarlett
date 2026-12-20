@@ -1,6 +1,6 @@
 //! Post-warmup working-set trim for mapped NVIDIA shader-cache views
 //! (`%LOCALAPPDATA%\NVIDIA\DXCache\*.nvph`, `NV_Cache`), gated behind
-//! `LARP_DXCACHE_WS_TRIM` (defaults to `once`).
+//! `SCARLETT_DXCACHE_WS_TRIM` (defaults to `once`).
 //!
 //! With `DXCache` set to Unlimited, NVIDIA maps multi-gigabyte `.nvph` files as
 //! `MEM_MAPPED` views (including `PAGE_READWRITE` mappings missed by read-only
@@ -14,11 +14,11 @@
 //! - Unset / `1` / `on` / `true` / `yes` / `once`: **one-shot safe mode** — waits until
 //!   `!pipeline::make::busy()` (per-look defer counter, never cumulative), trims
 //!   populated NVIDIA `\DXCache\`/`\NV_Cache\` views once before
-//!   `LARP_DXCACHE_MAX_AGE_S` (default `95s`), then exits the trimmer thread
+//!   `SCARLETT_DXCACHE_MAX_AGE_S` (default `95s`), then exits the trimmer thread
 //!   permanently so zero `VirtualQuery`/`VirtualUnlock` calls ever land inside
 //!   scored gameplay windows.
 //! - `<secs>` (`5..=300`): periodic bounded mode (`POST_WARMUP_LOOKS = 6`),
-//!   still respecting per-look busy deferral and `LARP_DXCACHE_MAX_AGE_S`.
+//!   still respecting per-look busy deferral and `SCARLETT_DXCACHE_MAX_AGE_S`.
 
 use std::sync::{Condvar, Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -45,7 +45,7 @@ struct TrimConfig {
     max_age_secs: Option<f64>,
 }
 
-/// Parses `LARP_DXCACHE_MAX_AGE_S`: default `default_cutoff` (`Some(95.0)` in
+/// Parses `SCARLETT_DXCACHE_MAX_AGE_S`: default `default_cutoff` (`Some(95.0)` in
 /// `Once` mode, `None` in `Periodic` mode) when unset or blank; `0`/`0.0`/
 /// non-positive/`off`/`false`/`no`/`none` disables the cutoff; a positive
 /// finite number sets the cutoff in seconds.
@@ -72,7 +72,7 @@ fn parse_max_age_secs(raw: Option<&str>, default_cutoff: Option<f64>) -> Option<
     }
 }
 
-/// Parses `LARP_DXCACHE_WS_TRIM`: unset or `1`/`on`/`true`/`yes`/`once`
+/// Parses `SCARLETT_DXCACHE_WS_TRIM`: unset or `1`/`on`/`true`/`yes`/`once`
 /// enables one-shot safe mode; an integer `>= 5` enables periodic
 /// mode with interval clamped to `5..=300` seconds.
 fn parse_interval(raw: Option<&str>) -> Option<(TrimMode, u64)> {
@@ -237,8 +237,8 @@ pub(crate) fn gameplay_entered_unheld() {
 fn config() -> Option<TrimConfig> {
     static CONFIG: OnceLock<Option<TrimConfig>> = OnceLock::new();
     *CONFIG.get_or_init(|| {
-        let raw = std::env::var("LARP_DXCACHE_WS_TRIM").ok();
-        let max_age_raw = std::env::var("LARP_DXCACHE_MAX_AGE_S").ok();
+        let raw = std::env::var("SCARLETT_DXCACHE_WS_TRIM").ok();
+        let max_age_raw = std::env::var("SCARLETT_DXCACHE_MAX_AGE_S").ok();
         parse_config(raw.as_deref(), max_age_raw.as_deref())
     })
 }
@@ -338,14 +338,14 @@ fn take_out_all(stop: &dyn Fn() -> bool) -> u64 {
     bytes_unlocked
 }
 
-/// Starts the post-warmup trimmer thread once when `LARP_DXCACHE_WS_TRIM` is enabled.
+/// Starts the post-warmup trimmer thread once when `SCARLETT_DXCACHE_WS_TRIM` is enabled.
 pub(crate) fn second() {
     static STARTED: std::sync::Once = std::sync::Once::new();
     STARTED.call_once(|| {
         let Some(cfg) = config() else {
             tracing::info!(
                 enabled = false,
-                "driver shader cache: working-set trim disabled (LARP_DXCACHE_WS_TRIM)"
+                "driver shader cache: working-set trim disabled (SCARLETT_DXCACHE_WS_TRIM)"
             );
             return;
         };
@@ -361,7 +361,7 @@ pub(crate) fn second() {
             looks = POST_WARMUP_LOOKS,
             start_age_s = process_age_secs(),
             start_qpc = qpc_now(),
-            "driver shader cache: working-set trim enabled (LARP_DXCACHE_WS_TRIM)"
+            "driver shader cache: working-set trim enabled (SCARLETT_DXCACHE_WS_TRIM)"
         );
         let _ = std::thread::Builder::new()
             .name("larp dxcache trim".into())

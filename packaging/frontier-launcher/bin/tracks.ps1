@@ -15,7 +15,7 @@ function Get-SuggestedBuildsFolder([string]$root) { $root }
 function New-TrackFolderPath([string]$track, [string]$version, [bool]$ownFolder) { $root }
 function Copy-PlayerFiles([string]$from, [string]$to) { }
 function Get-SharedCache([string]$root, [string]$preset = '', [string]$localAppData = $env:LOCALAPPDATA) {
-    if ($preset) { return @($preset, "LARP_CACHE_DIR set before the launch, kept as it is ($preset)") }
+    if ($preset) { return @($preset, "SCARLETT_CACHE_DIR set before the launch, kept as it is ($preset)") }
     if ($localAppData) {
         $shared = Join-Path (Join-Path $localAppData 'larp-epoch3-frontier') 'cache-v06'
         try {

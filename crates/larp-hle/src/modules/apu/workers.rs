@@ -1,5 +1,5 @@
 //! Dedicated Opus and convolution workers.
-//! `LARP_AUDIO_LOGICAL_CAP` limits pool sizing; `LARP_AUDIO_TIMING=1` instruments queue/work latency.
+//! `SCARLETT_AUDIO_LOGICAL_CAP` limits pool sizing; `SCARLETT_AUDIO_TIMING=1` instruments queue/work latency.
 
 use std::sync::mpsc::{Sender, SyncSender, channel, sync_channel};
 use std::sync::{Mutex, OnceLock};
@@ -11,7 +11,7 @@ fn timing_flag(value: Option<&str>) -> bool {
 
 pub(crate) fn timing_enabled() -> bool {
     static ENABLED: OnceLock<bool> = OnceLock::new();
-    *ENABLED.get_or_init(|| timing_flag(std::env::var("LARP_AUDIO_TIMING").ok().as_deref()))
+    *ENABLED.get_or_init(|| timing_flag(std::env::var("SCARLETT_AUDIO_TIMING").ok().as_deref()))
 }
 
 #[derive(Clone, Copy)]
@@ -49,7 +49,7 @@ impl Config {
         static CONFIG: OnceLock<Config> = OnceLock::new();
         CONFIG.get_or_init(|| {
             let available = std::thread::available_parallelism().map_or(4, |n| n.get());
-            let cap = std::env::var("LARP_AUDIO_LOGICAL_CAP").ok();
+            let cap = std::env::var("SCARLETT_AUDIO_LOGICAL_CAP").ok();
             let config = Self::parse(available, cap.as_deref(), timing_enabled());
             tracing::info!(
                 available,

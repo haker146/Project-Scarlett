@@ -10,7 +10,7 @@ pub(super) fn budget_zero_at_close() -> bool {
         return on;
     }
     static ENABLED: OnceLock<bool> = OnceLock::new();
-    crate::perf_flags::env_bool_default_on(&ENABLED, "LARP_BUDGET_ZERO_AT_CLOSE", "indirect budget zero at close")
+    crate::perf_flags::env_bool_default_on(&ENABLED, "SCARLETT_BUDGET_ZERO_AT_CLOSE", "indirect budget zero at close")
 }
 
 #[cfg(test)]
@@ -36,7 +36,7 @@ pub(super) fn zero_at_begin(zero_at_close: bool, previously_submitted: bool) -> 
 
 #[cfg(test)]
 pub(super) fn force_wbi_for_test() -> bool {
-    std::env::var("LARP_TEST_BUDGET_FORCE_WBI").as_deref() == Ok("1")
+    std::env::var("SCARLETT_TEST_BUDGET_FORCE_WBI").as_deref() == Ok("1")
 }
 
 #[cfg(test)]

@@ -8,7 +8,7 @@ const MAJOR: i64 = 1;
 const MINOR: i64 = 0;
 const POLICY: i64 = 1;
 const FRAME_CAP_TAB: &str = "look.tab.frames";
-const COMMIT: &str = env!("LARP_SOURCE_COMMIT");
+const COMMIT: &str = env!("SCARLETT_SOURCE_COMMIT");
 
 #[derive(Clone, Debug, PartialEq)]
 enum Json {
@@ -474,7 +474,10 @@ mod tests {
                 other => panic!("{other:?}"),
             }
             if let Some(Json::Str(env)) = row.get("env") {
-                assert!(env.starts_with("LARP_") && env.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_'));
+                assert!(
+                    (env.starts_with("SCARLETT_") || env.starts_with("LARP_"))
+                        && env.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_')
+                );
                 envs.push(env.clone());
             } else {
                 assert_eq!(row["lock_env"], Json::Bool(false));
@@ -506,7 +509,7 @@ mod tests {
         write(&mut out, &frame_cap_row(30).json());
         assert_eq!(
             out,
-            "{\"codec\":\"shown_fps\",\"consumer_verified\":{\"id\":\"gpu.frame_cap\",\"route\":\"env\",\"test\":\"cap_reaches_sleep\"},\"default\":\"off\",\"default_by\":[],\"domain\":{\"kind\":\"text\",\"max_bytes\":8},\"env\":\"LARP_FRAME_CAP\",\"group\":\"look.tab.frames\",\"help\":\"fps.shown.help\",\"ini\":{\"file\":\"options\",\"key\":\"frame_cap\",\"section\":\"\"},\"key\":\"frame_cap\",\"label\":\"fps.shown\",\"lock_env\":true,\"order\":30,\"owner\":\"options\",\"page\":\"start\",\"preset\":true,\"reason\":\"fps.start\",\"rebuilds_shaders\":false,\"surfaces\":[\"launcher\",\"f10\"],\"tier\":\"advanced\",\"when\":\"start\"}"
+            "{\"codec\":\"shown_fps\",\"consumer_verified\":{\"id\":\"gpu.frame_cap\",\"route\":\"env\",\"test\":\"cap_reaches_sleep\"},\"default\":\"off\",\"default_by\":[],\"domain\":{\"kind\":\"text\",\"max_bytes\":8},\"env\":\"SCARLETT_FRAME_CAP\",\"group\":\"look.tab.frames\",\"help\":\"fps.shown.help\",\"ini\":{\"file\":\"options\",\"key\":\"frame_cap\",\"section\":\"\"},\"key\":\"frame_cap\",\"label\":\"fps.shown\",\"lock_env\":true,\"order\":30,\"owner\":\"options\",\"page\":\"start\",\"preset\":true,\"reason\":\"fps.start\",\"rebuilds_shaders\":false,\"surfaces\":[\"launcher\",\"f10\"],\"tier\":\"advanced\",\"when\":\"start\"}"
         );
     }
 
@@ -520,7 +523,7 @@ mod tests {
             assert_eq!(text(&row(key), "when"), "now", "{key}");
         }
         assert_eq!(text(&row("fg_backend"), "when"), "start");
-        assert_eq!(row("depth_of_field").get("env"), Some(&Json::from("LARP_DOF")));
+        assert_eq!(row("depth_of_field").get("env"), Some(&Json::from("SCARLETT_DOF")));
         assert_eq!(row("mixed_input")["default"], Json::Null);
         for key in ["advisor", "perf_overlay"] {
             let r = row(key);
@@ -541,7 +544,7 @@ mod tests {
         let shown = row("panel_shown");
         assert_eq!((shown.get("ini"), &shown["surfaces"]), (None, &texts(&["f10"])));
         let sens = row("sensitivity");
-        assert_eq!((sens.get("env"), text(&sens, "owner"), &sens["default"]), (Some(&Json::from("LARP_MOUSE_SENS")), "bindings".to_owned(), &Json::from("1")));
+        assert_eq!((sens.get("env"), text(&sens, "owner"), &sens["default"]), (Some(&Json::from("SCARLETT_MOUSE_SENS")), "bindings".to_owned(), &Json::from("1")));
         let hdr = row("hdr_tonemap");
         assert_eq!(hdr["lock_env"], Json::Bool(false));
         assert_eq!(row("frame_rate")["lock_env"], Json::Bool(true));
@@ -587,7 +590,7 @@ mod tests {
         assert_eq!(translated, ["perf_overlay", "advisor"]);
         let advisor = starts.iter().find(|s| s.key == "advisor").expect("advisor");
         let (_, var, to) = crate::run::MENU_VARS.iter().find(|(k, _, _)| *k == "advisor").expect("advisor");
-        assert_eq!((*var, to("0"), to("1")), ("LARP_NO_ADVISOR", Some("1"), None));
+        assert_eq!((*var, to("0"), to("1")), ("SCARLETT_NO_ADVISOR", Some("1"), None));
         assert_eq!(advisor.default, Some("1"));
     }
 

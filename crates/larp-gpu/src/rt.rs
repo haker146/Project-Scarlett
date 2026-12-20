@@ -112,11 +112,11 @@ use crate::sparse::{Class, Span, Sparse};
 mod opt;
 mod scratch;
 
-/// The pool's size, `LARP_RT_POSITIONS_MB` (MiB, 1 to 4095: a pool offset is a dword),
+/// The pool's size, `SCARLETT_RT_POSITIONS_MB` (MiB, 1 to 4095: a pool offset is a dword),
 /// default [`POOL_MB`]. The triangles alive are not known before a run counts them; the report
 /// says the pool's most used.
 fn pool_bytes() -> u64 {
-    let mb = std::env::var("LARP_RT_POSITIONS_MB")
+    let mb = std::env::var("SCARLETT_RT_POSITIONS_MB")
         .ok()
         .and_then(|v| v.trim().parse::<u64>().ok())
         .filter(|&mb| (1..4096).contains(&mb))
@@ -252,7 +252,7 @@ fn make_ready() -> Option<Ready> {
     let Some(copies) = make_copies(&host.device, size) else {
         tracing::warn!(
             mb = size >> 20,
-            "host ray tracing: the positions' pool or passes could not be made (its size: LARP_RT_POSITIONS_MB)"
+            "host ray tracing: the positions' pool or passes could not be made (its size: SCARLETT_RT_POSITIONS_MB)"
         );
         return None;
     };
@@ -751,7 +751,7 @@ fn buffer_in(size: u64, state: D3D12_RESOURCE_STATES, what: &'static str, kind: 
     }
 }
 
-/// Reusable transient UAV buffer pooled across RT recording calls (`LARP_RT_TRANSIENT_POOL`).
+/// Reusable transient UAV buffer pooled across RT recording calls (`SCARLETT_RT_TRANSIENT_POOL`).
 /// Returned to its spare pool on drop (after the GPU list holding it resets).
 struct PooledUav {
     resource: Option<ID3D12Resource>,
@@ -1436,7 +1436,7 @@ fn gone(m: &mut BTreeMap<u64, Structure>, at: u64) -> Option<Structure> {
     old
 }
 
-/// 4 MiB address buckets for incremental `Live` BLAS table assembly (`LARP_RT_LIVE_CHUNKED`).
+/// 4 MiB address buckets for incremental `Live` BLAS table assembly (`SCARLETT_RT_LIVE_CHUNKED`).
 const LIVE_CHUNK_SHIFT: u32 = 22;
 
 struct DirtyBuckets {
@@ -2405,7 +2405,7 @@ fn meets(gpu: u64, width: u64, base: u64, len: u64) -> bool {
 
 fn spare_slabs() -> usize {
     static MOST: OnceLock<usize> = OnceLock::new();
-    *MOST.get_or_init(|| parse_spare_slabs(std::env::var("LARP_RT_SPARE_SLABS").ok().as_deref()))
+    *MOST.get_or_init(|| parse_spare_slabs(std::env::var("SCARLETT_RT_SPARE_SLABS").ok().as_deref()))
 }
 
 const SPARE_SLABS_DEFAULT: usize = 4;
@@ -3779,7 +3779,7 @@ pub(crate) fn own_compaction() -> bool {
     if let Some(&on) = ON.get() {
         return on;
     }
-    let raw = std::env::var("LARP_RT_OWN_COMPACTION").ok();
+    let raw = std::env::var("SCARLETT_RT_OWN_COMPACTION").ok();
     let dedicated = crate::heaps::dedicated();
     let vendor_id = crate::host::host_if_initialized().and_then(|h| h.is_amd().then_some(AMD_VENDOR_ID));
     if dedicated == 0 {
@@ -3790,7 +3790,7 @@ pub(crate) fn own_compaction() -> bool {
         tracing::info!(
             on,
             amd = vendor_id == Some(AMD_VENDOR_ID),
-            "host ray tracing: static BLAS compaction (LARP_RT_OWN_COMPACTION)"
+            "host ray tracing: static BLAS compaction (SCARLETT_RT_OWN_COMPACTION)"
         );
         on
     })
@@ -4935,14 +4935,14 @@ fn parse_opt_out(value: Option<&str>) -> bool {
 }
 
 /// Force `PREFER_FAST_BUILD` (clearing `PREFER_FAST_TRACE`) on top-level
-/// acceleration structures (`LARP_RT_FAST_BUILD_TLAS`, default ON; `0` disables):
+/// acceleration structures (`SCARLETT_RT_FAST_BUILD_TLAS`, default ON; `0` disables):
 /// applied in [`traversal_flags`] so `prebuild` and `build` agree on TLAS and scratch sizes.
 fn fast_build_tlas() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        let on = parse_opt_out(std::env::var("LARP_RT_FAST_BUILD_TLAS").ok().as_deref());
+        let on = parse_opt_out(std::env::var("SCARLETT_RT_FAST_BUILD_TLAS").ok().as_deref());
         if on {
-            tracing::info!("ray tracing: TLAS PREFER_FAST_BUILD enabled (LARP_RT_FAST_BUILD_TLAS=0 to disable)");
+            tracing::info!("ray tracing: TLAS PREFER_FAST_BUILD enabled (SCARLETT_RT_FAST_BUILD_TLAS=0 to disable)");
         }
         on
     })
@@ -4977,7 +4977,7 @@ fn traversal_flags_with(
 fn prefer_static_trace() -> bool {
     static PREFER_STATIC: OnceLock<bool> = OnceLock::new();
     *PREFER_STATIC.get_or_init(|| {
-        std::env::var("LARP_RT_PREFER_STATIC_TRACE").ok().map(|v| v.trim() != "0").unwrap_or(true)
+        std::env::var("SCARLETT_RT_PREFER_STATIC_TRACE").ok().map(|v| v.trim() != "0").unwrap_or(true)
     })
 }
 
@@ -4995,9 +4995,9 @@ fn note_static_trace_refusal(top: bool, selected: u32) {
 }
 
 /// Use the same policy for the size query and the build. Top-level structures
-/// default to `PREFER_FAST_BUILD` (`LARP_RT_FAST_BUILD_TLAS=0` disables),
+/// default to `PREFER_FAST_BUILD` (`SCARLETT_RT_FAST_BUILD_TLAS=0` disables),
 /// static non-updatable bottom levels default to `PREFER_FAST_TRACE`
-/// (`LARP_RT_PREFER_STATIC_TRACE=0` disables), and bottom levels set
+/// (`SCARLETT_RT_PREFER_STATIC_TRACE=0` disables), and bottom levels set
 /// `ALLOW_DATA_ACCESS` whenever SM 6.10 triangle-position reads are active.
 fn traversal_flags(top: bool, flags: u32) -> u32 {
     let prefer_static = prefer_static_trace();
@@ -5406,13 +5406,13 @@ fn upload_instance_table(list: &HostList, live: &Live) -> Option<[u64; 2]> {
 
 /// Whether the compacted-size buffer transition joins `after` in [`record_jobs`]
 /// instead of queueing a separate barrier batch in [`give_sizes`]
-/// (`LARP_RT_LEAN_BARRIERS`, on unless `0` / `off`).
+/// (`SCARLETT_RT_LEAN_BARRIERS`, on unless `0` / `off`).
 fn lean_barriers() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        let on = parse_lean_barriers(std::env::var("LARP_RT_LEAN_BARRIERS").ok().as_deref());
+        let on = parse_lean_barriers(std::env::var("SCARLETT_RT_LEAN_BARRIERS").ok().as_deref());
         if !on {
-            tracing::info!("host ray tracing: separate compacted-size transition barrier (LARP_RT_LEAN_BARRIERS=0)");
+            tracing::info!("host ray tracing: separate compacted-size transition barrier (SCARLETT_RT_LEAN_BARRIERS=0)");
         }
         on
     })
@@ -5837,7 +5837,7 @@ fn prepare_job_build_barriers(
             }
         }
     } else {
-        // Legacy path (`LARP_RT_PARALLEL_BLAS=0`).
+        // Legacy path (`SCARLETT_RT_PARALLEL_BLAS=0`).
         barriers.clear();
         if !pre_decode_ordered {
             barriers.push(uav_barrier());
@@ -6358,7 +6358,7 @@ fn plan_job_builds(l: &HostList, jobs: &mut [Job], plan: BuildPlanning<'_>) {
             C[C_UPDATE_WITHOUT].fetch_add(1, Ordering::Relaxed);
             flags &= !0x20;
         }
-        // A top level built for refits (`LARP_RT_TL_REFIT`): an update in place where the
+        // A top level built for refits (`SCARLETT_RT_TL_REFIT`): an update in place where the
         // structure there is its last full build's and the description holds
         // ([`refit_plan`]), else a full build.
         let refit = job.top && !update && tl_refit_every().is_some();
@@ -7147,18 +7147,18 @@ fn refit_plan(prev: Option<Refit>, mapped: Option<(bool, bool, u64)>, count: u32
     top && updatable && gpu == p.gpu && p.count == count && p.flags == flags & !0x20 && p.updates + 1 < every
 }
 
-/// `LARP_RT_TL_REFIT` (on by default under Wine, off on Windows; `0` turns it off, `1` on):
+/// `SCARLETT_RT_TL_REFIT` (on by default under Wine, off on Windows; `0` turns it off, `1` on):
 /// top levels are built with `ALLOW_UPDATE` and updated in place while their description holds,
-/// with a full build every `LARP_RT_TL_REFIT_EVERY` builds (default 8).
+/// with a full build every `SCARLETT_RT_TL_REFIT_EVERY` builds (default 8).
 fn tl_refit_every() -> Option<u32> {
     static EVERY: OnceLock<Option<u32>> = OnceLock::new();
     *EVERY.get_or_init(|| {
-        let on = refit_on_from(std::env::var("LARP_RT_TL_REFIT").ok().as_deref(), crate::host::on_wine());
-        let every = refit_every_from(std::env::var("LARP_RT_TL_REFIT_EVERY").ok().as_deref());
+        let on = refit_on_from(std::env::var("SCARLETT_RT_TL_REFIT").ok().as_deref(), crate::host::on_wine());
+        let every = refit_every_from(std::env::var("SCARLETT_RT_TL_REFIT_EVERY").ok().as_deref());
         if on {
             tracing::info!(
                 every,
-                "host ray tracing: top levels refit (LARP_RT_TL_REFIT): updated in place while their description \
+                "host ray tracing: top levels refit (SCARLETT_RT_TL_REFIT): updated in place while their description \
                  holds, a full build every {every}"
             );
         }
@@ -7583,7 +7583,7 @@ fn narrow_rt_barriers_on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     crate::perf_flags::env_bool(
         &ON,
-        "LARP_V2_NARROW_RT_BARRIERS",
+        "SCARLETT_V2_NARROW_RT_BARRIERS",
         "per-resource UAV barriers between and after host ray-tracing builds (VH-08)",
     )
 }
@@ -8172,12 +8172,12 @@ void main(uint3 id : SV_DispatchThreadID) {
 }
 ";
 
-/// `LARP_RT_SANITIZE=1` (off by default): [`DECODE`] emits a
+/// `SCARLETT_RT_SANITIZE=1` (off by default): [`DECODE`] emits a
 /// degenerate triangle for an out-of-range block or vertex index, and [`POSITIONS`] emits
 /// a quiet NaN (inactive triangle) for NaN, infinite, or >1e10 coordinates.
 fn rt_sanitize() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| std::env::var("LARP_RT_SANITIZE").is_ok_and(|v| matches!(v.trim(), "1" | "on" | "true")))
+    *ON.get_or_init(|| std::env::var("SCARLETT_RT_SANITIZE").is_ok_and(|v| matches!(v.trim(), "1" | "on" | "true")))
 }
 
 fn decode_limit(job: &Job, g: usize) -> u32 {
@@ -10927,8 +10927,8 @@ mod static_compaction_hardware_tests {
         unsafe {
             let debug = D3D12GetDebugInterface(&mut layer).is_ok() && layer.is_some();
             std::env::set_var("LARP_D3D12_DEBUG", if debug { "1" } else { "0" });
-            std::env::set_var("LARP_RT_PARALLEL_BLAS", parallel_blas);
-            std::env::set_var("LARP_V2_NARROW_RT_BARRIERS", "1");
+            std::env::set_var("SCARLETT_RT_PARALLEL_BLAS", parallel_blas);
+            std::env::set_var("SCARLETT_V2_NARROW_RT_BARRIERS", "1");
         }
         crate::cardmem::ask(Some(6 << 30));
         crate::bvh::set_hooked_for_test(true);
@@ -11048,11 +11048,11 @@ mod static_compaction_hardware_tests {
                 let mut layer: Option<ID3D12Debug> = None;
                 // SAFETY: the isolated child sets its switches before creating the host.
                 unsafe {
-                    std::env::remove_var("LARP_RT_OWN_COMPACTION");
+                    std::env::remove_var("SCARLETT_RT_OWN_COMPACTION");
                     // The debug runtime is optional on the hardware test host.
                     let debug = D3D12GetDebugInterface(&mut layer).is_ok() && layer.is_some();
                     std::env::set_var("LARP_D3D12_DEBUG", if debug { "1" } else { "0" });
-                    std::env::set_var("LARP_OPT_RT_LIVE_LEAN", "1");
+                    std::env::set_var("SCARLETT_OPT_RT_LIVE_LEAN", "1");
                 }
                 crate::cardmem::ask(Some(6 << 30));
                 crate::bvh::set_hooked_for_test(true);

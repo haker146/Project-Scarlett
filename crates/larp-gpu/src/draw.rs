@@ -462,7 +462,7 @@ fn every_rebound_stride_table_lives_until_the_list_is_released() {
     }
 }
 
-/// `LARP_DRAW_BYTE_VIEWS_CACHE`: per-list `byte_views` SRV cache + `own_table_cache`
+/// `SCARLETT_DRAW_BYTE_VIEWS_CACHE`: per-list `byte_views` SRV cache + `own_table_cache`
 /// Default ON while A/B testing; set `=0` to disable.
 #[inline(always)]
 fn draw_byte_views_cache_on() -> bool {
@@ -480,7 +480,7 @@ fn init_draw_byte_views_cache_on(state: &std::sync::atomic::AtomicU8) -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     let on = *ON.get_or_init(|| {
         !matches!(
-            std::env::var("LARP_DRAW_BYTE_VIEWS_CACHE").ok().as_deref().map(str::trim),
+            std::env::var("SCARLETT_DRAW_BYTE_VIEWS_CACHE").ok().as_deref().map(str::trim),
             Some("0" | "false" | "off" | "no")
         )
     });
@@ -541,11 +541,11 @@ pub(crate) fn promo_fast_use_at_enabled() -> bool {
 fn init_promo_fast_use_at_enabled(state: &std::sync::atomic::AtomicU8) -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     let on = *ON.get_or_init(|| {
-        let on = std::env::var("LARP_PROMO_FAST_USE_AT")
+        let on = std::env::var("SCARLETT_PROMO_FAST_USE_AT")
             .ok()
             .map(|v| !matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "false" | "no" | "off"))
             .unwrap_or(true);
-        tracing::info!("LARP_PROMO_FAST_USE_AT: {}", if on { "on" } else { "off" });
+        tracing::info!("SCARLETT_PROMO_FAST_USE_AT: {}", if on { "on" } else { "off" });
         on
     });
     state.store(if on { 2 } else { 1 }, Ordering::Relaxed);
@@ -567,7 +567,7 @@ pub(crate) fn cs_canon_skip_zero_fill_enabled() -> bool {
 fn init_cs_canon_skip_zero_fill_enabled(state: &std::sync::atomic::AtomicU8) -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     let on = *ON.get_or_init(|| {
-        std::env::var("LARP_CS_CANON_SKIP_ZERO_FILL")
+        std::env::var("SCARLETT_CS_CANON_SKIP_ZERO_FILL")
             .ok()
             .is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"))
     });
@@ -871,7 +871,7 @@ fn fast_bind_enabled() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| {
         !matches!(
-            std::env::var("LARP_FAST_BIND").ok().as_deref().map(str::trim),
+            std::env::var("SCARLETT_FAST_BIND").ok().as_deref().map(str::trim),
             Some("0" | "false" | "off" | "no")
         )
     })
@@ -949,7 +949,7 @@ const MEMO_SLOTS: usize = 64;
 /// Arc only when it is the exact allocation selected by shadow::found. An
 /// address in the fed heap alone says nothing about an inner buffer's owner.
 /// This saves the memo's own reference only. Callers that retain the copy
-/// still clone it. LARP_DRAW_BORROW_FED=0 keeps an owned Arc in every slot.
+/// still clone it. SCARLETT_DRAW_BORROW_FED=0 keeps an owned Arc in every slot.
 enum MemoCopy {
     Fed(&'static std::sync::Arc<crate::shadow::Shadow>),
     Shared(std::sync::Arc<crate::shadow::Shadow>),
@@ -961,7 +961,7 @@ impl MemoCopy {
         static BORROW: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
         let found = crate::shadow::found(address, len)?;
         if let crate::shadow::Found::Kept(copy) = &found
-            && crate::perf_flags::env_bool(&BORROW, "LARP_DRAW_BORROW_FED", "borrow validated fed copies in draw lists")
+            && crate::perf_flags::env_bool(&BORROW, "SCARLETT_DRAW_BORROW_FED", "borrow validated fed copies in draw lists")
             && let Some(fed) = crate::heapfeed::copy_holding(address, len.max(1))
             && std::sync::Arc::ptr_eq(copy, fed)
         {
@@ -1074,8 +1074,8 @@ mod fed_memo_tests {
     use crate::shadow;
     use std::sync::Arc;
 
-    const CHILD: &str = "LARP_TEST_DRAW_FED_CHILD";
-    const FLAG: &str = "LARP_DRAW_BORROW_FED";
+    const CHILD: &str = "SCARLETT_TEST_DRAW_FED_CHILD";
+    const FLAG: &str = "SCARLETT_DRAW_BORROW_FED";
 
     fn check(borrow: bool) {
         let Some((base, fed)) = shadow::copy_memo_precedence_tests::fed_heap() else { return };
@@ -1147,7 +1147,7 @@ mod fed_memo_tests {
             eprintln!("{mode}: {stdout}{}", String::from_utf8_lossy(&out.stderr));
             assert!(out.status.success());
             assert!(stdout.contains("draw fed memo passed")
-                || (std::env::var_os("LARP_TEST_REQUIRE_GPU").is_none() && stdout.contains("skip: no D3D12 device")));
+                || (std::env::var_os("SCARLETT_TEST_REQUIRE_GPU").is_none() && stdout.contains("skip: no D3D12 device")));
         }
     }
 }
@@ -2421,6 +2421,7 @@ fn entries_in(heap: &crate::descriptor::Heap, table: u64) -> u32 {
 /// None where a program was declared to write it (the card's bytes are not
 /// the system copy's) or with no scratch memory: the copy on the card is
 /// kept.
+#[allow(dead_code)]
 fn piece_constants<R>(
     list: &HostList,
     address: u64,
@@ -3215,7 +3216,7 @@ impl WatchIndex {
 fn fast_heap_pass() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| {
-        std::env::var("LARP_FAST_HEAP_PASS")
+        std::env::var("SCARLETT_FAST_HEAP_PASS")
             .ok()
             .map(|v| !matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "false" | "off" | "no"))
             .unwrap_or(true)
@@ -3228,7 +3229,7 @@ fn fast_heap_pass() -> bool {
 fn heap_held_snap_enabled() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| {
-        std::env::var("LARP_HEAP_HELD_SNAP")
+        std::env::var("SCARLETT_HEAP_HELD_SNAP")
             .ok()
             .map(|v| !matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "false" | "off" | "no"))
             .unwrap_or(true)
@@ -6381,7 +6382,7 @@ impl State {
         }
     }
 
-    /// `LARP_FAST_HEAP_TABLES=0` disables the early `(list.id(), heaps)` cache
+    /// `SCARLETT_FAST_HEAP_TABLES=0` disables the early `(list.id(), heaps)` cache
     /// check in `heap_buffers` and `view_shifts` (default: on).
     #[inline]
     fn fast_heap_tables() -> bool {
@@ -6468,7 +6469,7 @@ impl State {
         if !list.first_use(ONCE) {
             return Some(gpu);
         }
-        // `LARP_HEAP_AHEAD=1`: the frame's pass was started ahead of the frame
+        // `SCARLETT_HEAP_AHEAD=1`: the frame's pass was started ahead of the frame
         // on our background thread and its list will be submitted before us.
         if crate::heapahead::serves(object) {
             return Some(gpu);
@@ -6482,7 +6483,7 @@ impl State {
         // buffer descriptors and queueing shadow refreshes under `HostHeap::picks`,
         // so concurrent recording threads cannot record `BatchCullMeshlets`
         // against stale descriptors while another thread is mid-pass.
-        // With `LARP_HEAP_PASS_CLAIM` (default ON), the winning
+        // With `SCARLETT_HEAP_PASS_CLAIM` (default ON), the winning
         // recorder atomically claims `stamp = frame.saturating_add(1)` before
         // acquiring `HostHeap::picks`, so the other 7 subrender workers return
         // immediately instead of stalling behind the mutex.
@@ -7670,7 +7671,7 @@ impl State {
         CELLS_READ.with(|c| c.set((std::ptr::from_ref(list) as usize, target, after)));
     }
 
-    /// With `LARP_DUMP_DRAW_BYTES`, in a frame whose targets are dumped,
+    /// With `SCARLETT_DUMP_DRAW_BYTES`, in a frame whose targets are dumped,
     /// after the draw's line in the frame's operations and before the draw:
     /// for each stage whose hash the switch names, the views its program
     /// reads, with where the host holds each one's bytes, to
@@ -8092,7 +8093,7 @@ impl State {
         text
     }
 
-    /// `LARP_WATCH_PICKS` (`crate::pickwatch`): for a stage of `p` that
+    /// `SCARLETT_WATCH_PICKS` (`crate::pickwatch`): for a stage of `p` that
     /// is the watched program, the slots it picks by the indices in its
     /// table, each with what the host heap holds there now, and the four
     /// floats of its constants.
@@ -12300,7 +12301,7 @@ fn table_memo_enabled() -> bool {
 #[inline(never)]
 fn init_table_memo_enabled(state: &std::sync::atomic::AtomicU8) -> bool {
     static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    let on = *ENABLED.get_or_init(|| parse_table_memo(std::env::var("LARP_TABLE_MEMO").ok().as_deref()));
+    let on = *ENABLED.get_or_init(|| parse_table_memo(std::env::var("SCARLETT_TABLE_MEMO").ok().as_deref()));
     state.store(if on { 2 } else { 1 }, Ordering::Relaxed);
     on
 }
@@ -12762,7 +12763,7 @@ fn table_memo_probe_enabled() -> bool {
 #[inline(never)]
 fn init_table_memo_probe_enabled(state: &std::sync::atomic::AtomicU8) -> bool {
     static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    let on = *ENABLED.get_or_init(|| std::env::var("LARP_TABLE_MEMO_PROBE").is_ok_and(|v| v.trim() == "1"));
+    let on = *ENABLED.get_or_init(|| std::env::var("SCARLETT_TABLE_MEMO_PROBE").is_ok_and(|v| v.trim() == "1"));
     state.store(if on { 2 } else { 1 }, Ordering::Relaxed);
     on
 }
@@ -12816,7 +12817,7 @@ fn single_read_stand() -> bool {
 #[inline(never)]
 fn init_single_read_stand(state: &std::sync::atomic::AtomicU8) -> bool {
     static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    let on = *ENABLED.get_or_init(|| std::env::var("LARP_SINGLE_READ_STAND").as_deref() != Ok("0"));
+    let on = *ENABLED.get_or_init(|| std::env::var("SCARLETT_SINGLE_READ_STAND").as_deref() != Ok("0"));
     state.store(if on { 2 } else { 1 }, Ordering::Relaxed);
     on
 }
@@ -14233,7 +14234,7 @@ mod stand_snapshot_tests {
     #[test]
     #[ignore = "requires D3D12 and initializes process-wide GPU capabilities"]
     fn random_tables_build_the_same_words_from_coherent_snapshots() {
-        let required = std::env::var("LARP_REQUIRE_STAND_TEST_GPU").as_deref() == Ok("1");
+        let required = std::env::var("SCARLETT_REQUIRE_STAND_TEST_GPU").as_deref() == Ok("1");
         if required {
             larp_core::logging::init();
         }

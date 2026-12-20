@@ -2,16 +2,16 @@ use super::*;
 use std::collections::BTreeSet;
 
 const F10_LOCKS: [(&str, &str); 10] = [
-    ("LARP_DLSS_PRESET", "m"),
-    ("LARP_FG_BACKEND", "streamline"),
-    ("LARP_RT_ULTRA", "crisp"),
-    ("LARP_HDR", "1"),
-    ("LARP_FRAME_WARP", "on"),
-    ("LARP_DLSS_NR", "1"),
-    ("LARP_MFG_UNLOCKER", "1"),
-    ("LARP_CONTROLS", "vodka"),
-    ("LARP_PROMPTS", "steam"),
-    ("LARP_DS_TRIGGERS", "0"),
+    ("SCARLETT_DLSS_PRESET", "m"),
+    ("SCARLETT_FG_BACKEND", "streamline"),
+    ("SCARLETT_RT_ULTRA", "crisp"),
+    ("SCARLETT_HDR", "1"),
+    ("SCARLETT_FRAME_WARP", "on"),
+    ("SCARLETT_DLSS_NR", "1"),
+    ("SCARLETT_MFG_UNLOCKER", "1"),
+    ("SCARLETT_CONTROLS", "vodka"),
+    ("SCARLETT_PROMPTS", "steam"),
+    ("SCARLETT_DS_TRIGGERS", "0"),
 ];
 
 fn unlocked(vars: &larp_settings::Map<String>) {
@@ -41,7 +41,7 @@ fn configured_app(root: &Path, hw: &discover::Hardware) -> Result<AppState> {
     installation(root)?;
     let mut cfg = LmbConfig::default();
     cfg.meta.setup_done = true;
-    fs::write(root.join("lmb.toml"), cfg.serialize())?;
+    fs::write(root.join("scarlett.toml"), cfg.serialize())?;
     let mut a = open(root)?;
     a.refresh_display(hw.clone())?;
     assert_eq!(a.page, Page::Home);
@@ -359,7 +359,7 @@ fn exhaustive_every_tab_every_row_every_choice_persists_through_lmb_toml() -> Re
     for (key, value) in F10_LOCKS {
         explicit.overrides.insert(key.into(), value.into());
     }
-    fs::write(reopened.root.join("lmb.toml"), explicit.serialize())?;
+    fs::write(reopened.root.join("scarlett.toml"), explicit.serialize())?;
     reopened.activated();
     assert_eq!(reopened.cfg, explicit);
     let (vars, _) = frontier::v07_env(&reopened.root, &reopened.cfg, &host)?;
@@ -553,7 +553,7 @@ fn neural_rendering_config_survives_launcher_save_and_reaches_runtime() -> Resul
     fs::create_dir_all(&dll_dir)?;
     fs::write(dll_dir.join("nvngx_dlssnr.dll"), [])?;
     fs::write(
-        root.join("lmb.toml"),
+        root.join("scarlett.toml"),
         r#"[meta]
 setup_done = true
 
@@ -566,12 +566,12 @@ dlss_nr_tone = 35
 dlss_nr_skin = 45
 
 [overrides]
-LARP_DLSS_NR = "1"
-LARP_DLSS_NR_BUILD = "fp16"
-LARP_DLSS_NR_INTENSITY = "0.25"
-LARP_DLSS_NR_STRUCTURE = "0.55"
-LARP_DLSS_NR_TONE = "0.35"
-LARP_DLSS_NR_SKIN = "0.45"
+SCARLETT_DLSS_NR = "1"
+SCARLETT_DLSS_NR_BUILD = "fp16"
+SCARLETT_DLSS_NR_INTENSITY = "0.25"
+SCARLETT_DLSS_NR_STRUCTURE = "0.55"
+SCARLETT_DLSS_NR_TONE = "0.35"
+SCARLETT_DLSS_NR_SKIN = "0.45"
 "#,
     )?;
 
@@ -592,21 +592,21 @@ LARP_DLSS_NR_SKIN = "0.45"
         ..Default::default()
     };
     let (vars, _) = frontier::v07_env(root, &cfg, &host)?;
-    assert_eq!(Path::new(&vars["LARP_DLSS_NR_PATH"]), dll_dir);
+    assert_eq!(Path::new(&vars["SCARLETT_DLSS_NR_PATH"]), dll_dir);
     for (key, value) in [
-        ("LARP_DLSS_NR", "1"),
-        ("LARP_DLSS_NR_BUILD", "fp16"),
-        ("LARP_DLSS_NR_INTENSITY", "0.25"),
-        ("LARP_DLSS_NR_STRUCTURE", "0.55"),
-        ("LARP_DLSS_NR_TONE", "0.35"),
-        ("LARP_DLSS_NR_SKIN", "0.45"),
+        ("SCARLETT_DLSS_NR", "1"),
+        ("SCARLETT_DLSS_NR_BUILD", "fp16"),
+        ("SCARLETT_DLSS_NR_INTENSITY", "0.25"),
+        ("SCARLETT_DLSS_NR_STRUCTURE", "0.55"),
+        ("SCARLETT_DLSS_NR_TONE", "0.35"),
+        ("SCARLETT_DLSS_NR_SKIN", "0.45"),
     ] {
         assert_eq!(vars[key], value);
     }
     cfg.overrides.clear();
     let (vars, _) = frontier::v07_env(root, &cfg, &host)?;
     unlocked(&vars);
-    assert_eq!(Path::new(&vars["LARP_DLSS_NR_PATH"]), dll_dir);
+    assert_eq!(Path::new(&vars["SCARLETT_DLSS_NR_PATH"]), dll_dir);
     Ok(())
 }
 
@@ -669,7 +669,7 @@ fn verify_matrix_case(
 ) -> Result<()> {
     use frontier::{GuardrailFixAction, GuardrailSeverity};
     let root = a.root.clone();
-    let file = root.join("lmb.toml");
+    let file = root.join("scarlett.toml");
     // Every permutation arrives as an external F10 edit. The varying comment length
     // also distinguishes updates on filesystems with coarse modification times.
     let serialized = cfg.serialize();
@@ -697,9 +697,9 @@ fn verify_matrix_case(
     };
     let (vars, warnings) = frontier::v07_env(&root, cfg, &host)?;
     unlocked(&vars);
-    assert!(!vars.contains_key("LARP_HDR_BRIGHTNESS"));
-    assert!(!vars.contains_key("LARP_SHARPEN_MODE"));
-    assert!(!vars.contains_key("LARP_PAD_FIRST_PERSON"));
+    assert!(!vars.contains_key("SCARLETT_HDR_BRIGHTNESS"));
+    assert!(!vars.contains_key("SCARLETT_SHARPEN_MODE"));
+    assert!(!vars.contains_key("SCARLETT_PAD_FIRST_PERSON"));
     let title = a.game.as_deref().context("fixture title")?;
     let argv = launch::args_v07(&root, title, cfg)?;
     assert!(
@@ -710,25 +710,25 @@ fn verify_matrix_case(
         argv.windows(2)
             .any(|p| p[0] == "--config" && Path::new(&p[1]) == file)
     );
-    assert!(!vars.contains_key("LARP_VSYNC"));
+    assert!(!vars.contains_key("SCARLETT_VSYNC"));
     let owned = cfg.owned_addon_ids();
     assert_eq!(
-        vars.get("LARP_OWNED").cloned(),
+        vars.get("SCARLETT_OWNED").cloned(),
         (!owned.is_empty()).then(|| owned.join(","))
     );
-    assert!(!vars.contains_key("LARP_FRAME_PACING") && !vars.contains_key("LARP_FRAME_PACING_FPS"));
+    assert!(!vars.contains_key("SCARLETT_FRAME_PACING") && !vars.contains_key("SCARLETT_FRAME_PACING_FPS"));
     assert_eq!(
-        vars.contains_key("LARP_FRAME_RATE"),
+        vars.contains_key("SCARLETT_FRAME_RATE"),
         cfg.display.frame_pacing == "auto_vrr"
     );
     if cfg.display.frame_pacing == "auto_vrr" {
-        let cap: u32 = vars["LARP_FRAME_RATE"].parse()?;
+        let cap: u32 = vars["SCARLETT_FRAME_RATE"].parse()?;
         assert!((1..gpu.display.2).contains(&cap));
     }
     if g.frame_generator == "skodar" && g.mfg_unlocker == "auto" {
-        assert_ne!(vars.get("LARP_MFG_UNLOCKER").map(String::as_str), Some("1"));
+        assert_ne!(vars.get("SCARLETT_MFG_UNLOCKER").map(String::as_str), Some("1"));
         assert_ne!(
-            vars.get("LARP_FG_BACKEND").map(String::as_str),
+            vars.get("SCARLETT_FG_BACKEND").map(String::as_str),
             Some("streamline")
         );
     }
@@ -845,7 +845,7 @@ fn verify_matrix_case(
             );
         }
         assert!(!root.join("bin/streamline/sl.interposer.dll").exists());
-        assert!(!vars.contains_key("LARP_STREAMLINE_DIR"));
+        assert!(!vars.contains_key("SCARLETT_STREAMLINE_DIR"));
     }
     Ok(())
 }
@@ -918,7 +918,7 @@ fn pairwise_combinatorial_matrix_across_six_gpu_profiles() -> Result<()> {
         cfg.graphics.frame_generation = "3x".into();
         cfg.graphics.streamline = "on".into();
         cfg.graphics.frame_warp = "off".into();
-        fs::write(a.root.join("lmb.toml"), cfg.serialize())?;
+        fs::write(a.root.join("scarlett.toml"), cfg.serialize())?;
         launch::preflight(&a.root, &a.hw)?;
     }
     eprintln!(
@@ -1062,14 +1062,14 @@ fn fluxer_quoted_paths_and_semicolon_comments_in_env_and_lmb_toml() -> Result<()
     installation(root)?;
     fs::write(
         root.join("env.ini"),
-        r#"LARP_CACHE_DIR = "E:\My Cache" ; user comment"#,
+        r#"SCARLETT_CACHE_DIR = "E:\My Cache" ; user comment"#,
     )?;
     let a = open(root)?;
     let migrated = saved(&a)?;
     assert_eq!(migrated.meta.cache_dir, r"E:\My Cache");
-    assert!(!migrated.overrides.contains_key("LARP_CACHE_DIR"));
+    assert!(!migrated.overrides.contains_key("SCARLETT_CACHE_DIR"));
     fs::write(
-        root.join("lmb.toml"),
+        root.join("scarlett.toml"),
         "[meta]\ncache_dir = \"E:\\My Cache\" ; comment\n",
     )?;
     assert_eq!(open(root)?.cfg.meta.cache_dir, r"E:\My Cache");
@@ -1122,7 +1122,7 @@ fn fluxer_dirty_v053_v060_folder_migration_preserves_saves_and_quarantines_shade
     let archive = report.archived_dir.as_ref().context("legacy archive")?;
     assert_eq!(fs::read_to_string(archive.join("options.ini"))?, options);
     assert!(!root.join("options.ini").exists());
-    let text = fs::read_to_string(root.join("lmb.toml"))?;
+    let text = fs::read_to_string(root.join("scarlett.toml"))?;
     for (key, _) in stale_options {
         assert!(
             !text

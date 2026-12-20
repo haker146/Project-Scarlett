@@ -251,10 +251,10 @@ mod tests {
     }
 
     /// The panel over a grey picture, at several screens' sizes, written where
-    /// `LARP_PANEL_PICTURES` says (nothing is written without it).
+    /// `SCARLETT_PANEL_PICTURES` says (nothing is written without it).
     #[test]
     fn pictures() {
-        let Some(dir) = std::env::var_os("LARP_PANEL_PICTURES") else {
+        let Some(dir) = std::env::var_os("SCARLETT_PANEL_PICTURES") else {
             return;
         };
         for (w, h) in [

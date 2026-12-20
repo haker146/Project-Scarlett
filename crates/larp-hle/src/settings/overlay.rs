@@ -41,7 +41,7 @@ fn link(id: SettingId) -> Link {
         SettingId::RayReconstruction => Link::RayReconstruction,
         SettingId::DlssPreset => Link::Kept {
             key: DLSS_PRESET,
-            var: Some("LARP_DLSS_PRESET"),
+            var: Some("SCARLETT_DLSS_PRESET"),
             values: &["", "j", "k", "l", "m"],
             takes: Takes::Reset,
         },
@@ -57,7 +57,7 @@ fn link(id: SettingId) -> Link {
         }
         SettingId::StreamlineFg => Link::Kept {
             key: "fg_backend",
-            var: Some("LARP_FG_BACKEND"),
+            var: Some("SCARLETT_FG_BACKEND"),
             values: &["", "streamline"],
             takes: Takes::Start,
         },
@@ -86,12 +86,12 @@ fn link(id: SettingId) -> Link {
             picks: &["off", "0.1", "0.2", "0.3", "0.4", "0.5", "0.6", "0.7", "0.8", "0.9", "1"],
         },
         SettingId::RtQuality => {
-            Link::Kept { key: "rt_ultra", var: Some("LARP_RT_ULTRA"), values: &["", "crisp", "max", "auto"], takes: Takes::Start }
+            Link::Kept { key: "rt_ultra", var: Some("SCARLETT_RT_ULTRA"), values: &["", "crisp", "max", "auto"], takes: Takes::Start }
         }
-        SettingId::Hdr => Link::Kept { key: "hdr", var: Some("LARP_HDR"), values: &["", "1"], takes: Takes::Start },
+        SettingId::Hdr => Link::Kept { key: "hdr", var: Some("SCARLETT_HDR"), values: &["", "1"], takes: Takes::Start },
         SettingId::Prompts => Link::Kept {
             key: "prompts",
-            var: Some("LARP_PROMPTS"),
+            var: Some("SCARLETT_PROMPTS"),
             values: &["", "xbox", "playstation", "keys", "steam"],
             takes: Takes::Now,
         },
@@ -105,19 +105,19 @@ fn link(id: SettingId) -> Link {
         SettingId::MenuStyle => Link::MenuStyle,
         SettingId::PadChord => Link::Kept {
             key: PAD_CHORD,
-            var: Some("LARP_OVERLAY_PAD_CHORD"),
+            var: Some("SCARLETT_OVERLAY_PAD_CHORD"),
             values: &["0", "1"],
             takes: Takes::Now,
         },
         SettingId::FrameWarp => Link::Kept {
             key: "frame_warp",
-            var: Some("LARP_FRAME_WARP"),
+            var: Some("SCARLETT_FRAME_WARP"),
             values: &["", "on"],
             takes: Takes::Start,
         },
         SettingId::DlssNr => Link::Kept {
             key: "dlss_nr",
-            var: Some("LARP_DLSS_NR"),
+            var: Some("SCARLETT_DLSS_NR"),
             values: &["", "1"],
             takes: Takes::Start,
         },
@@ -128,31 +128,31 @@ fn link(id: SettingId) -> Link {
         SettingId::KbmEnabled => Link::KbmEnabled,
         SettingId::KeyboardDriving => Link::KeyboardDriving,
         SettingId::HeatHaze => Link::Kept { key: "heatwave", var: None, values: &["0", "1"], takes: Takes::Start },
-        SettingId::DepthOfField => Link::Kept { key: "depth_of_field", var: Some("LARP_DOF"), values: &["off", "on"], takes: Takes::Now },
-        SettingId::Vignette => Link::Kept { key: "vignette", var: Some("LARP_VIGNETTE"), values: &["0", "1"], takes: Takes::Start },
+        SettingId::DepthOfField => Link::Kept { key: "depth_of_field", var: Some("SCARLETT_DOF"), values: &["off", "on"], takes: Takes::Now },
+        SettingId::Vignette => Link::Kept { key: "vignette", var: Some("SCARLETT_VIGNETTE"), values: &["0", "1"], takes: Takes::Start },
         SettingId::Resolution => Link::Opt {
             key: "resolution",
             picks: &["", "5120x2160", "3840x2160", "5120x1440", "3840x1600", "3440x1440", "2560x1440", "2560x1080", "1920x1080", "1664x936", "1280x720"],
         },
-        SettingId::Vsync => Link::Kept { key: "vsync", var: Some("LARP_VSYNC"), values: &["0", "1"], takes: Takes::Now },
-        SettingId::RtGiUltra => Link::Kept { key: "rt_gi_ultra", var: Some("LARP_RT_GI_ULTRA"), values: &["0", "1"], takes: Takes::Start },
+        SettingId::Vsync => Link::Kept { key: "vsync", var: Some("SCARLETT_VSYNC"), values: &["0", "1"], takes: Takes::Now },
+        SettingId::RtGiUltra => Link::Kept { key: "rt_gi_ultra", var: Some("SCARLETT_RT_GI_ULTRA"), values: &["0", "1"], takes: Takes::Start },
         SettingId::ControlPreset => Link::Kept { key: "preset", var: None, values: &["default", "vodka", "classic"], takes: Takes::Now },
         SettingId::FirstPerson => Link::Opt { key: "first_person", picks: &["off", "on"] },
-        SettingId::TouchpadMap => Link::Kept { key: "ds_touchpad_map", var: Some("LARP_DS_TOUCHPAD_MAP"), values: &["0", "1"], takes: Takes::Now },
+        SettingId::TouchpadMap => Link::Kept { key: "ds_touchpad_map", var: Some("SCARLETT_DS_TOUCHPAD_MAP"), values: &["0", "1"], takes: Takes::Now },
         SettingId::PadFirstPerson => Link::Kept {
-            key: "pad_first_person", var: Some("LARP_PAD_FIRST_PERSON"), values: &["off", "stick_clicks", "steam_grip"], takes: Takes::Now,
+            key: "pad_first_person", var: Some("SCARLETT_PAD_FIRST_PERSON"), values: &["off", "stick_clicks", "steam_grip"], takes: Takes::Now,
         },
         SettingId::WindowMode => Link::Kept {
-            key: "display_mode", var: Some("LARP_DISPLAY_MODE"), values: &["borderless", "fullscreen", "windowed"], takes: Takes::Now,
+            key: "display_mode", var: Some("SCARLETT_DISPLAY_MODE"), values: &["borderless", "fullscreen", "windowed"], takes: Takes::Now,
         },
         SettingId::HdrBrightness => Link::Kept {
-            key: HDR_BRIGHTNESS, var: Some("LARP_HDR_BRIGHTNESS"), values: &HDR_BRIGHTNESS_STEPS, takes: Takes::Now,
+            key: HDR_BRIGHTNESS, var: Some("SCARLETT_HDR_BRIGHTNESS"), values: &HDR_BRIGHTNESS_STEPS, takes: Takes::Now,
         },
         SettingId::SharpenMode => Link::Kept {
-            key: "sharpen_mode", var: Some("LARP_SHARPEN_MODE"), values: &SHARPEN_MODES, takes: Takes::Now,
+            key: "sharpen_mode", var: Some("SCARLETT_SHARPEN_MODE"), values: &SHARPEN_MODES, takes: Takes::Now,
         },
-        SettingId::DsTriggers => Link::Kept { key: "ds_triggers", var: Some("LARP_DS_TRIGGERS"), values: &["0", "1"], takes: Takes::Now },
-        SettingId::DsHaptics => Link::Kept { key: "ds_haptics", var: Some("LARP_DS_HAPTICS"), values: &["0", "1"], takes: Takes::Now },
+        SettingId::DsTriggers => Link::Kept { key: "ds_triggers", var: Some("SCARLETT_DS_TRIGGERS"), values: &["0", "1"], takes: Takes::Now },
+        SettingId::DsHaptics => Link::Kept { key: "ds_haptics", var: Some("SCARLETT_DS_HAPTICS"), values: &["0", "1"], takes: Takes::Now },
     }
 }
 
@@ -402,7 +402,7 @@ impl StartupSwitches {
             hdr: larp_gpu::hdr::hdr_enabled(),
             frame_warp: larp_gpu::framewarp::wanted(),
             neural_rendering: larp_gpu::nr::wanted(),
-            gi_ultra: super::gi_ultra_allowed(std::env::var("LARP_RT_GI_ULTRA").ok().as_deref()),
+            gi_ultra: super::gi_ultra_allowed(std::env::var("SCARLETT_RT_GI_ULTRA").ok().as_deref()),
         }
     }
 
@@ -455,15 +455,15 @@ fn shown(s: &State, id: SettingId) -> Option<u8> {
             if !s.menu.edited.contains(key) && let Some(v) = s.menu.startup_switches.as_ref().and_then(|boot| boot.choice(id)) {
                 return Some(v);
             }
-            if id == SettingId::PerfHud && !s.menu.edited.contains(key) && extra::launch_seed("LARP_PERF_OVERLAY") {
-                return Some(inherited_hud(std::env::var("LARP_PERF_OVERLAY").ok().as_deref()));
+            if id == SettingId::PerfHud && !s.menu.edited.contains(key) && extra::launch_seed("SCARLETT_PERF_OVERLAY") {
+                return Some(inherited_hud(std::env::var("SCARLETT_PERF_OVERLAY").ok().as_deref()));
             }
             let env = var.filter(|v| !s.menu.edited.contains(key) && (extra::launch_seed(v) || extra::explicit_override(v))).map(|var| std::env::var(var).ok());
             let kept = kept_text(key, env, menu::value(s, key));
             // Inherit the former F9 counter until the user chooses a HUD mode.
             // An explicit off must survive the next settings snapshot.
             if id == SettingId::PerfHud && kept.is_none() {
-                let legacy = std::env::var("LARP_PERF_OVERLAY").ok().or_else(|| menu::value(s, "perf_overlay"));
+                let legacy = std::env::var("SCARLETT_PERF_OVERLAY").ok().or_else(|| menu::value(s, "perf_overlay"));
                 return Some(inherited_hud(legacy.as_deref()));
             }
             match kept.as_deref() {
@@ -588,7 +588,7 @@ fn lock_reason(s: &State, id: SettingId) -> Option<LockReason> {
     let by_env = |key| opt(s, key).ok().and_then(|o| menu::opt_lock(s, o));
     let by_var = |var: &str| s.menu.lock_policy.reason(var, extra::launch_seed(var));
     match link(id) {
-        Link::Kept { .. } if id == SettingId::PerfHud => by_var("LARP_PERF_OVERLAY"),
+        Link::Kept { .. } if id == SettingId::PerfHud => by_var("SCARLETT_PERF_OVERLAY"),
         Link::Kept { var, .. } => var.and_then(by_var),
         Link::Opt { key, .. } => by_env(key),
         Link::MotionBlur => by_env(MOTION_BLUR).or_else(|| by_env(MOTION_BLUR_SCALE)),

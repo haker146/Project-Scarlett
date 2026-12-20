@@ -798,12 +798,12 @@ fn parse_dsp_toggle(raw: Option<&str>) -> Option<bool> {
 
 fn dsp_ahead_override() -> Option<bool> {
     static OVERRIDE: OnceLock<Option<bool>> = OnceLock::new();
-    *OVERRIDE.get_or_init(|| parse_dsp_toggle(std::env::var("LARP_DSP_AHEAD").ok().as_deref()))
+    *OVERRIDE.get_or_init(|| parse_dsp_toggle(std::env::var("SCARLETT_DSP_AHEAD").ok().as_deref()))
 }
 
 /// Runtime toggle for offloading mono convolution DSP work onto a dedicated
-/// background worker thread (`LARP_DSP_AHEAD=1|0` overrides; otherwise
-/// `LARP_ASYNC_DSP=0` runs synchronously).
+/// background worker thread (`SCARLETT_DSP_AHEAD=1|0` overrides; otherwise
+/// `SCARLETT_ASYNC_DSP=0` runs synchronously).
 fn async_dsp_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
@@ -812,7 +812,7 @@ fn async_dsp_enabled() -> bool {
             v
         } else {
             !matches!(
-                std::env::var("LARP_ASYNC_DSP")
+                std::env::var("SCARLETT_ASYNC_DSP")
                     .ok()
                     .map(|v| v.trim().to_ascii_lowercase())
                     .as_deref(),
@@ -822,7 +822,7 @@ fn async_dsp_enabled() -> bool {
         tracing::info!(
             async_dsp = on,
             dsp_ahead = ?ahead,
-            "audio DSP: execution mode selected (LARP_DSP_AHEAD / LARP_ASYNC_DSP)"
+            "audio DSP: execution mode selected (SCARLETT_DSP_AHEAD / SCARLETT_ASYNC_DSP)"
         );
         on
     })
@@ -835,11 +835,11 @@ fn dsp_fast_setting(raw: Option<&str>) -> bool {
 fn dsp_fast_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        let on = dsp_fast_setting(std::env::var("LARP_DSP_FAST").ok().as_deref());
+        let on = dsp_fast_setting(std::env::var("SCARLETT_DSP_FAST").ok().as_deref());
         if on {
             tracing::info!(
                 dsp_fast = on,
-                "audio DSP: sparse convolution fast path enabled (LARP_DSP_FAST)"
+                "audio DSP: sparse convolution fast path enabled (SCARLETT_DSP_FAST)"
             );
         }
         on
@@ -847,16 +847,16 @@ fn dsp_fast_enabled() -> bool {
 }
 
 /// Runtime opt-in for skipping convolution FFT/MAC/IFFT on fully decayed
-/// silent blocks (`LARP_DSP_SILENCE_SKIP=1`; default OFF).
+/// silent blocks (`SCARLETT_DSP_SILENCE_SKIP=1`; default OFF).
 fn dsp_silence_skip_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        let on = parse_dsp_toggle(std::env::var("LARP_DSP_SILENCE_SKIP").ok().as_deref())
+        let on = parse_dsp_toggle(std::env::var("SCARLETT_DSP_SILENCE_SKIP").ok().as_deref())
             .unwrap_or(false);
         if on {
             tracing::info!(
                 dsp_silence_skip = on,
-                "audio DSP: convolution silence-skip enabled (LARP_DSP_SILENCE_SKIP)"
+                "audio DSP: convolution silence-skip enabled (SCARLETT_DSP_SILENCE_SKIP)"
             );
         }
         on
@@ -1111,7 +1111,7 @@ pub extern "system" fn XDspDeactivate(stream: *mut Stream) -> HRESULT {
 }
 
 /// Processes one block and publishes completion: mono 1024-sample convolution
-/// runs asynchronously on a background worker thread (unless `LARP_ASYNC_DSP=0`);
+/// runs asynchronously on a background worker thread (unless `SCARLETT_ASYNC_DSP=0`);
 /// unsupported modes write silence synchronously.
 pub extern "system" fn XDspSubmitCommand(
     stream: *mut Stream,

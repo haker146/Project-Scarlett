@@ -484,13 +484,13 @@ pub fn status() -> String {
     }
 }
 
-/// Opt-in override (`LARP_REFLEX_WITH_XEFG=1`) to keep raw NVAPI Reflex active
+/// Opt-in override (`SCARLETT_REFLEX_WITH_XEFG=1`) to keep raw NVAPI Reflex active
 /// alongside Intel XeSS Frame Generation's XeLL pacer.
 fn reflex_with_xefg() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
         matches!(
-            std::env::var("LARP_REFLEX_WITH_XEFG").ok().as_deref().map(str::trim),
+            std::env::var("SCARLETT_REFLEX_WITH_XEFG").ok().as_deref().map(str::trim),
             Some("1" | "on" | "ON" | "true" | "TRUE" | "yes" | "YES")
         )
     })
@@ -499,7 +499,7 @@ fn reflex_with_xefg() -> bool {
 /// The mode asked for:
 /// - While Intel XeSS FG is active (running its own XeLL pacer on a proxy swap
 ///   chain), pause raw NVAPI Reflex so the two sleepers do not fight over
-///   mismatched DXGI present counts (`LARP_REFLEX_WITH_XEFG=1` overrides).
+///   mismatched DXGI present counts (`SCARLETT_REFLEX_WITH_XEFG=1` overrides).
 /// - At least on while Streamline generates frames, which needs Reflex.
 fn wanted_now() -> u8 {
     let wanted = WANTED.load(Relaxed);
@@ -508,7 +508,7 @@ fn wanted_now() -> u8 {
             static SAID: AtomicBool = AtomicBool::new(false);
             if !SAID.swap(true, Relaxed) {
                 tracing::info!(
-                    "Reflex: paused while XeSS frame generation uses Intel XeLL (set LARP_REFLEX_WITH_XEFG=1 to force both)"
+                    "Reflex: paused while XeSS frame generation uses Intel XeLL (set SCARLETT_REFLEX_WITH_XEFG=1 to force both)"
                 );
             }
         }
@@ -643,9 +643,9 @@ fn parse_use_markers(value: Option<&str>) -> u8 {
 fn use_markers_flag() -> u8 {
     static USE_MARKERS: OnceLock<u8> = OnceLock::new();
     *USE_MARKERS.get_or_init(|| {
-        let v = parse_use_markers(std::env::var("LARP_REFLEX_USE_MARKERS").ok().as_deref());
+        let v = parse_use_markers(std::env::var("SCARLETT_REFLEX_USE_MARKERS").ok().as_deref());
         if v == 0 {
-            tracing::info!("Reflex: bUseMarkersToOptimize=0 (LARP_REFLEX_USE_MARKERS=0)");
+            tracing::info!("Reflex: bUseMarkersToOptimize=0 (SCARLETT_REFLEX_USE_MARKERS=0)");
         }
         v
     })
@@ -1336,7 +1336,7 @@ pub fn note_pcl_ping_message(message: u32) -> bool {
 }
 
 /// Rolling 16-frame EMA hysteresis state for dynamic CPU-bound pre-tick sleep bypass
-/// (`LARP_REFLEX_CPU_BYPASS`, default OFF; `1` opts in).
+/// (`SCARLETT_REFLEX_CPU_BYPASS`, default OFF; `1` opts in).
 #[derive(Clone, Copy, Debug, Default)]
 struct CpuSleepBypass {
     seeded: bool,
@@ -1413,9 +1413,9 @@ fn cpu_bypass_enabled() -> bool {
     }
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        let on = parse_cpu_bypass(std::env::var("LARP_REFLEX_CPU_BYPASS").ok().as_deref());
+        let on = parse_cpu_bypass(std::env::var("SCARLETT_REFLEX_CPU_BYPASS").ok().as_deref());
         if on {
-            tracing::info!("Reflex: dynamic CPU-bound sleep bypass enabled (LARP_REFLEX_CPU_BYPASS=1)");
+            tracing::info!("Reflex: dynamic CPU-bound sleep bypass enabled (SCARLETT_REFLEX_CPU_BYPASS=1)");
         }
         on
     })
@@ -1430,7 +1430,7 @@ fn active_reflex_cap_pacing() -> bool {
 }
 
 /// Feeds per-frame CPU and GPU busy durations from `host.rs` (`Meter::frame`) into the
-/// 16-frame EMA hysteresis controller for `LARP_REFLEX_CPU_BYPASS`.
+/// 16-frame EMA hysteresis controller for `SCARLETT_REFLEX_CPU_BYPASS`.
 pub(crate) fn note_frame_timings(
     interval_us: u64,
     raw_cpu_before_present_us: u64,
@@ -1493,8 +1493,8 @@ fn parse_sleep_enabled(value: Option<&str>) -> bool {
     !value.is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false" | "no"))
 }
 
-/// Whether [`tick_begin`] invokes the driver's pre-tick sleep (`LARP_REFLEX_SLEEP`,
-/// default `1`). Setting `LARP_REFLEX_SLEEP=0` keeps Reflex initialized and all
+/// Whether [`tick_begin`] invokes the driver's pre-tick sleep (`SCARLETT_REFLEX_SLEEP`,
+/// default `1`). Setting `SCARLETT_REFLEX_SLEEP=0` keeps Reflex initialized and all
 /// Streamline PCL frame markers active (required by DLSS Frame Generation) while
 /// allowing one queued frame ahead so copy-queue work can overlap with graphics
 /// work instead of waiting behind the pre-tick sleep.
@@ -1505,10 +1505,10 @@ fn sleep_enabled() -> bool {
     }
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        let on = parse_sleep_enabled(std::env::var("LARP_REFLEX_SLEEP").ok().as_deref());
+        let on = parse_sleep_enabled(std::env::var("SCARLETT_REFLEX_SLEEP").ok().as_deref());
         if !on {
             tracing::info!(
-                "Reflex: pre-tick CPU sleep disabled (LARP_REFLEX_SLEEP=0); Streamline Reflex & PCL markers remain active for frame generation"
+                "Reflex: pre-tick CPU sleep disabled (SCARLETT_REFLEX_SLEEP=0); Streamline Reflex & PCL markers remain active for frame generation"
             );
         }
         on
@@ -2169,7 +2169,7 @@ mod pclstats {
 /// The log's lines of what was counted since the last, while the mode is
 /// on, right after the frame line (`crate::host`'s meter): the sleeps for a
 /// release build too, indented as that line's continuation, where there
-/// were any (none with `LARP_REFLEX_SLEEP=0` or without a game tick).
+/// were any (none with `SCARLETT_REFLEX_SLEEP=0` or without a game tick).
 pub(crate) fn line() {
     // Taken while the mode is off too: sleeps from before it went off are
     // not of the time since the last line once it is on again.
@@ -3328,7 +3328,7 @@ mod tests {
         CPU_BYPASS_ACTIVE.store(true, Relaxed);
         SLEEP_CALLS.set(0);
         begin_tick(Some(&NVAPI_COUNTED));
-        assert_eq!(SLEEP_CALLS.get(), 1, "Reflex SDK 3.4.1: Sleep() runs every frame unless LARP_REFLEX_CPU_BYPASS=1");
+        assert_eq!(SLEEP_CALLS.get(), 1, "Reflex SDK 3.4.1: Sleep() runs every frame unless SCARLETT_REFLEX_CPU_BYPASS=1");
         SIM_OPEN.store(0, Relaxed);
         TICK.store(0, Relaxed);
 

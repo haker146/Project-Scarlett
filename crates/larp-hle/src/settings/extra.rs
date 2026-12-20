@@ -43,53 +43,53 @@ pub(super) const STARTS: &[Start] = &[
         key: "vehicle_auto_center",
         store: Store::Controls,
         values: &[("1", "menu.choice.on"), ("auto", "menu.choice.auto"), ("0", "menu.choice.off")],
-        first: Some("LARP_VEHICLE_AUTO_CENTER"),
+        first: Some("SCARLETT_VEHICLE_AUTO_CENTER"),
     },
     Start {
         key: "sensitivity",
         store: Store::Controls,
         values: &[("1", "1"), ("0.25", "0.25"), ("0.5", "0.5"), ("0.75", "0.75"), ("1.25", "1.25"), ("1.5", "1.5"), ("2", "2"), ("3", "3")],
-        first: Some("LARP_MOUSE_SENS"),
+        first: Some("SCARLETT_MOUSE_SENS"),
     },
-    Start { key: "invert_y", store: Store::Controls, values: OFF_ON, first: Some("LARP_MOUSE_INVERT_Y") },
-    Start { key: "wheel_invert", store: Store::Controls, values: OFF_ON, first: Some("LARP_WHEEL_SCROLL_INVERT") },
+    Start { key: "invert_y", store: Store::Controls, values: OFF_ON, first: Some("SCARLETT_MOUSE_INVERT_Y") },
+    Start { key: "wheel_invert", store: Store::Controls, values: OFF_ON, first: Some("SCARLETT_WHEEL_SCROLL_INVERT") },
     Start {
         key: "controls",
         store: Store::Menu,
         values: &[("auto", "menu.choice.auto"), ("mnk", "look.controls.mnk"), ("pad", "look.controls.pad")],
-        first: Some("LARP_CONTROLS"),
+        first: Some("SCARLETT_CONTROLS"),
     },
     Start {
         key: "prompts",
         store: Store::Menu,
         values: &[("auto", "menu.choice.auto"), ("xbox", "Xbox"), ("playstation", "PlayStation"), ("keys", "look.prompts.keys")],
-        first: Some("LARP_PROMPTS"),
+        first: Some("SCARLETT_PROMPTS"),
     },
     Start {
         key: "ds_triggers",
         store: Store::Menu,
         values: &[("auto", "menu.choice.auto"), ("1", "menu.choice.on"), ("0", "menu.choice.off")],
-        first: Some("LARP_DS_TRIGGERS"),
+        first: Some("SCARLETT_DS_TRIGGERS"),
     },
     Start {
         key: "mfg_unlocker",
         store: Store::Menu,
         values: &[("auto", "menu.choice.auto"), ("1", "menu.choice.on"), ("0", "menu.choice.off")],
-        first: Some("LARP_MFG_UNLOCKER"),
+        first: Some("SCARLETT_MFG_UNLOCKER"),
     },
     Start {
         key: "fg_backend",
         store: Store::Menu,
         values: &[("ngx", "look.fg_backend.larp"), ("streamline", "Streamline")],
-        first: Some("LARP_FG_BACKEND"),
+        first: Some("SCARLETT_FG_BACKEND"),
     },
     Start {
         key: "perf_overlay",
         store: Store::Menu,
         values: &[("0", "menu.choice.off"), ("mini", "look.perf.small"), ("1", "look.perf.medium")],
-        first: Some("LARP_PERF_OVERLAY"),
+        first: Some("SCARLETT_PERF_OVERLAY"),
     },
-    Start { key: "advisor", store: Store::Menu, values: ON_OFF, first: Some("LARP_NO_ADVISOR") },
+    Start { key: "advisor", store: Store::Menu, values: ON_OFF, first: Some("SCARLETT_NO_ADVISOR") },
     Start {
         key: "panel_shown",
         store: Store::Menu,
@@ -100,7 +100,7 @@ pub(super) const STARTS: &[Start] = &[
         key: "panel_scale",
         store: Store::Menu,
         values: &[("50", "50%"), ("60", "60%"), ("70", "70%"), ("80", "80%"), ("90", "90%"), ("100", "100%"), ("110", "110%"), ("120", "120%"), ("130", "130%"), ("140", "140%"), ("150", "150%")],
-        first: Some("LARP_PANEL_SCALE"),
+        first: Some("SCARLETT_PANEL_SCALE"),
     },
     Start {
         key: "panel_corner",
@@ -111,28 +111,28 @@ pub(super) const STARTS: &[Start] = &[
             ("bottom-left", "look.corner.bottom_left"),
             ("bottom-right", "look.corner.bottom_right"),
         ],
-        first: Some("LARP_PANEL_CORNER"),
+        first: Some("SCARLETT_PANEL_CORNER"),
     },
     Start {
         key: "panel_opacity",
         store: Store::Menu,
         values: &[("50", "50%"), ("0", "0%"), ("25", "25%"), ("75", "75%"), ("100", "100%")],
-        first: Some("LARP_PANEL_OPACITY"),
+        first: Some("SCARLETT_PANEL_OPACITY"),
     },
     Start {
         key: "panel_color",
         store: Store::Menu,
         values: &[("black", "look.color.black"), ("plum", "look.color.plum"), ("graphite", "look.color.graphite"), ("navy", "look.color.navy"), ("petrol", "look.color.petrol"), ("forest", "look.color.forest"), ("wine", "look.color.wine"), ("violet", "look.color.violet"), ("brown", "look.color.brown"), ("midnight", "look.color.midnight")],
-        first: Some("LARP_PANEL_COLOR"),
+        first: Some("SCARLETT_PANEL_COLOR"),
     },
-    Start { key: "panel_small_detail", store: Store::Menu, values: ON_OFF, first: Some("LARP_PANEL_SMALL_DETAIL") },
+    Start { key: "panel_small_detail", store: Store::Menu, values: ON_OFF, first: Some("SCARLETT_PANEL_SMALL_DETAIL") },
     Start {
         key: "display_mode",
         store: Store::Menu,
         values: &[("windowed", "look.display.windowed"), ("borderless", "look.display.borderless")],
-        first: Some("LARP_DISPLAY_MODE"),
+        first: Some("SCARLETT_DISPLAY_MODE"),
     },
-    Start { key: "stretch", store: Store::Menu, values: OFF_ON, first: Some("LARP_STRETCH") },
+    Start { key: "stretch", store: Store::Menu, values: OFF_ON, first: Some("SCARLETT_STRETCH") },
     Start {
         key: "stream_budget",
         store: Store::Menu,
@@ -149,7 +149,7 @@ pub(super) const STARTS: &[Start] = &[
         key: "mixed_input",
         store: Store::Menu,
         values: &[("on", "menu.choice.on"), ("off", "menu.choice.off")],
-        first: Some("LARP_MIXED_INPUT"),
+        first: Some("SCARLETT_MIXED_INPUT"),
     },
     Start {
         key: "depth_of_field",
@@ -181,7 +181,7 @@ pub(super) fn name(text: &'static str) -> &'static str {
 /// there (as `crate::modules::gameinput` looks), else one beside larp.exe.
 fn controls_path() -> PathBuf {
     let mut places = Vec::new();
-    if let Ok(p) = std::env::var("LARP_CONTROLS_INI")
+    if let Ok(p) = std::env::var("SCARLETT_CONTROLS_INI")
         && !p.trim().is_empty()
     {
         places.push(PathBuf::from(p.trim()));
@@ -317,7 +317,7 @@ pub(super) fn wire_default(o: &Start) -> Option<&'static str> {
 
 pub(super) fn variable(o: &Start) -> Option<&'static str> {
     match o.first {
-        _ if o.key == "depth_of_field" => Some("LARP_DOF"),
+        _ if o.key == "depth_of_field" => Some("SCARLETT_DOF"),
         Some(first) if !first.starts_with("--") => Some(first),
         _ => None,
     }
@@ -365,8 +365,8 @@ pub(super) struct LockPolicy {
 impl LockPolicy {
     pub(super) fn startup() -> Self {
         Self {
-            benchmark: std::env::var_os("LARP_BENCH_PROFILE").is_some(),
-            launch: std::env::var("LARP_LOCK_ENV").is_ok_and(|s| s.trim() == "1"),
+            benchmark: std::env::var_os("SCARLETT_BENCH_PROFILE").is_some(),
+            launch: std::env::var("SCARLETT_LOCK_ENV").is_ok_and(|s| s.trim() == "1"),
         }
     }
 
@@ -786,7 +786,7 @@ mod tests {
     #[test]
     fn alt_enter_keeps_the_display_mode_for_the_next_start() {
         if fixed(STARTS.iter().position(|o| o.key == "display_mode").expect("display_mode")) {
-            return; // LARP_DISPLAY_MODE set where the tests run: the option is fixed
+            return; // SCARLETT_DISPLAY_MODE set where the tests run: the option is fixed
         }
         let dir = std::env::temp_dir().join(format!("larp-extra-alt-enter-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("a scratch folder");

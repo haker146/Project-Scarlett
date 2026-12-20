@@ -55,11 +55,11 @@ impl Gate {
     }
 }
 
-static MEMO_V2_GATE: Gate = Gate::new("LARP_W4_MEMO_V2", false);
-static STAGE_ELIDE_GATE: Gate = Gate::new("LARP_W4_STAGE_ELIDE", true);
-static PLACED_SRV_CACHE_GATE: Gate = Gate::new("LARP_W4_PLACED_SRV_CACHE", true);
-static GUEST_READ_FAST_GATE: Gate = Gate::new("LARP_W4_GUEST_READ_FAST", true);
-static STATS_GATE: Gate = Gate::new("LARP_W4_STATS", false);
+static MEMO_V2_GATE: Gate = Gate::new("SCARLETT_W4_MEMO_V2", false);
+static STAGE_ELIDE_GATE: Gate = Gate::new("SCARLETT_W4_STAGE_ELIDE", true);
+static PLACED_SRV_CACHE_GATE: Gate = Gate::new("SCARLETT_W4_PLACED_SRV_CACHE", true);
+static GUEST_READ_FAST_GATE: Gate = Gate::new("SCARLETT_W4_GUEST_READ_FAST", true);
+static STATS_GATE: Gate = Gate::new("SCARLETT_W4_STATS", false);
 
 #[cfg(test)]
 mod tests {

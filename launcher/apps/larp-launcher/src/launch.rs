@@ -53,7 +53,12 @@ pub fn ensure_idle(root: &Path) -> Result<()> {
     let candidates: Vec<_> = sys
         .processes()
         .values()
-        .filter(|p| p.name().eq_ignore_ascii_case("larp.exe"))
+        .filter(|p| {
+            let n = p.name();
+            n.eq_ignore_ascii_case("scarlett.exe")
+                || n.eq_ignore_ascii_case("scarlett-znver3.exe")
+                || n.eq_ignore_ascii_case("larp.exe")
+        })
         .map(|p| p.pid())
         .collect();
     if !candidates.is_empty() {
@@ -67,7 +72,16 @@ pub fn ensure_idle(root: &Path) -> Result<()> {
         let n = p.name().to_string_lossy().to_ascii_lowercase();
         if matches!(
             n.as_str(),
-            "larp.exe" | "larp-znver5.exe" | "larp-alderlake.exe" | "larp"
+            "scarlett.exe"
+                | "scarlett-znver3.exe"
+                | "scarlett-znver5.exe"
+                | "scarlett-alderlake.exe"
+                | "scarlett"
+                | "larp.exe"
+                | "larp-znver3.exe"
+                | "larp-znver5.exe"
+                | "larp-alderlake.exe"
+                | "larp"
         ) {
             // The read-only profile/cpu-variant queries use the same executable as the game.
             if p.cmd()
@@ -86,12 +100,12 @@ pub fn ensure_idle(root: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Build v0.7.0 engine CLI arguments with `--config <root>\lmb.toml` and
+/// Build v0.7.0 engine CLI arguments with `--config <root>\scarlett.toml` and
 /// `--progress-file <root>\logs\prewarm-progress.json`.
 pub fn args_v07(root: &Path, title: &Path, cfg: &LmbConfig) -> Result<Vec<String>> {
     let console = cfg.effective_console();
     ensure!(title.is_absolute() && matches!(console, "series-s" | "series-x"));
-    let config_path = root.join("lmb.toml");
+    let config_path = root.join(store::CONFIG_FILE);
     let progress_path = root.join("logs").join("prewarm-progress.json");
     let mut args = vec![
         "run".into(),
@@ -231,14 +245,14 @@ fn signed_env(
             out.remove(&key);
         }
     }
-    if out.get("LARP_FG_BACKEND").is_some_and(String::is_empty) {
-        out.remove("LARP_FG_BACKEND");
+    if out.get("SCARLETT_FG_BACKEND").is_some_and(String::is_empty) {
+        out.remove("SCARLETT_FG_BACKEND");
     }
-    if out.get("LARP_FRAME_WARP").is_some_and(|s| s == "on") {
-        out.insert("LARP_FG_BACKEND".into(), "native".into());
+    if out.get("SCARLETT_FRAME_WARP").is_some_and(|s| s == "on") {
+        out.insert("SCARLETT_FG_BACKEND".into(), "native".into());
     }
     let mut warnings = Vec::new();
-    for key in [frontier::SHADER_REPLACE, "LARP_CORES"] {
+    for key in [frontier::SHADER_REPLACE, "SCARLETT_CORES"] {
         if let Ok(value) = std::env::var(key)
             && !value.is_empty()
         {
@@ -249,14 +263,14 @@ fn signed_env(
     frontier::shader_overrides(root, opt, env, &mut out, &mut warnings)?;
     signed_overrides(
         &mut out,
-        std::env::var("LARP_TEXTURE_BIAS").ok().as_deref(),
+        std::env::var("SCARLETT_TEXTURE_BIAS").ok().as_deref(),
         env,
     );
     Ok((out, warnings))
 }
 
 fn signed_overrides(out: &mut Map<String>, bias: Option<&str>, env: &Map<String>) {
-    let key = "LARP_TEXTURE_BIAS";
+    let key = "SCARLETT_TEXTURE_BIAS";
     if let Some(value) = bias.filter(|s| !s.is_empty()) {
         out.insert(key.into(), value.into());
     } else {
@@ -272,7 +286,7 @@ fn signed_overrides(out: &mut Map<String>, bias: Option<&str>, env: &Map<String>
 }
 #[test]
 fn signed_texture_bias_precedence() {
-    let key = "LARP_TEXTURE_BIAS";
+    let key = "SCARLETT_TEXTURE_BIAS";
     let layer = |value: Option<&str>| {
         value
             .map(|s| Map::from([(key.into(), s.to_owned())]))
@@ -538,7 +552,7 @@ fn prepare(
         warnings.push("Profiles require v0.7. Using the installed v0.6 INI settings.".into());
     }
     if r.legacy {
-        if !env.contains_key("LARP_MONITOR")
+        if !env.contains_key("SCARLETT_MONITOR")
             && let Some(m) = opt
                 .get("monitor")
                 .map(|m| m.trim())
@@ -548,27 +562,27 @@ fn prepare(
                         && !m.eq_ignore_ascii_case("default")
                 })
         {
-            vars.insert("LARP_MONITOR".into(), m.to_string());
+            vars.insert("SCARLETT_MONITOR".into(), m.to_string());
         }
-        if !env.contains_key("LARP_FRAME_RATE") {
+        if !env.contains_key("SCARLETT_FRAME_RATE") {
             if opt.get("launcher_pacing").is_some_and(|v| v == "auto") {
                 let hz = hw
                     .selected_refresh(monitor_sel)
                     .context("Refresh unavailable. Pick a fixed cap.")?;
                 let cap = vrr_rate(hz, &game).context("Invalid display rate")?;
-                vars.insert("LARP_FRAME_RATE".into(), cap.to_string());
-                // Never export competing LARP_FRAME_PACING + LARP_FRAME_RATE together
-                vars.remove("LARP_FRAME_PACING");
-                vars.remove("LARP_FRAME_PACING_FPS");
+                vars.insert("SCARLETT_FRAME_RATE".into(), cap.to_string());
+                // Never export competing SCARLETT_FRAME_PACING + SCARLETT_FRAME_RATE together
+                vars.remove("SCARLETT_FRAME_PACING");
+                vars.remove("SCARLETT_FRAME_PACING_FPS");
             } else if opt.contains_key("launcher_pacing")
                 && let Some(rate) = game.get("frame_rate").filter(|s| {
                     frontier::custom_rate(s)
                         && !matches!(s.as_str(), "30" | "40" | "60" | "120" | "240")
                 })
             {
-                vars.insert("LARP_FRAME_RATE".into(), rate.clone());
-                vars.remove("LARP_FRAME_PACING");
-                vars.remove("LARP_FRAME_PACING_FPS");
+                vars.insert("SCARLETT_FRAME_RATE".into(), rate.clone());
+                vars.remove("SCARLETT_FRAME_PACING");
+                vars.remove("SCARLETT_FRAME_PACING_FPS");
             }
         }
     }
@@ -658,14 +672,14 @@ fn hardware_pass_through() -> Result<()> {
 }
 #[test]
 fn hardware_timeout() -> Result<()> {
-    if std::env::var_os("LARP_PROBE_SLEEP").is_some() {
+    if std::env::var_os("SCARLETT_PROBE_SLEEP").is_some() {
         std::thread::sleep(std::time::Duration::from_secs(5));
         return Ok(());
     }
     let dir = tempfile::tempdir()?;
     let mut cmd = std::process::Command::new(std::env::current_exe()?);
     cmd.args(["--exact", "launch::hardware_timeout"])
-        .env("LARP_PROBE_SLEEP", "1");
+        .env("SCARLETT_PROBE_SLEEP", "1");
     let now = std::time::Instant::now();
     let err = play_hardware(None, || {
         isolated_hardware(dir.path(), &mut cmd, std::time::Duration::from_millis(100))
@@ -840,7 +854,7 @@ pub fn play_with_options(
         let _ = fs::remove_file(&progress_file);
     }
     let rate = env
-        .get("LARP_FRAME_RATE")
+        .get("SCARLETT_FRAME_RATE")
         .or_else(|| game.get("frame_rate"));
     let custom = rate.filter(|v| {
         frontier::custom_rate(v)
@@ -909,10 +923,10 @@ fn spawn(
     use std::process::{Command, Stdio};
     let mut cmd = Command::new(exe);
     for (k, _) in std::env::vars_os() {
-        if k.to_string_lossy()
-            .to_ascii_uppercase()
-            .starts_with("LARP_")
-        {
+        if {
+            let u = k.to_string_lossy().to_ascii_uppercase();
+            u.starts_with("SCARLETT_") || u.starts_with("LARP_")
+        } {
             cmd.env_remove(k);
         }
     }
@@ -1008,7 +1022,7 @@ mod win {
         let mut env = std::collections::BTreeMap::new();
         for (k, v) in std::env::vars_os() {
             let k = k.to_string_lossy().to_ascii_uppercase();
-            if !k.starts_with("LARP_") {
+            if !k.starts_with("SCARLETT_") && !k.starts_with("LARP_") {
                 env.insert(k, v);
             }
         }
@@ -1163,8 +1177,8 @@ mod tests {
     }
     #[test]
     fn parked_child() {
-        if std::env::var_os("LARP_TEST_CHILD").is_some() {
-            assert_eq!(std::env::var("LARP_FRAME_RATE").unwrap(), "60");
+        if std::env::var_os("SCARLETT_TEST_CHILD").is_some() {
+            assert_eq!(std::env::var("SCARLETT_FRAME_RATE").unwrap(), "60");
             println!("child log");
             std::thread::sleep(std::time::Duration::from_millis(150));
             std::process::exit(37);
@@ -1180,8 +1194,8 @@ mod tests {
                 "--nocapture".into(),
             ],
             &Map::from([
-                ("LARP_TEST_CHILD".into(), "yes".into()),
-                ("LARP_FRAME_RATE".into(), "60".into()),
+                ("SCARLETT_TEST_CHILD".into(), "yes".into()),
+                ("SCARLETT_FRAME_RATE".into(), "60".into()),
             ]),
             &Map::new(),
             logs(root).unwrap(),
@@ -1259,7 +1273,7 @@ fn v06_rr_launch_seed_and_override_precedence() -> Result<()> {
         assert_eq!(saved.get("rr_mode").map(String::as_str), expected);
         assert_eq!(saved["frame_rate"], "60");
         let l = legacy::load()?;
-        let key = "LARP_DLSS_RR_SCALE";
+        let key = "SCARLETT_DLSS_RR_SCALE";
         for requested in [None, Some(""), Some("native")] {
             let overrides = requested
                 .into_iter()
@@ -1299,7 +1313,7 @@ fn f10_seeds_under_settings_lock_and_preserves_explicit_modes() -> Result<()> {
     )?;
     let read_game = || -> Result<Map<String>> { Ok(Ini::decode(&fs::read(&path)?)?.all_values()) };
     let game = read_game()?;
-    let vars = Map::from([("LARP_UPSCALER".into(), "dlss-rr".into())]);
+    let vars = Map::from([("SCARLETT_UPSCALER".into(), "dlss-rr".into())]);
     let held = lock(&dir, "settings.ini.lock")?;
     assert!(seed_settings(root, "1234ABCD", tag, &game, &vars, Some("1920x1080")).is_err());
     assert_eq!(read_game()?, game);

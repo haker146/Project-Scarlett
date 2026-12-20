@@ -55,7 +55,7 @@ pub(super) fn enabled() -> bool {
     if cached != 0 {
         return cached == 2;
     }
-    let enabled = std::env::var("LARP_DS_TOUCHPAD_MAP")
+    let enabled = std::env::var("SCARLETT_DS_TOUCHPAD_MAP")
         .ok()
         .as_deref()
         .and_then(crate::settings::lmb_config::parse_tolerant_bool)

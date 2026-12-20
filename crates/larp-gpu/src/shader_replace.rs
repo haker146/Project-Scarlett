@@ -484,10 +484,10 @@ const NOT_ON_NVIDIA: &[(&str, &str)] = &[
 
 const DECALS: &str = "projected decals came out on the wrong surfaces: striped or green car paint, blocky tyre marks";
 
-/// `LARP_SHADER_REPLACE_NVIDIA=all`: [`NOT_ON_NVIDIA`] is used on NVIDIA
+/// `SCARLETT_SHADER_REPLACE_NVIDIA=all`: [`NOT_ON_NVIDIA`] is used on NVIDIA
 /// too, to try them with another driver.
 fn keep_all_on_nvidia() -> bool {
-    std::env::var("LARP_SHADER_REPLACE_NVIDIA").is_ok_and(|v| v.trim().eq_ignore_ascii_case("all"))
+    std::env::var("SCARLETT_SHADER_REPLACE_NVIDIA").is_ok_and(|v| v.trim().eq_ignore_ascii_case("all"))
 }
 
 /// Whether the GPU the host device is made on is NVIDIA's: DXGI's first
@@ -561,7 +561,7 @@ fn read_with_effects(
                 tracing::info!(
                     hash,
                     "shader replacement left out on an NVIDIA GPU: {what}; the translation is used \
-                     (LARP_SHADER_REPLACE_NVIDIA=all keeps it)"
+                     (SCARLETT_SHADER_REPLACE_NVIDIA=all keeps it)"
                 );
             }
         }
@@ -1273,14 +1273,14 @@ fn parse_env_default_on(raw: Option<&str>) -> bool {
 
 /// Whether `signatures_compatible` guards graphics shader replacements against
 /// 16-bit vs 32-bit `ISG1`/`OSG1`/`PSG1` component-width mismatches with the
-/// active translator (`LARP_REPLACE_SIG_GUARD`, default ON).
+/// active translator (`SCARLETT_REPLACE_SIG_GUARD`, default ON).
 fn sig_guard_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        let on = parse_env_default_on(std::env::var("LARP_REPLACE_SIG_GUARD").ok().as_deref());
+        let on = parse_env_default_on(std::env::var("SCARLETT_REPLACE_SIG_GUARD").ok().as_deref());
         tracing::info!(
             enabled = on,
-            "shader replacements: OSG1/ISG1/PSG1 signature width guard (LARP_REPLACE_SIG_GUARD)"
+            "shader replacements: OSG1/ISG1/PSG1 signature width guard (SCARLETT_REPLACE_SIG_GUARD)"
         );
         on
     })
@@ -1499,7 +1499,7 @@ enum NvidiaShadowPolicy {
 ///   (#249/#230/#520/#750); it automatically selects the `-Od` sidecar (falling back to
 ///   `SkipMissingOd` if `nvidia-od/` is absent).
 /// - Ada/Ampere/Turing (`#1201`) keep the `-O3` replacement so blocky shadows do not regress.
-/// - `LARP_NVIDIA_SHADOW_REPLACE` overrides: `1`/`o3`/`on`, `od`, or `0`/`off`/`skip`.
+/// - `SCARLETT_NVIDIA_SHADOW_REPLACE` overrides: `1`/`o3`/`on`, `od`, or `0`/`off`/`skip`.
 fn nvidia_shadow_policy(
     hash: &str,
     stage: &str,
@@ -1536,7 +1536,7 @@ fn nvidia_shadow_policy(
 fn skipped_by_env(hash: &str) -> bool {
     static SKIP: OnceLock<Vec<String>> = OnceLock::new();
     let list = SKIP.get_or_init(|| {
-        std::env::var("LARP_SHADER_REPLACE_SKIP")
+        std::env::var("SCARLETT_SHADER_REPLACE_SKIP")
             .unwrap_or_default()
             .split(|c: char| c == ',' || c.is_ascii_whitespace())
             .filter(|s| !s.is_empty())
@@ -1623,14 +1623,14 @@ pub(crate) fn apply_with_meta(hash: &str, stage: &str, host: &mut HostShader) ->
     let base = entry(hash, stage)?;
     let o3_variant = pick_heap_variant(base);
     let od_variant = base.od.as_deref().and_then(pick_heap_variant);
-    let env = std::env::var("LARP_NVIDIA_SHADOW_REPLACE").ok();
+    let env = std::env::var("SCARLETT_NVIDIA_SHADOW_REPLACE").ok();
     let file = if stage == "compute" && hash == "191ecaed66eea3b1" {
         let host_info = crate::host::host();
         let ver = host_info.and_then(|h| h.nvidia_driver_version());
         let blackwell = host_info.is_some_and(|h| h.is_nvidia_blackwell());
         match nvidia_shadow_policy(hash, stage, env.as_deref(), ver, blackwell, od_variant.is_some()) {
             NvidiaShadowPolicy::SkipByOverride => {
-                tracing::warn!(hash, "shader replacement skipped by LARP_NVIDIA_SHADOW_REPLACE override");
+                tracing::warn!(hash, "shader replacement skipped by SCARLETT_NVIDIA_SHADOW_REPLACE override");
                 return None;
             }
             NvidiaShadowPolicy::SkipMissingOd => {
@@ -1638,7 +1638,7 @@ pub(crate) fn apply_with_meta(hash: &str, stage: &str, host: &mut HostShader) ->
                     tracing::warn!(
                         hash,
                         driver = format_args!("{}.{:02}", version / 100, version % 100),
-                        "shader replacement skipped on NVIDIA Blackwell 616-620 driver (nvidia-od sidecar missing; set LARP_NVIDIA_SHADOW_REPLACE=1 to force)"
+                        "shader replacement skipped on NVIDIA Blackwell 616-620 driver (nvidia-od sidecar missing; set SCARLETT_NVIDIA_SHADOW_REPLACE=1 to force)"
                     );
                 } else {
                     tracing::warn!(hash, "shader replacement skipped (nvidia-od sidecar missing)");
@@ -1663,7 +1663,7 @@ pub(crate) fn apply_with_meta(hash: &str, stage: &str, host: &mut HostShader) ->
                     tracing::warn!(
                         hash,
                         stage,
-                        "LARP_NVIDIA_SHADOW_REPLACE=od requested, but nvidia-od variant is missing; falling back to default replacement"
+                        "SCARLETT_NVIDIA_SHADOW_REPLACE=od requested, but nvidia-od variant is missing; falling back to default replacement"
                     );
                 }
                 o3_variant?
@@ -2269,7 +2269,7 @@ strides
     #[ignore]
     fn real_pack_folder_reads_with_zero_refusals() {
         let dir = PathBuf::from(
-            std::env::var("LARP_TEST_SHADERS_DIR").expect("set LARP_TEST_SHADERS_DIR to shader pack folder"),
+            std::env::var("SCARLETT_TEST_SHADERS_DIR").expect("set SCARLETT_TEST_SHADERS_DIR to shader pack folder"),
         );
         let before = REFUSED.load(Relaxed);
         let files = read(&dir).expect("shader_replace::read failed on real pack");
@@ -2957,7 +2957,7 @@ pub(crate) fn snapshot() -> ShaderReplaceSnapshot {
     refused.sort();
     let mut excluded_nvidia = EXCLUDED_NVIDIA_NAMES.lock().unwrap_or_else(|e| e.into_inner()).clone();
     excluded_nvidia.sort();
-    let mut skipped: Vec<String> = std::env::var("LARP_SHADER_REPLACE_SKIP")
+    let mut skipped: Vec<String> = std::env::var("SCARLETT_SHADER_REPLACE_SKIP")
         .unwrap_or_default()
         .split(|c: char| c == ',' || c == ';' || c.is_whitespace())
         .map(str::trim)

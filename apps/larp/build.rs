@@ -42,7 +42,7 @@ fn main() {
         println!("cargo:rustc-link-arg-bins=/EXPORT:D3D12SDKPath,DATA");
         // A `winmm.dll` proxy beside the program is loaded by `mods::load_early`,
         // not while Windows starts the process: mods that read the host's
-        // name then see `LARP_HOST_NAME` (`src/host_name.rs`).
+        // name then see `SCARLETT_HOST_NAME` (`src/host_name.rs`).
         println!("cargo:rustc-link-arg-bins=/DELAYLOAD:winmm.dll");
         // Choose the XInput module before its first call so a third-party XInput proxy
         // does not bootstrap a plugin host from DllMain before title startup.
@@ -74,7 +74,7 @@ fn source_commit() {
         }
     }
     let commit = git(&["rev-parse", "HEAD"]).unwrap_or_else(|| "unknown".to_owned());
-    println!("cargo:rustc-env=LARP_SOURCE_COMMIT={commit}");
+    println!("cargo:rustc-env=SCARLETT_SOURCE_COMMIT={commit}");
 }
 
 /// A replacement's stage names and dxc's target profiles.
@@ -218,7 +218,7 @@ fn dxc_6_10(base: &Path) -> Option<PathBuf> {
 }
 
 fn parallel_jobs() -> usize {
-    if let Ok(val) = std::env::var("LARP_DXC_JOBS")
+    if let Ok(val) = std::env::var("SCARLETT_DXC_JOBS")
         && let Ok(n) = val.trim().parse::<usize>()
     {
         return n.clamp(1, 16);
@@ -229,16 +229,16 @@ fn parallel_jobs() -> usize {
 fn replacements() {
     let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("..");
     let shaders = repo.join("shaders");
-    let sources = std::env::var_os("LARP_SHADERS_DIR")
+    let sources = std::env::var_os("SCARLETT_SHADERS_DIR")
         .filter(|v| !v.is_empty())
         .map(PathBuf::from)
         .unwrap_or_else(|| shaders.join("replace"));
     let out = repo.join("target").join("shader-replace");
     println!("cargo:rerun-if-changed={}", sources.display());
-    println!("cargo:rerun-if-env-changed=LARP_SHADERS_DIR");
+    println!("cargo:rerun-if-env-changed=SCARLETT_SHADERS_DIR");
     println!("cargo:rerun-if-env-changed=DXC");
     println!("cargo:rerun-if-env-changed=DXC_6_10");
-    println!("cargo:rerun-if-env-changed=LARP_DXC_JOBS");
+    println!("cargo:rerun-if-env-changed=SCARLETT_DXC_JOBS");
     let Ok(entries) = std::fs::read_dir(&sources) else {
         return;
     };

@@ -32,14 +32,14 @@ fn parse_count(value: Option<&str>, default: usize, most: usize) -> usize {
 
 pub(crate) fn on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| parse_on(flag("LARP_HEAPFEED_FAST_COPY").as_deref()))
+    *ON.get_or_init(|| parse_on(flag("SCARLETT_HEAPFEED_FAST_COPY").as_deref()))
 }
 
 pub(super) fn min_bytes() -> usize {
     static MIN: OnceLock<usize> = OnceLock::new();
     *MIN.get_or_init(|| {
         parse_count(
-            flag("LARP_HEAPFEED_FAST_COPY_MIN").as_deref(),
+            flag("SCARLETT_HEAPFEED_FAST_COPY_MIN").as_deref(),
             DEFAULT_MIN_BYTES,
             usize::MAX,
         )
@@ -263,7 +263,7 @@ pub(super) fn line(frames: f64) {
         return;
     }
     tracing::debug!(
-        "the fed graphics heap's enqueue batches per frame (LARP_HEAPFEED_FAST_COPY): shared {:.1} ({:.2} MB), on this thread alone {:.1} ({:.2} MB)",
+        "the fed graphics heap's enqueue batches per frame (SCARLETT_HEAPFEED_FAST_COPY): shared {:.1} ({:.2} MB), on this thread alone {:.1} ({:.2} MB)",
         b[0] as f64 / frames,
         b[1] as f64 / 1e6 / frames,
         b[2] as f64 / frames,
@@ -275,12 +275,12 @@ pub(super) fn shared() -> &'static Pool {
     static POOL: OnceLock<Pool> = OnceLock::new();
     POOL.get_or_init(|| {
         let helpers = parse_count(
-            flag("LARP_HEAPFEED_FAST_COPY_THREADS").as_deref(),
+            flag("SCARLETT_HEAPFEED_FAST_COPY_THREADS").as_deref(),
             DEFAULT_HELPERS,
             MOST_HELPERS,
         );
         let spin = parse_count(
-            flag("LARP_HEAPFEED_FAST_COPY_SPIN_US").as_deref(),
+            flag("SCARLETT_HEAPFEED_FAST_COPY_SPIN_US").as_deref(),
             DEFAULT_SPIN_US,
             MOST_SPIN_US,
         );

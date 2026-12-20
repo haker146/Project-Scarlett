@@ -410,17 +410,17 @@ function Get-HostCpuVariant([string]$BinDir = $SetupBin) {
     $variant = 'x86-64-v3'
     if (Test-Path -LiteralPath $v3Exe -PathType Leaf) {
         $was = $ErrorActionPreference
-        $prevNoMsgBox = $env:LARP_NO_MESSAGEBOX
+        $prevNoMsgBox = $env:SCARLETT_NO_MESSAGEBOX
         $ErrorActionPreference = 'Continue'
         try {
-            $env:LARP_NO_MESSAGEBOX = '1'
+            $env:SCARLETT_NO_MESSAGEBOX = '1'
             $raw = (& $v3Exe 'cpu-variant' 2>$null | ForEach-Object { "$_" }) -join "`n"
             $code = if ($null -ne $LASTEXITCODE) { [int]$LASTEXITCODE } else { 1 }
             $variant = Parse-CpuVariantOutput $raw $code
         } catch {
             $variant = 'x86-64-v3'
         } finally {
-            if ($null -eq $prevNoMsgBox) { Remove-Item Env:LARP_NO_MESSAGEBOX -ErrorAction SilentlyContinue } else { $env:LARP_NO_MESSAGEBOX = $prevNoMsgBox }
+            if ($null -eq $prevNoMsgBox) { Remove-Item Env:SCARLETT_NO_MESSAGEBOX -ErrorAction SilentlyContinue } else { $env:SCARLETT_NO_MESSAGEBOX = $prevNoMsgBox }
             $ErrorActionPreference = $was
         }
     }
@@ -439,14 +439,14 @@ function Get-ActiveLarpExe(
     $v3 = Join-Path $BinDir 'larp.exe'
     $z5 = Join-Path $BinDir 'larp-znver5.exe'
     $adl = Join-Path $BinDir 'larp-alderlake.exe'
-    $cpuVariant = if ($CpuVariantOverride) { $CpuVariantOverride.Trim().ToLowerInvariant() } elseif ($env:LARP_CPU_VARIANT) { $env:LARP_CPU_VARIANT.Trim().ToLowerInvariant() } else { '' }
+    $cpuVariant = if ($CpuVariantOverride) { $CpuVariantOverride.Trim().ToLowerInvariant() } elseif ($env:SCARLETT_CPU_VARIANT) { $env:SCARLETT_CPU_VARIANT.Trim().ToLowerInvariant() } else { '' }
     if (-not $CpuVariantOverride -and $RootDir) {
         $envIniPath = Join-Path $RootDir 'env.ini'
         if (Test-Path -LiteralPath $envIniPath) {
             try {
                 foreach ($line in [IO.File]::ReadAllLines($envIniPath)) {
                     $t = ($line -split '#', 2)[0].Trim()
-                    if ($t -cmatch '^LARP_CPU_VARIANT\s*=\s*(.*)$') {
+                    if ($t -cmatch '^SCARLETT_CPU_VARIANT\s*=\s*(.*)$') {
                         $cpuVariant = $Matches[1].Trim().ToLowerInvariant()
                     }
                 }

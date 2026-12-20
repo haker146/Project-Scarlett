@@ -575,12 +575,12 @@ pub fn decode_crash(exit_code: i32, root: &Path) -> CrashDiagnosis {
 }
 
 /// 1-click remediation: append faulting pipeline hashes into `lmb.toml` `[overrides]`
-/// `LARP_SKIP_PIPELINES` without clobbering existing entries.
+/// `SCARLETT_SKIP_PIPELINES` without clobbering existing entries.
 pub fn apply_skip_pipelines(root: &Path, hashes: &[String]) -> Result<Vec<String>> {
     let mut cfg = store::load_lmb(root)?;
     let mut merged: Vec<String> = cfg
         .overrides
-        .get("LARP_SKIP_PIPELINES")
+        .get("SCARLETT_SKIP_PIPELINES")
         .map(|s| {
             s.split(',')
                 .map(|x| x.trim().to_ascii_lowercase())
@@ -596,7 +596,7 @@ pub fn apply_skip_pipelines(root: &Path, hashes: &[String]) -> Result<Vec<String
     }
     if !merged.is_empty() {
         cfg.overrides
-            .insert("LARP_SKIP_PIPELINES".into(), merged.join(","));
+            .insert("SCARLETT_SKIP_PIPELINES".into(), merged.join(","));
         store::save_lmb(root, &cfg, "Skipped faulting shader pipeline(s)")?;
     }
     Ok(merged)
@@ -606,7 +606,7 @@ pub fn apply_skip_pipelines(root: &Path, hashes: &[String]) -> Result<Vec<String
 pub fn apply_force_v3(root: &Path) -> Result<()> {
     let mut cfg = store::load_lmb(root)?;
     cfg.overrides
-        .insert("LARP_CPU_VARIANT".into(), "x86-64-v3".into());
+        .insert("SCARLETT_CPU_VARIANT".into(), "x86-64-v3".into());
     store::save_lmb(root, &cfg, "Forced x86-64-v3 CPU binary")?;
     Ok(())
 }
@@ -713,10 +713,10 @@ mod tests {
         apply_force_v3(root)?;
         let saved = store::load_lmb(root)?;
         assert_eq!(
-            saved.overrides["LARP_SKIP_PIPELINES"],
+            saved.overrides["SCARLETT_SKIP_PIPELINES"],
             "0ae87df57872cddb,a9f81cb27f8acf70"
         );
-        assert_eq!(saved.overrides["LARP_CPU_VARIANT"], "x86-64-v3");
+        assert_eq!(saved.overrides["SCARLETT_CPU_VARIANT"], "x86-64-v3");
         Ok(())
     }
 

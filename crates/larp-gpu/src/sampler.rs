@@ -125,11 +125,11 @@ fn nvidia_curve() -> bool {
 fn upscaler_bias_offset() -> f32 {
     static FROM_ENV: std::sync::Once = std::sync::Once::new();
     FROM_ENV.call_once(|| {
-        let v = std::env::var("LARP_TEXTURE_BIAS").ok();
+        let v = std::env::var("SCARLETT_TEXTURE_BIAS").ok();
         let v = v.as_deref().map(str::trim);
         if parse_nvidia_curve(v) {
             NVIDIA_CURVE.store(true, Ordering::Relaxed);
-            tracing::info!("samplers: NVIDIA DLSS guide auto mip LOD bias curve active (LARP_TEXTURE_BIAS=nvidia)");
+            tracing::info!("samplers: NVIDIA DLSS guide auto mip LOD bias curve active (SCARLETT_TEXTURE_BIAS=nvidia)");
         }
         if let Some(n) = v
             .and_then(|v| v.parse::<f32>().ok())
@@ -141,10 +141,10 @@ fn upscaler_bias_offset() -> f32 {
     f32::from_bits(OFFSET_BITS.load(Ordering::Relaxed))
 }
 
-/// Optional explicit secondary mip bias override (`LARP_SECONDARY_MIP_BIAS`):
+/// Optional explicit secondary mip bias override (`SCARLETT_SECONDARY_MIP_BIAS`):
 /// - `"raw"` / `"native"` -> `Some(0.0)` (restores console's full negative secondary mip bias without softening)
 /// - finite float in `[-2.0, 2.0]` -> `Some(v)` (negative values deepen negative secondary mip bias for sharper DLSS textures)
-/// - unset / empty -> `None` (follows `LARP_TEXTURE_BIAS` / `auto`)
+/// - unset / empty -> `None` (follows `SCARLETT_TEXTURE_BIAS` / `auto`)
 #[doc(hidden)]
 pub fn parse_secondary_mip_bias(raw: Option<&str>) -> Option<f32> {
     let v = raw.map(str::trim).filter(|s| !s.is_empty())?;
@@ -157,9 +157,9 @@ pub fn parse_secondary_mip_bias(raw: Option<&str>) -> Option<f32> {
 fn secondary_mip_bias_override() -> Option<f32> {
     static OVERRIDE: std::sync::OnceLock<Option<f32>> = std::sync::OnceLock::new();
     *OVERRIDE.get_or_init(|| {
-        let parsed = parse_secondary_mip_bias(std::env::var("LARP_SECONDARY_MIP_BIAS").ok().as_deref());
+        let parsed = parse_secondary_mip_bias(std::env::var("SCARLETT_SECONDARY_MIP_BIAS").ok().as_deref());
         if let Some(v) = parsed {
-            tracing::info!(offset = v, "samplers: secondary mip LOD bias override active (LARP_SECONDARY_MIP_BIAS)");
+            tracing::info!(offset = v, "samplers: secondary mip LOD bias override active (SCARLETT_SECONDARY_MIP_BIAS)");
         }
         parsed
     })

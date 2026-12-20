@@ -75,61 +75,61 @@ function Read-TestOptions([string]$ini) {
 }
 
 $script:passed = 0
-$runtimeOn = @('LARP_RT_OWN_COMPACTION', 'LARP_TABLE_MEMO', 'LARP_BUDGET_ZERO_AT_CLOSE',
-    'LARP_PLANE_MAIN_HEAP', 'LARP_W4_GUEST_READ_FAST', 'LARP_W4_STAGE_ELIDE', 'LARP_W4_PLACED_SRV_CACHE',
-    'LARP_KEEP_DRAWN_PIPELINES', 'LARP_KEEP_LASTING_PIPELINES', 'LARP_SHADER_DENSE_USER_DATA', 'LARP_JOIN_WAKE',
-    'LARP_S3_FAST_CLEAR', 'LARP_V2_DESC_FAST', 'LARP_V2_BIND_DEDUP', 'LARP_V2_NARROW_RT_BARRIERS',
-    'LARP_V2_ALLOC_RECYCLE', 'LARP_JOINWAKE_5DF640', 'LARP_MAIN_PRIO', 'LARP_SUBRENDER_UNLOCK_WAKE',
-    'LARP_BOOST_CAP', 'LARP_PHASE_AWARE_SPIN', 'LARP_SYSDEP_EXACT_WAKE', 'LARP_SYSDEP_LINKED_RECHECK',
-    'LARP_BUFFER_SEQ_ISOLATE',
-    'LARP_TEXEVENTS_OURS_ASYNC', 'LARP_MIPS_FAST_EMPTY_DRAIN',
-    'LARP_DSTORAGE_FAST_EMPTY_PROBE', 'LARP_DSTORAGE_SKIP_EMPTY_WAKE',
-    'LARP_DRAW_BORROW_FED',
-    'LARP_DSTORAGE_LOW_IO_PRIO', 'LARP_LIGHTING_SPLIT_4WAY', 'LARP_PSO_IDLE_HYDRATE',
-    'LARP_HOST_BOUNDED_REAP', 'LARP_REGIONS_SEQLOCK', 'LARP_WCDEMAND_FAST',
-    'LARP_PACKFILE_CACHE', 'LARP_DEFERRED_DRAIN', 'LARP_XMEM_LAZY_COMMIT')
-$runtimeOff = @('LARP_DEEP_BARRIERS', 'LARP_CARD_CLOCK', 'LARP_COPY_MEMO', 'LARP_SENDPREP',
-    'LARP_FIX_BOUND_SPLIT_RENDER_RES', 'LARP_READONLY_EXTENT_CACHE', 'LARP_GPU_UNTILE_SW4KB',
-    'LARP_NATIVE_FENCE_WAIT', 'LARP_FILL_AT_CLOSE',
-    'LARP_HOST_OFFLOCK_PREP', 'LARP_SUBMIT_PHASE_CLOCKS', 'LARP_RECOMP_TUPDATE_OPT', 'LARP_TUPDATE_JOB_TRACE')
+$runtimeOn = @('SCARLETT_RT_OWN_COMPACTION', 'SCARLETT_TABLE_MEMO', 'SCARLETT_BUDGET_ZERO_AT_CLOSE',
+    'SCARLETT_PLANE_MAIN_HEAP', 'SCARLETT_W4_GUEST_READ_FAST', 'SCARLETT_W4_STAGE_ELIDE', 'SCARLETT_W4_PLACED_SRV_CACHE',
+    'SCARLETT_KEEP_DRAWN_PIPELINES', 'SCARLETT_KEEP_LASTING_PIPELINES', 'LARP_SHADER_DENSE_USER_DATA', 'SCARLETT_JOIN_WAKE',
+    'SCARLETT_S3_FAST_CLEAR', 'SCARLETT_V2_DESC_FAST', 'SCARLETT_V2_BIND_DEDUP', 'SCARLETT_V2_NARROW_RT_BARRIERS',
+    'SCARLETT_V2_ALLOC_RECYCLE', 'SCARLETT_JOINWAKE_5DF640', 'SCARLETT_MAIN_PRIO', 'SCARLETT_SUBRENDER_UNLOCK_WAKE',
+    'SCARLETT_BOOST_CAP', 'SCARLETT_PHASE_AWARE_SPIN', 'SCARLETT_SYSDEP_EXACT_WAKE', 'SCARLETT_SYSDEP_LINKED_RECHECK',
+    'SCARLETT_BUFFER_SEQ_ISOLATE',
+    'SCARLETT_TEXEVENTS_OURS_ASYNC', 'SCARLETT_MIPS_FAST_EMPTY_DRAIN',
+    'SCARLETT_DSTORAGE_FAST_EMPTY_PROBE', 'SCARLETT_DSTORAGE_SKIP_EMPTY_WAKE',
+    'SCARLETT_DRAW_BORROW_FED',
+    'SCARLETT_DSTORAGE_LOW_IO_PRIO', 'SCARLETT_LIGHTING_SPLIT_4WAY', 'SCARLETT_PSO_IDLE_HYDRATE',
+    'SCARLETT_HOST_BOUNDED_REAP', 'SCARLETT_REGIONS_SEQLOCK', 'SCARLETT_WCDEMAND_FAST',
+    'SCARLETT_PACKFILE_CACHE', 'SCARLETT_DEFERRED_DRAIN', 'SCARLETT_XMEM_LAZY_COMMIT')
+$runtimeOff = @('SCARLETT_DEEP_BARRIERS', 'SCARLETT_CARD_CLOCK', 'SCARLETT_COPY_MEMO', 'SCARLETT_SENDPREP',
+    'SCARLETT_FIX_BOUND_SPLIT_RENDER_RES', 'SCARLETT_READONLY_EXTENT_CACHE', 'SCARLETT_GPU_UNTILE_SW4KB',
+    'SCARLETT_NATIVE_FENCE_WAIT', 'SCARLETT_FILL_AT_CLOSE',
+    'SCARLETT_HOST_OFFLOCK_PREP', 'SCARLETT_SUBMIT_PHASE_CLOCKS', 'SCARLETT_RECOMP_TUPDATE_OPT', 'SCARLETT_TUPDATE_JOB_TRACE')
 $runtimeNull = [ordered]@{
-    LARP_DESC_WAIT_ON_ADDR = '0'
-    LARP_SLOW_SUBMIT_MS = '25'
-    LARP_CS_SPIN_FLOOR = '400'
-    LARP_SUBRENDER_WORKERS = '5'
-    LARP_RECORDER_WORKERS = '6'
-    LARP_SUBRENDER_CAP = '4'
+    SCARLETT_DESC_WAIT_ON_ADDR = '0'
+    SCARLETT_SLOW_SUBMIT_MS = '25'
+    SCARLETT_CS_SPIN_FLOOR = '400'
+    SCARLETT_SUBRENDER_WORKERS = '5'
+    SCARLETT_RECORDER_WORKERS = '6'
+    SCARLETT_SUBRENDER_CAP = '4'
 }
-$runtimeKeys = $runtimeOn + $runtimeOff + @($runtimeNull.Keys) + @('LARP_DISCARD_ZERO', 'LARP_PREWARM_TIER', 'LARP_SHADER_TUNE_JSON', 'LARP_SMT_POLICY',
-    'LARP_GUEST_LARGE_PAGES', 'LARP_INFLATE_CACHE_MB', 'LARP_ASYNC_RESIDENT', 'LARP_RAM_TRIM', 'LARP_STACKS_AT_KILL', 'LARP_TITLE_WATCHDOG',
-    'LARP_FIXUP_MISS_REPORT', 'LARP_SHED_DXIL', 'LARP_TEX_UPLOAD_BOUND_MB', 'LARP_COPY_SLABS_MB', 'LARP_WC_KEEP')
-$memoryModeKeys = @('LARP_PREWARM_TIER', 'LARP_KEEP_DRAWN_PIPELINES', 'LARP_KEEP_LASTING_PIPELINES', 'LARP_SHED_DXIL',
-    'LARP_INFLATE_CACHE_MB', 'LARP_TEX_UPLOAD_BOUND_MB', 'LARP_COPY_SLABS_MB', 'LARP_WC_KEEP', 'MIMALLOC_PURGE_DELAY')
-$audioInputKeys = @('LARP_AUDIO_LOGICAL_CAP', 'LARP_AUDIO_MIXER_DEMOTE', 'LARP_AUDIO_PACER_HIRES',
-    'LARP_AUDIO_PRIO', 'LARP_AUDIO_SPATIAL_PCM', 'LARP_AUDIO_TIMING', 'LARP_AUDIO_TELEMETRY', 'LARP_PAD_PARTIAL_TRIGGER')
+$runtimeKeys = $runtimeOn + $runtimeOff + @($runtimeNull.Keys) + @('SCARLETT_DISCARD_ZERO', 'SCARLETT_PREWARM_TIER', 'LARP_SHADER_TUNE_JSON', 'SCARLETT_SMT_POLICY',
+    'SCARLETT_GUEST_LARGE_PAGES', 'SCARLETT_INFLATE_CACHE_MB', 'SCARLETT_ASYNC_RESIDENT', 'SCARLETT_RAM_TRIM', 'SCARLETT_STACKS_AT_KILL', 'SCARLETT_TITLE_WATCHDOG',
+    'SCARLETT_FIXUP_MISS_REPORT', 'LARP_SHED_DXIL', 'SCARLETT_TEX_UPLOAD_BOUND_MB', 'SCARLETT_COPY_SLABS_MB', 'SCARLETT_WC_KEEP')
+$memoryModeKeys = @('SCARLETT_PREWARM_TIER', 'SCARLETT_KEEP_DRAWN_PIPELINES', 'SCARLETT_KEEP_LASTING_PIPELINES', 'LARP_SHED_DXIL',
+    'SCARLETT_INFLATE_CACHE_MB', 'SCARLETT_TEX_UPLOAD_BOUND_MB', 'SCARLETT_COPY_SLABS_MB', 'SCARLETT_WC_KEEP', 'MIMALLOC_PURGE_DELAY')
+$audioInputKeys = @('SCARLETT_AUDIO_LOGICAL_CAP', 'SCARLETT_AUDIO_MIXER_DEMOTE', 'SCARLETT_AUDIO_PACER_HIRES',
+    'SCARLETT_AUDIO_PRIO', 'SCARLETT_AUDIO_SPATIAL_PCM', 'SCARLETT_AUDIO_TIMING', 'SCARLETT_AUDIO_TELEMETRY', 'SCARLETT_PAD_PARTIAL_TRIGGER')
 $envNames = @(
-    'LARP_W6_INPUT', 'LARP_W6_lower', 'LARP_W6_REMOVE', 'LARP_HAPTICS_GAIN_DB',
-    'LARP_DS_TRIGGER_STRENGTH', 'LARP_DS_TRIGGERS', 'LARP_DS_HAPTICS',
-    'LARP_DS_TRIGGER_RUMBLE', 'LARP_DS_LIGHTBAR', 'LARP_MFG_UNLOCKER',
-    'LARP_DS_SPEAKER', 'LARP_DS_SPEAKER_GAIN_DB', 'LARP_DS_POLICE_RADIO',
-    'LARP_FLM3', 'LARP_SL_BUFFERS', 'LARP_FG_BACKEND', 'LARP_FRAME_WARP', 'LARP_FRAME_WARP_BACKEND',
-    'LARP_DISPLAY_MODE', 'LARP_RESOLUTION',
-    'LARP_RR_RT_BLEND', 'LARP_RR_HIT_DISTANCE', 'LARP_UPSCALER', 'LARP_DLSS_RR_SCALE', 'LARP_AUDIO_DEVICE_MS',
-    'LARP_AUDIO_PRIORITY', 'LARP_SKIP_PIPELINES',
-    'LARP_VIGNETTE', 'LARP_HDR_VIGNETTE',
-    'LARP_CONTROLS', 'LARP_VSYNC', 'LARP_NO_TEARING', 'LARP_UNFOCUSED_FPS', 'LARP_OWNED',
-    'LARP_FRAME_PACING', 'LARP_FRAME_PACING_FPS', 'LARP_FRAME_CAP', 'LARP_CORES', 'LARP_MIXED_INPUT', 'LARP_DOF',
-    'LARP_RECOMP', 'LARP_TTAS_SPINFIX', 'LARP_TTAS_SPIN_CAP', 'LARP_TEXTURE_BIAS', 'LARP_HDR_SHOTS', 'LARP_FRAME_GENERATOR', 'LARP_XESS_FG', 'LARP_MFG_UNLOCKER_DLL',
-    'LARP_HDR', 'LARP_HDR_AUTO', 'LARP_HDR_PAPER_WHITE', 'LARP_HDR_MAX_NITS', 'LARP_HDR_TONEMAP',
-    'LARP_STREAMLINE_DIR', 'LARP_DLSS_PATH',
-    'LARP_RR_DENOISER', 'LARP_DLSS_JITTER_32', 'LARP_SECONDARY_MIP_BIAS', 'LARP_ALLOW_TREE_TESSELLATION',
-    'LARP_BIND_PLAN', 'LARP_FRAME_RING_PAGES', 'LARP_FRAME_RING_PAGE_KB', 'LARP_DSP_SILENCE_SKIP',
-    'LARP_DSP_FAST', 'LARP_OPUS_CACHE', 'LARP_OPUS_CACHE_MB', 'LARP_SAFECOPY_VEX128', 'LARP_STAGED_MEMO',
-    'LARP_DESC_BATCH_32', 'LARP_CONST_RAW_SRV_CACHE', 'LARP_PLACED_WORDS_FAST', 'LARP_DSTORAGE_ZLIB_PERSIST',
-    'LARP_ASYNC_PRELUDE_SPLIT', 'LARP_DSTORAGE_ZLIB_CAP_MB', 'LARP_KEEP_MIN_FREE_MB',
-    'LARP_RT_NVAPI_NATIVE', 'LARP_RT_NVAPI_ELIDE_COPIES', 'LARP_SYSDEP_WAIT_MODE',
-    'LARP_SPLIT_CARD', 'LARP_COPY_SLAB', 'LARP_COPY_SLAB_REUSE', 'LARP_COPY_SLAB_BINS',
-    'LARP_COPY_SLAB_BUDGET', 'LARP_BIND_SPARE_TRIM', 'LARP_NATIVE_SETTINGS'
+    'SCARLETT_W6_INPUT', 'LARP_W6_lower', 'SCARLETT_W6_REMOVE', 'SCARLETT_HAPTICS_GAIN_DB',
+    'SCARLETT_DS_TRIGGER_STRENGTH', 'SCARLETT_DS_TRIGGERS', 'SCARLETT_DS_HAPTICS',
+    'SCARLETT_DS_TRIGGER_RUMBLE', 'SCARLETT_DS_LIGHTBAR', 'SCARLETT_MFG_UNLOCKER',
+    'SCARLETT_DS_SPEAKER', 'SCARLETT_DS_SPEAKER_GAIN_DB', 'SCARLETT_DS_POLICE_RADIO',
+    'LARP_FLM3', 'SCARLETT_SL_BUFFERS', 'SCARLETT_FG_BACKEND', 'SCARLETT_FRAME_WARP', 'SCARLETT_FRAME_WARP_BACKEND',
+    'SCARLETT_DISPLAY_MODE', 'SCARLETT_RESOLUTION',
+    'LARP_RR_RT_BLEND', 'SCARLETT_RR_HIT_DISTANCE', 'SCARLETT_UPSCALER', 'SCARLETT_DLSS_RR_SCALE', 'SCARLETT_AUDIO_DEVICE_MS',
+    'SCARLETT_AUDIO_PRIORITY', 'SCARLETT_SKIP_PIPELINES',
+    'SCARLETT_VIGNETTE', 'LARP_HDR_VIGNETTE',
+    'SCARLETT_CONTROLS', 'SCARLETT_VSYNC', 'SCARLETT_NO_TEARING', 'SCARLETT_UNFOCUSED_FPS', 'SCARLETT_OWNED',
+    'SCARLETT_FRAME_PACING', 'SCARLETT_FRAME_PACING_FPS', 'SCARLETT_FRAME_CAP', 'SCARLETT_CORES', 'SCARLETT_MIXED_INPUT', 'SCARLETT_DOF',
+    'SCARLETT_RECOMP', 'SCARLETT_TTAS_SPINFIX', 'SCARLETT_TTAS_SPIN_CAP', 'SCARLETT_TEXTURE_BIAS', 'SCARLETT_HDR_SHOTS', 'SCARLETT_FRAME_GENERATOR', 'SCARLETT_XESS_FG', 'SCARLETT_MFG_UNLOCKER_DLL',
+    'SCARLETT_HDR', 'SCARLETT_HDR_AUTO', 'SCARLETT_HDR_PAPER_WHITE', 'SCARLETT_HDR_MAX_NITS', 'SCARLETT_HDR_TONEMAP',
+    'SCARLETT_STREAMLINE_DIR', 'SCARLETT_DLSS_PATH',
+    'SCARLETT_RR_DENOISER', 'SCARLETT_DLSS_JITTER_32', 'SCARLETT_SECONDARY_MIP_BIAS', 'SCARLETT_ALLOW_TREE_TESSELLATION',
+    'SCARLETT_BIND_PLAN', 'SCARLETT_FRAME_RING_PAGES', 'SCARLETT_FRAME_RING_PAGE_KB', 'SCARLETT_DSP_SILENCE_SKIP',
+    'SCARLETT_DSP_FAST', 'SCARLETT_OPUS_CACHE', 'SCARLETT_OPUS_CACHE_MB', 'SCARLETT_SAFECOPY_VEX128', 'SCARLETT_STAGED_MEMO',
+    'SCARLETT_DESC_BATCH_32', 'SCARLETT_CONST_RAW_SRV_CACHE', 'SCARLETT_PLACED_WORDS_FAST', 'SCARLETT_DSTORAGE_ZLIB_PERSIST',
+    'SCARLETT_ASYNC_PRELUDE_SPLIT', 'SCARLETT_DSTORAGE_ZLIB_CAP_MB', 'SCARLETT_KEEP_MIN_FREE_MB',
+    'LARP_RT_NVAPI_NATIVE', 'SCARLETT_RT_NVAPI_ELIDE_COPIES', 'SCARLETT_SYSDEP_WAIT_MODE',
+    'SCARLETT_SPLIT_CARD', 'SCARLETT_COPY_SLAB', 'SCARLETT_COPY_SLAB_REUSE', 'SCARLETT_COPY_SLAB_BINS',
+    'SCARLETT_COPY_SLAB_BUDGET', 'SCARLETT_BIND_SPARE_TRIM', 'SCARLETT_NATIVE_SETTINGS'
 ) + $runtimeKeys + $audioInputKeys
 function Read-TestRuntime(
     [int64]$RamMb,
@@ -150,7 +150,7 @@ function Read-TestRuntime(
     . (Get-TestFunction $launch 'Get-HostRamMb')
     . (Get-TestFunction $launch 'Apply-MemoryRuntimeDefaults')
     . (Get-TestFunction $launch 'Resolve-MimallocPurgeDelay')
-    $names = $runtimeKeys + @('LARP_LIGHTING_SPLIT', 'LARP_LIGHTING_SPLIT_3WAY', 'MIMALLOC_PURGE_DELAY')
+    $names = $runtimeKeys + @('SCARLETT_LIGHTING_SPLIT', 'SCARLETT_LIGHTING_SPLIT_3WAY', 'MIMALLOC_PURGE_DELAY')
     $previous = @{}
     foreach ($name in $names) {
         $previous[$name] = [Environment]::GetEnvironmentVariable($name)
@@ -194,20 +194,20 @@ try {
         try {
             $thread.CurrentCulture = [Globalization.CultureInfo]::GetCultureInfo('tr-TR')
             $thread.CurrentUICulture = $thread.CurrentCulture
-            $env:LARP_W6_REMOVE = 'old'
-            $nonAscii = 'LARP_W6_' + [char]0x0131
+            $env:SCARLETT_W6_REMOVE = 'old'
+            $nonAscii = 'SCARLETT_W6_' + [char]0x0131
             [IO.File]::WriteAllLines($envIni, @(
-                'LARP_W6_INPUT = on # comment', 'LARP_W6_lower = kept',
-                'LARP_W6_REMOVE =', "$nonAscii = rejected"
+                'SCARLETT_W6_INPUT = on # comment', 'LARP_W6_lower = kept',
+                'SCARLETT_W6_REMOVE =', "$nonAscii = rejected"
             ))
             Set-EnvIni $envIni
-            Assert-Equal 'on' $env:LARP_W6_INPUT
+            Assert-Equal 'on' $env:SCARLETT_W6_INPUT
             Assert-Equal 'kept' $env:LARP_W6_lower
-            Assert-Equal $null $env:LARP_W6_REMOVE
+            Assert-Equal $null $env:SCARLETT_W6_REMOVE
             Assert-Equal $null ([Environment]::GetEnvironmentVariable($nonAscii))
-            $envBox = @{ Text = 'LARP_W6_INPUT = on # comment' }
+            $envBox = @{ Text = 'SCARLETT_W6_INPUT = on # comment' }
             $preview = Get-EnvLines
-            Assert-Equal 'LARP_W6_INPUT' $preview[0][0]
+            Assert-Equal 'SCARLETT_W6_INPUT' $preview[0][0]
             Assert-Equal 'on' $preview[0][1]
         } finally {
             $thread.CurrentCulture = $culture
@@ -338,12 +338,12 @@ try {
         foreach ($file in @($optsIni, $bundled)) {
             $options = Read-TestOptions $file
             Set-ControllerAndMfgEnvironment $options.Values
-            Assert-Equal '8' $env:LARP_HAPTICS_GAIN_DB
+            Assert-Equal '8' $env:SCARLETT_HAPTICS_GAIN_DB
         }
         [IO.File]::WriteAllText($optsIni, 'ds_haptics_gain = 20')
         $explicit20 = Read-TestOptions $optsIni
         Set-ControllerAndMfgEnvironment $explicit20.Values
-        Assert-Equal '20' $env:LARP_HAPTICS_GAIN_DB
+        Assert-Equal '20' $env:SCARLETT_HAPTICS_GAIN_DB
         Assert-Equal $true ($launcher.Extent.Text.Contains("+8 dB (default)"))
     }
 
@@ -354,30 +354,30 @@ try {
         ))
         $options = Read-TestOptions $optsIni
         Set-ControllerAndMfgEnvironment $options.Values
-        Assert-Equal '8' $env:LARP_HAPTICS_GAIN_DB
-        Assert-Equal 'weak' $env:LARP_DS_TRIGGER_STRENGTH
-        Assert-Equal '0' $env:LARP_DS_TRIGGERS
-        Assert-Equal '0' $env:LARP_DS_HAPTICS
-        Assert-Equal 'red' $env:LARP_DS_LIGHTBAR
-        Assert-Equal 'wall' $env:LARP_DS_TRIGGER_RUMBLE
+        Assert-Equal '8' $env:SCARLETT_HAPTICS_GAIN_DB
+        Assert-Equal 'weak' $env:SCARLETT_DS_TRIGGER_STRENGTH
+        Assert-Equal '0' $env:SCARLETT_DS_TRIGGERS
+        Assert-Equal '0' $env:SCARLETT_DS_HAPTICS
+        Assert-Equal 'red' $env:SCARLETT_DS_LIGHTBAR
+        Assert-Equal 'wall' $env:SCARLETT_DS_TRIGGER_RUMBLE
     }
 
     Test-Case 'DualSense speaker, speaker gain and police radio options reach the engine' {
         $options = Read-TestOptions $bundled
         Set-ControllerAndMfgEnvironment $options.Values
-        Assert-Equal $null $env:LARP_DS_SPEAKER
-        Assert-Equal $null $env:LARP_DS_SPEAKER_GAIN_DB
-        Assert-Equal $null $env:LARP_DS_POLICE_RADIO
+        Assert-Equal $null $env:SCARLETT_DS_SPEAKER
+        Assert-Equal $null $env:SCARLETT_DS_SPEAKER_GAIN_DB
+        Assert-Equal $null $env:SCARLETT_DS_POLICE_RADIO
         [IO.File]::WriteAllLines($optsIni, @('ds_speaker = off', 'ds_speaker_gain = -6', 'ds_police_radio = off'))
         $options = Read-TestOptions $optsIni
         Set-ControllerAndMfgEnvironment $options.Values
-        Assert-Equal '0' $env:LARP_DS_SPEAKER
-        Assert-Equal '-6' $env:LARP_DS_SPEAKER_GAIN_DB
-        Assert-Equal '0' $env:LARP_DS_POLICE_RADIO
-        [IO.File]::WriteAllLines($envIni, @('LARP_DS_SPEAKER = 1', 'LARP_DS_SPEAKER_GAIN_DB = 3'))
+        Assert-Equal '0' $env:SCARLETT_DS_SPEAKER
+        Assert-Equal '-6' $env:SCARLETT_DS_SPEAKER_GAIN_DB
+        Assert-Equal '0' $env:SCARLETT_DS_POLICE_RADIO
+        [IO.File]::WriteAllLines($envIni, @('SCARLETT_DS_SPEAKER = 1', 'SCARLETT_DS_SPEAKER_GAIN_DB = 3'))
         Set-EnvIni $envIni
-        Assert-Equal '1' $env:LARP_DS_SPEAKER
-        Assert-Equal '3' $env:LARP_DS_SPEAKER_GAIN_DB
+        Assert-Equal '1' $env:SCARLETT_DS_SPEAKER
+        Assert-Equal '3' $env:SCARLETT_DS_SPEAKER_GAIN_DB
     }
 
     Test-Case 'MFG on and explicit off set the child environment' {
@@ -385,12 +385,12 @@ try {
             [IO.File]::WriteAllText($optsIni, ('mfg_unlocker = ' + $setting[0]))
             $options = Read-TestOptions $optsIni
             Set-ControllerAndMfgEnvironment $options.Values
-            Assert-Equal $setting[1] $env:LARP_MFG_UNLOCKER
+            Assert-Equal $setting[1] $env:SCARLETT_MFG_UNLOCKER
         }
-        $env:LARP_MFG_UNLOCKER = '1'
+        $env:SCARLETT_MFG_UNLOCKER = '1'
         $options = Read-TestOptions $bundled
         Set-ControllerAndMfgEnvironment $options.Values
-        Assert-Equal '1' $env:LARP_MFG_UNLOCKER
+        Assert-Equal '1' $env:SCARLETT_MFG_UNLOCKER
     }
 
     Test-Case 'RTX 40 auto requests MFG at 3x to 6x, RTX 50 auto skips a drop-in, and on, off, env.ini and RTX 30 keep their rules' {
@@ -400,7 +400,7 @@ try {
         $options = (Read-TestOptions $bundled).Values
         Assert-Equal 'auto' $options['mfg_unlocker']
         $emptyOverrides = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-        $clear = { Remove-Item Env:LARP_MFG_UNLOCKER, Env:LARP_MFG_UNLOCKER_DLL, Env:LARP_FRAME_GENERATOR, Env:LARP_FRAME_GENERATION, Env:LARP_FG_BACKEND, Env:LARP_FRAME_WARP, Env:LARP_STREAMLINE_DIR, Env:LARP_DLSS_PATH -ErrorAction SilentlyContinue }
+        $clear = { Remove-Item Env:SCARLETT_MFG_UNLOCKER, Env:SCARLETT_MFG_UNLOCKER_DLL, Env:SCARLETT_FRAME_GENERATOR, Env:SCARLETT_FRAME_GENERATION, Env:SCARLETT_FG_BACKEND, Env:SCARLETT_FRAME_WARP, Env:SCARLETT_STREAMLINE_DIR, Env:SCARLETT_DLSS_PATH -ErrorAction SilentlyContinue }
         $launchWith = {
             param($setting, $multiplier, $generator, $gpuName, $overrides)
             & $clear
@@ -415,43 +415,43 @@ try {
                 foreach ($multiplier in 'off', '2x', '3x', '4x', '5x', '6x') {
                     $multi = $multiplier -in '3x', '4x', '5x', '6x'
                     & $launchWith 'auto' $multiplier 'default' $gpuName $emptyOverrides
-                    Assert-Equal $(if ($multi) { '1' } else { $null }) $env:LARP_MFG_UNLOCKER
-                    Assert-Equal $null $env:LARP_FRAME_GENERATOR
+                    Assert-Equal $(if ($multi) { '1' } else { $null }) $env:SCARLETT_MFG_UNLOCKER
+                    Assert-Equal $null $env:SCARLETT_FRAME_GENERATOR
                     & $launchWith 'on' $multiplier 'default' $gpuName $emptyOverrides
-                    Assert-Equal '1' $env:LARP_MFG_UNLOCKER
+                    Assert-Equal '1' $env:SCARLETT_MFG_UNLOCKER
                     & $launchWith 'off' $multiplier 'default' $gpuName $emptyOverrides
-                    Assert-Equal '0' $env:LARP_MFG_UNLOCKER
-                    Assert-Equal $null $env:LARP_FRAME_GENERATOR
+                    Assert-Equal '0' $env:SCARLETT_MFG_UNLOCKER
+                    Assert-Equal $null $env:SCARLETT_FRAME_GENERATOR
                 }
                 & $clear
-                $env:LARP_FRAME_GENERATION = '4X'
+                $env:SCARLETT_FRAME_GENERATION = '4X'
                 $options['mfg_unlocker'] = 'auto'
                 [IO.File]::WriteAllLines($fgIni, @('frame_generation = 2x', 'frame_generator = default'))
                 Set-FrameGenerationEnvironment $options $fgIni $binDir $gpuName $false $emptyOverrides
-                Assert-Equal '1' $env:LARP_MFG_UNLOCKER
+                Assert-Equal '1' $env:SCARLETT_MFG_UNLOCKER
                 Assert-Equal $true (Test-MfgUnlockerAvailable $gpuName $binDir)
             }
 
             & $clear
-            $env:LARP_MFG_UNLOCKER = '0'
+            $env:SCARLETT_MFG_UNLOCKER = '0'
             $options['mfg_unlocker'] = 'auto'
             [IO.File]::WriteAllLines($fgIni, @('frame_generation = 4x', 'frame_generator = default'))
             Set-ControllerAndMfgEnvironment $options $binDir 'NVIDIA GeForce RTX 4090'
             Set-FrameGenerationEnvironment $options $fgIni $binDir 'NVIDIA GeForce RTX 4090' $false $emptyOverrides
-            Assert-Equal '0' $env:LARP_MFG_UNLOCKER
+            Assert-Equal '0' $env:SCARLETT_MFG_UNLOCKER
 
             $envIniOverrides = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-            [void]$envIniOverrides.Add('LARP_MFG_UNLOCKER')
+            [void]$envIniOverrides.Add('SCARLETT_MFG_UNLOCKER')
             & $launchWith 'auto' '4x' 'default' 'NVIDIA GeForce RTX 4090' $envIniOverrides
-            Assert-Equal $null $env:LARP_MFG_UNLOCKER
+            Assert-Equal $null $env:SCARLETT_MFG_UNLOCKER
 
             foreach ($multiplier in '3x', '4x') {
                 & $launchWith 'auto' $multiplier 'default' 'NVIDIA GeForce RTX 3080' $emptyOverrides
-                Assert-Equal $null $env:LARP_MFG_UNLOCKER
-                Assert-Equal 'mvfg' $env:LARP_FRAME_GENERATOR
+                Assert-Equal $null $env:SCARLETT_MFG_UNLOCKER
+                Assert-Equal 'mvfg' $env:SCARLETT_FRAME_GENERATOR
                 & $launchWith 'auto' $multiplier 'default' 'NVIDIA GeForce RTX 5090' $emptyOverrides
-                Assert-Equal $null $env:LARP_MFG_UNLOCKER
-                Assert-Equal $null $env:LARP_FRAME_GENERATOR
+                Assert-Equal $null $env:SCARLETT_MFG_UNLOCKER
+                Assert-Equal $null $env:SCARLETT_FRAME_GENERATOR
             }
             Assert-Equal $false (Test-MfgUnlockerAvailable 'NVIDIA GeForce RTX 3080' $binDir)
 
@@ -461,14 +461,14 @@ try {
                 [IO.File]::WriteAllText((Join-Path $streamlineDir $file), '')
             }
             & $launchWith 'auto' '3x' 'skodar' 'NVIDIA GeForce RTX 4070' $emptyOverrides
-            Assert-Equal $null $env:LARP_MFG_UNLOCKER
-            Assert-Equal $null $env:LARP_FG_BACKEND
+            Assert-Equal $null $env:SCARLETT_MFG_UNLOCKER
+            Assert-Equal $null $env:SCARLETT_FG_BACKEND
             & $launchWith 'on' '3x' 'skodar' 'NVIDIA GeForce RTX 4070' $emptyOverrides
-            Assert-Equal '1' $env:LARP_MFG_UNLOCKER
-            Assert-Equal 'native' $env:LARP_FG_BACKEND
+            Assert-Equal '1' $env:SCARLETT_MFG_UNLOCKER
+            Assert-Equal 'native' $env:SCARLETT_FG_BACKEND
             & $launchWith 'auto' '2x' 'skodar' 'NVIDIA GeForce RTX 4070' $emptyOverrides
-            Assert-Equal $null $env:LARP_MFG_UNLOCKER
-            Assert-Equal $null $env:LARP_FG_BACKEND
+            Assert-Equal $null $env:SCARLETT_MFG_UNLOCKER
+            Assert-Equal $null $env:SCARLETT_FG_BACKEND
             Remove-Item -LiteralPath $streamlineDir -Recurse -Force
 
             $menuStyle = Join-Path (Split-Path -Parent $fgIni) 'menu_style.ini'
@@ -476,30 +476,30 @@ try {
                 [IO.File]::WriteAllText($menuStyle, $menu[0])
                 Assert-Equal $menu[1] (Get-MenuMfgUnlocker $fgIni)
                 & $launchWith 'auto' '4x' 'default' 'NVIDIA GeForce RTX 4090' $emptyOverrides
-                Assert-Equal $(if ($menu[1]) { $null } else { '1' }) $env:LARP_MFG_UNLOCKER
+                Assert-Equal $(if ($menu[1]) { $null } else { '1' }) $env:SCARLETT_MFG_UNLOCKER
             }
             [IO.File]::WriteAllText($menuStyle, 'MFG_UNLOCKER = 0')
             Assert-Equal '' (Get-MenuMfgUnlocker $fgIni)
             [IO.File]::WriteAllText($menuStyle, 'mfg_unlocker = 1')
             & $launchWith 'auto' '3x' 'default' 'NVIDIA GeForce RTX 3080' $emptyOverrides
-            Assert-Equal $null $env:LARP_MFG_UNLOCKER
-            Assert-Equal 'mvfg' $env:LARP_FRAME_GENERATOR
+            Assert-Equal $null $env:SCARLETT_MFG_UNLOCKER
+            Assert-Equal 'mvfg' $env:SCARLETT_FRAME_GENERATOR
             Remove-Item -LiteralPath $menuStyle -Force
             Assert-Equal '' (Get-MenuMfgUnlocker $fgIni)
 
             [IO.File]::WriteAllText((Join-Path $binDir 'winmm.dll'), '')
             Assert-Equal $true (Test-MfgUnlockerDll $binDir)
             & $launchWith 'auto' '4x' 'default' 'NVIDIA GeForce RTX 5090' $emptyOverrides
-            Assert-Equal $null $env:LARP_MFG_UNLOCKER
+            Assert-Equal $null $env:SCARLETT_MFG_UNLOCKER
             & $launchWith 'on' '4x' 'default' 'NVIDIA GeForce RTX 5090' $emptyOverrides
-            Assert-Equal '1' $env:LARP_MFG_UNLOCKER
+            Assert-Equal '1' $env:SCARLETT_MFG_UNLOCKER
             foreach ($gpuName in 'NVIDIA GeForce RTX 3080', 'NVIDIA GeForce RTX 4070') {
                 & $launchWith 'auto' '2x' 'default' $gpuName $emptyOverrides
-                Assert-Equal '1' $env:LARP_MFG_UNLOCKER
+                Assert-Equal '1' $env:SCARLETT_MFG_UNLOCKER
                 & $clear
                 $options['mfg_unlocker'] = 'auto'
                 Set-ControllerAndMfgEnvironment $options $binDir $gpuName '0'
-                Assert-Equal $null $env:LARP_MFG_UNLOCKER
+                Assert-Equal $null $env:SCARLETT_MFG_UNLOCKER
             }
 
             $null = New-Item -ItemType Directory -Force -Path $streamlineDir
@@ -509,11 +509,11 @@ try {
             foreach ($menu in @(@('1', $null, 'native'), @('0', 'mvfg', $null))) {
                 [IO.File]::WriteAllText($menuStyle, "mfg_unlocker = $($menu[0])")
                 & $launchWith 'auto' '3x' 'default' 'NVIDIA GeForce RTX 3080' $emptyOverrides
-                Assert-Equal $null $env:LARP_MFG_UNLOCKER
-                Assert-Equal $menu[1] $env:LARP_FRAME_GENERATOR
+                Assert-Equal $null $env:SCARLETT_MFG_UNLOCKER
+                Assert-Equal $menu[1] $env:SCARLETT_FRAME_GENERATOR
                 & $launchWith 'auto' '2x' 'skodar' 'NVIDIA GeForce RTX 4070' $emptyOverrides
-                Assert-Equal $null $env:LARP_MFG_UNLOCKER
-                Assert-Equal $menu[2] $env:LARP_FG_BACKEND
+                Assert-Equal $null $env:SCARLETT_MFG_UNLOCKER
+                Assert-Equal $menu[2] $env:SCARLETT_FG_BACKEND
             }
         } finally {
             & $clear
@@ -529,7 +529,7 @@ try {
         $null = New-Item -ItemType Directory -Force -Path $binDir
         [IO.File]::WriteAllText((Join-Path $binDir 'winmm.dll'), '')
         $options = (Read-TestOptions $bundled).Values
-        $clear = { Remove-Item Env:LARP_MFG_UNLOCKER, Env:LARP_MFG_UNLOCKER_DLL, Env:LARP_FRAME_GENERATOR, Env:LARP_FRAME_GENERATION, Env:LARP_FG_BACKEND, Env:LARP_FRAME_WARP -ErrorAction SilentlyContinue }
+        $clear = { Remove-Item Env:SCARLETT_MFG_UNLOCKER, Env:SCARLETT_MFG_UNLOCKER_DLL, Env:SCARLETT_FRAME_GENERATOR, Env:SCARLETT_FRAME_GENERATION, Env:SCARLETT_FG_BACKEND, Env:SCARLETT_FRAME_WARP -ErrorAction SilentlyContinue }
         $emptyOverrides = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
         $launchWith = {
             param($setting, $multiplier, $generator, $gpuName)
@@ -544,24 +544,24 @@ try {
             foreach ($gpuName in 'NVIDIA GeForce RTX 2080', 'NVIDIA GeForce RTX 3080', 'NVIDIA GeForce RTX 4070', 'NVIDIA GeForce RTX 4090') {
                 foreach ($multiplier in '2x', '3x', '4x') {
                     & $launchWith 'auto' $multiplier 'Skodar ; user choice' $gpuName
-                    Assert-Equal $null $env:LARP_MFG_UNLOCKER
-                    Assert-Equal $null $env:LARP_FG_BACKEND
+                    Assert-Equal $null $env:SCARLETT_MFG_UNLOCKER
+                    Assert-Equal $null $env:SCARLETT_FG_BACKEND
                     & $launchWith 'on' $multiplier 'skodar' $gpuName
-                    Assert-Equal '1' $env:LARP_MFG_UNLOCKER
+                    Assert-Equal '1' $env:SCARLETT_MFG_UNLOCKER
                     & $launchWith 'off' $multiplier 'skodar' $gpuName
-                    Assert-Equal '0' $env:LARP_MFG_UNLOCKER
+                    Assert-Equal '0' $env:SCARLETT_MFG_UNLOCKER
                     & $launchWith 'auto' $multiplier 'default' $gpuName
-                    Assert-Equal '1' $env:LARP_MFG_UNLOCKER
+                    Assert-Equal '1' $env:SCARLETT_MFG_UNLOCKER
                 }
             }
             & $clear
-            $env:LARP_FRAME_GENERATOR = 'skodar'
+            $env:SCARLETT_FRAME_GENERATOR = 'skodar'
             $options['mfg_unlocker'] = 'auto'
             [IO.File]::WriteAllLines($fgIni, @('frame_generation = 4x', 'frame_generator = default'))
             Assert-Equal 'skodar' (Get-ChosenFrameGenerator $fgIni)
             Set-ControllerAndMfgEnvironment $options $binDir 'NVIDIA GeForce RTX 4070' '' (Get-ChosenFrameGenerator $fgIni)
             Set-FrameGenerationEnvironment $options $fgIni $binDir 'NVIDIA GeForce RTX 4070' $false $emptyOverrides
-            Assert-Equal $null $env:LARP_MFG_UNLOCKER
+            Assert-Equal $null $env:SCARLETT_MFG_UNLOCKER
             & $clear
             Assert-Equal 'default' (Get-ChosenFrameGenerator $fgIni)
             Assert-Equal $true ($launch.Extent.Text.Contains('(Get-MenuMfgUnlocker $gameIniPath) (Get-ChosenFrameGenerator $gameIniPath)'))
@@ -572,50 +572,50 @@ try {
     }
 
     Test-Case 'env.ini has final precedence over launcher choices' {
-        [IO.File]::WriteAllLines($envIni, @('LARP_HAPTICS_GAIN_DB = 12', 'LARP_DS_TRIGGER_STRENGTH =', 'LARP_MFG_UNLOCKER = 0'))
+        [IO.File]::WriteAllLines($envIni, @('SCARLETT_HAPTICS_GAIN_DB = 12', 'SCARLETT_DS_TRIGGER_STRENGTH =', 'SCARLETT_MFG_UNLOCKER = 0'))
         Set-EnvIni $envIni
-        Assert-Equal '12' $env:LARP_HAPTICS_GAIN_DB
-        Assert-Equal $null $env:LARP_DS_TRIGGER_STRENGTH
-        Assert-Equal '0' $env:LARP_MFG_UNLOCKER
+        Assert-Equal '12' $env:SCARLETT_HAPTICS_GAIN_DB
+        Assert-Equal $null $env:SCARLETT_DS_TRIGGER_STRENGTH
+        Assert-Equal '0' $env:SCARLETT_MFG_UNLOCKER
     }
 
-    Test-Case 'depth of field defaults to on and off sets LARP_DOF=0 without clobbering LARP_SKIP_PIPELINES (#108)' {
+    Test-Case 'depth of field defaults to on and off sets SCARLETT_DOF=0 without clobbering SCARLETT_SKIP_PIPELINES (#108)' {
         $applyDof = Get-TestStatement $launch '^if \(\$opt\[''depth_of_field''\]'
-        $env:LARP_SKIP_PIPELINES = 'deadbeef00000001'
+        $env:SCARLETT_SKIP_PIPELINES = 'deadbeef00000001'
         try {
             foreach ($line in @('', 'depth_of_field = on', 'depth_of_field = off')) {
-                [Environment]::SetEnvironmentVariable('LARP_DOF', $null)
+                [Environment]::SetEnvironmentVariable('SCARLETT_DOF', $null)
                 [IO.File]::WriteAllText($optsIni, $line)
                 $opt = (Read-TestOptions $optsIni).Values
                 . $applyDof
-                Assert-Equal 'deadbeef00000001' $env:LARP_SKIP_PIPELINES
+                Assert-Equal 'deadbeef00000001' $env:SCARLETT_SKIP_PIPELINES
                 if ($line -like '*off') {
-                    Assert-Equal '0' $env:LARP_DOF
+                    Assert-Equal '0' $env:SCARLETT_DOF
                 } else {
                     Assert-Equal 'on' $opt.depth_of_field
-                    Assert-Equal $null $env:LARP_DOF
+                    Assert-Equal $null $env:SCARLETT_DOF
                 }
             }
-            # Pre-set shell LARP_DOF is respected; env.ini still has final precedence.
-            $env:LARP_DOF = '1'
+            # Pre-set shell SCARLETT_DOF is respected; env.ini still has final precedence.
+            $env:SCARLETT_DOF = '1'
             [IO.File]::WriteAllText($optsIni, 'depth_of_field = off')
             $opt = (Read-TestOptions $optsIni).Values
             . $applyDof
-            Assert-Equal '1' $env:LARP_DOF
+            Assert-Equal '1' $env:SCARLETT_DOF
             Assert-Equal $true ($launch.Extent.Text.IndexOf($applyDof.ToString()) -lt $launch.Extent.Text.IndexOf('Set-EnvIni (Join-Path'))
-            [IO.File]::WriteAllText($envIni, 'LARP_DOF = 0')
+            [IO.File]::WriteAllText($envIni, 'SCARLETT_DOF = 0')
             Set-EnvIni $envIni
-            Assert-Equal '0' $env:LARP_DOF
-            [IO.File]::WriteAllText($envIni, 'LARP_DOF =')
+            Assert-Equal '0' $env:SCARLETT_DOF
+            [IO.File]::WriteAllText($envIni, 'SCARLETT_DOF =')
             Set-EnvIni $envIni
-            Assert-Equal $null $env:LARP_DOF
+            Assert-Equal $null $env:SCARLETT_DOF
         } finally {
-            [Environment]::SetEnvironmentVariable('LARP_SKIP_PIPELINES', $null)
-            [Environment]::SetEnvironmentVariable('LARP_DOF', $null)
+            [Environment]::SetEnvironmentVariable('SCARLETT_SKIP_PIPELINES', $null)
+            [Environment]::SetEnvironmentVariable('SCARLETT_DOF', $null)
         }
     }
 
-    Test-Case 'heat haze off adds its three shaders to LARP_SKIP_PIPELINES after env.ini and keeps the hashes already there' {
+    Test-Case 'heat haze off adds its three shaders to SCARLETT_SKIP_PIPELINES after env.ini and keeps the hashes already there' {
         $applyHeat = Get-TestStatement $launch '^if \(\$opt\[''launcher_heatwave''\]'
         $environmentOverrides = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
         . (Get-TestFunction $launch 'Add-SkipPipelines')
@@ -629,63 +629,63 @@ try {
                     @('launcher_heatwave = off', ' deadbeef00000001 , A9F81CB27F8ACF70,DEADBEEF00000001 ', 'deadbeef00000001,a9f81cb27f8acf70,0ae87df57872cddb,731a39171b568298'))) {
                 [IO.File]::WriteAllText($optsIni, $case[0])
                 $opt = (Read-TestOptions $optsIni).Values
-                [Environment]::SetEnvironmentVariable('LARP_SKIP_PIPELINES', $case[1])
+                [Environment]::SetEnvironmentVariable('SCARLETT_SKIP_PIPELINES', $case[1])
                 . $applyHeat
-                Assert-Equal $case[2] $env:LARP_SKIP_PIPELINES
+                Assert-Equal $case[2] $env:SCARLETT_SKIP_PIPELINES
             }
             Assert-Equal 'on' (Read-TestOptions $bundled).Values['launcher_heatwave']
             [IO.File]::WriteAllText($optsIni, 'launcher_heatwave = off')
             $opt = (Read-TestOptions $optsIni).Values
-            [IO.File]::WriteAllText($envIni, 'LARP_SKIP_PIPELINES = deadbeef00000002')
+            [IO.File]::WriteAllText($envIni, 'SCARLETT_SKIP_PIPELINES = deadbeef00000002')
             Set-EnvIni $envIni $environmentOverrides
             . $applyHeat
-            Assert-Equal "deadbeef00000002,$heat" $env:LARP_SKIP_PIPELINES
+            Assert-Equal "deadbeef00000002,$heat" $env:SCARLETT_SKIP_PIPELINES
             . $applyHeat
-            Assert-Equal "deadbeef00000002,$heat" $env:LARP_SKIP_PIPELINES
-            [IO.File]::WriteAllText($envIni, 'LARP_SKIP_PIPELINES =')
+            Assert-Equal "deadbeef00000002,$heat" $env:SCARLETT_SKIP_PIPELINES
+            [IO.File]::WriteAllText($envIni, 'SCARLETT_SKIP_PIPELINES =')
             Set-EnvIni $envIni $environmentOverrides
             . $applyHeat
-            Assert-Equal $null $env:LARP_SKIP_PIPELINES
+            Assert-Equal $null $env:SCARLETT_SKIP_PIPELINES
             $text = $launch.Extent.Text
             Assert-Equal $true ($text.IndexOf($applyHeat.ToString()) -gt $text.IndexOf('Set-EnvIni (Join-Path'))
             Assert-Equal $true ($launcher.Extent.Text.Contains("Add-Choice 'launcher_heatwave' 'Heat haze'"))
         } finally {
-            [Environment]::SetEnvironmentVariable('LARP_SKIP_PIPELINES', $null)
+            [Environment]::SetEnvironmentVariable('SCARLETT_SKIP_PIPELINES', $null)
         }
     }
 
-    Test-Case 'Ultra global illumination is off by default and on exports LARP_RT_GI_ULTRA=1' {
+    Test-Case 'Ultra global illumination is off by default and on exports SCARLETT_RT_GI_ULTRA=1' {
         $applyGi = Get-TestStatement $launch '^if \(\$opt\[''rt_gi_ultra''\]'
         try {
             foreach ($case in @(@('', $null), @('rt_gi_ultra = off', $null), @('rt_gi_ultra = on', '1'))) {
-                [Environment]::SetEnvironmentVariable('LARP_RT_GI_ULTRA', $null)
+                [Environment]::SetEnvironmentVariable('SCARLETT_RT_GI_ULTRA', $null)
                 [IO.File]::WriteAllText($optsIni, $case[0])
                 $opt = (Read-TestOptions $optsIni).Values
                 . $applyGi
-                Assert-Equal $case[1] $env:LARP_RT_GI_ULTRA
+                Assert-Equal $case[1] $env:SCARLETT_RT_GI_ULTRA
             }
             Assert-Equal 'off' (Read-TestOptions $bundled).Values['rt_gi_ultra']
             Assert-Equal $true ($launcher.Extent.Text.Contains("Add-Choice 'rt_gi_ultra'"))
         } finally {
-            [Environment]::SetEnvironmentVariable('LARP_RT_GI_ULTRA', $null)
+            [Environment]::SetEnvironmentVariable('SCARLETT_RT_GI_ULTRA', $null)
         }
     }
 
-    Test-Case 'RT tuning off leaves LARP_RT_ULTRA unset so the stock denoiser and the saved F10 choice stay in charge' {
+    Test-Case 'RT tuning off leaves SCARLETT_RT_ULTRA unset so the stock denoiser and the saved F10 choice stay in charge' {
         $applyRt = Get-TestStatement $launch '^if \(\$opt\[''rt_ultra''\]'
         try {
             foreach ($case in @(
                 @('', $null, $null), @('rt_ultra = off', $null, $null), @('rt_ultra = crisp', $null, 'crisp'),
                 @('rt_ultra = off', 'raw', 'raw'), @('rt_ultra = crisp', 'max', 'max'))) {
-                [Environment]::SetEnvironmentVariable('LARP_RT_ULTRA', $case[1])
+                [Environment]::SetEnvironmentVariable('SCARLETT_RT_ULTRA', $case[1])
                 [IO.File]::WriteAllText($optsIni, $case[0])
                 $opt = (Read-TestOptions $optsIni).Values
                 . $applyRt
-                Assert-Equal $case[2] $env:LARP_RT_ULTRA
+                Assert-Equal $case[2] $env:SCARLETT_RT_ULTRA
             }
             Assert-Equal 'off' (Read-TestOptions $bundled).Values['rt_ultra']
         } finally {
-            [Environment]::SetEnvironmentVariable('LARP_RT_ULTRA', $null)
+            [Environment]::SetEnvironmentVariable('SCARLETT_RT_ULTRA', $null)
         }
     }
 
@@ -724,14 +724,14 @@ try {
                 $opt = (Read-TestOptions $optsIni).Values
                 . $apply
                 $expected = if ($line -eq 'vignette = off') { '0' } else { $null }
-                Assert-Equal $expected $env:LARP_VIGNETTE
+                Assert-Equal $expected $env:SCARLETT_VIGNETTE
                 Assert-Equal $expected $env:LARP_HDR_VIGNETTE
             }
             $env:LARP_HDR_VIGNETTE = '0.25'
             . $apply
             Assert-Equal '0.25' $env:LARP_HDR_VIGNETTE
         } finally {
-            Remove-Item Env:LARP_VIGNETTE, Env:LARP_HDR_VIGNETTE -ErrorAction SilentlyContinue
+            Remove-Item Env:SCARLETT_VIGNETTE, Env:LARP_HDR_VIGNETTE -ErrorAction SilentlyContinue
         }
     }
 
@@ -829,7 +829,7 @@ try {
             Assert-Equal $true ($highEnd.Lines -ccontains $expected)
         }
         Assert-Equal $false ($highEnd.Lines -ccontains 'sync_interval = 2')
-        Assert-Equal $false ($launch.Extent.Text -cmatch "\$env:LARP_DLSS_REACTIVE\s*=\s*'0'")
+        Assert-Equal $false ($launch.Extent.Text -cmatch "\$env:SCARLETT_DLSS_REACTIVE\s*=\s*'0'")
         $ps5Pro = Read-PresetSnapshot (Join-Path $LauncherRoot 'bin/presets/launcher/PS5 Pro.ini')
         foreach ($expected in @(
             'launcher._console = x',
@@ -878,24 +878,24 @@ try {
 
     Test-Case 'An explicit DLSS preset reaches the engine and default leaves Auto selected' {
         $applyPreset = Get-TestStatement $launch '^if \(\$opt\[''dlss_preset''\]'
-        $previousPreset = $env:LARP_DLSS_PRESET
+        $previousPreset = $env:SCARLETT_DLSS_PRESET
         $presetIni = Join-Path $temp 'dlss-preset.ini'
         try {
             foreach ($preset in 'K', 'M', 'L', 'J', 'default', '') {
-                [Environment]::SetEnvironmentVariable('LARP_DLSS_PRESET', $null)
+                [Environment]::SetEnvironmentVariable('SCARLETT_DLSS_PRESET', $null)
                 [IO.File]::WriteAllText($presetIni, "dlss_preset = $preset")
                 $opt = (Read-TestOptions $presetIni).Values
                 . $applyPreset
                 $expected = if ($preset -and $preset -ne 'default') { $preset.ToLowerInvariant() }
-                Assert-Equal $expected $env:LARP_DLSS_PRESET
+                Assert-Equal $expected $env:SCARLETT_DLSS_PRESET
             }
 
-            $env:LARP_DLSS_PRESET = 'm'
+            $env:SCARLETT_DLSS_PRESET = 'm'
             $opt['dlss_preset'] = 'k'
             . $applyPreset
-            Assert-Equal 'm' $env:LARP_DLSS_PRESET
+            Assert-Equal 'm' $env:SCARLETT_DLSS_PRESET
         } finally {
-            [Environment]::SetEnvironmentVariable('LARP_DLSS_PRESET', $previousPreset)
+            [Environment]::SetEnvironmentVariable('SCARLETT_DLSS_PRESET', $previousPreset)
         }
     }
 
@@ -918,7 +918,7 @@ try {
 
     Test-Case 'launcher leaves CPU compatibility to the executable and handles 0x4E4F4350 and Zen 5 SIGILL backstop' {
         Assert-Equal $false ($launch.Extent.Text.Contains('Test-Znver5BuildCompatibility'))
-        Assert-Equal $false ($launch.Extent.Text.Contains('LARP_SKIP_CPU_CHECK'))
+        Assert-Equal $false ($launch.Extent.Text.Contains('SCARLETT_SKIP_CPU_CHECK'))
         $cpuExit = Get-TestStatement $launch 'if \(\$p\.ExitCode -eq 0x4E4F4350'
         $exe = 'C:\larp\bin\larp-znver5.exe'
         $p = @{ ExitCode = 0 }
@@ -928,7 +928,7 @@ try {
         Assert-Equal $true ($message.Contains('x86-64-v3') -and $message.Contains('bin\larp.exe'))
         $p.ExitCode = -1073741795
         $sigillMsg = (& $cpuExit 6>&1 | Out-String -Width 4096)
-        Assert-Equal $true ($sigillMsg.Contains('larp-znver5.exe') -and $sigillMsg.Contains('LARP_CPU_VARIANT') -and $sigillMsg.Contains('bin\larp.exe') -and $sigillMsg.Contains('If this happened after launch') -and $sigillMsg.Contains('crashes.log'))
+        Assert-Equal $true ($sigillMsg.Contains('larp-znver5.exe') -and $sigillMsg.Contains('SCARLETT_CPU_VARIANT') -and $sigillMsg.Contains('bin\larp.exe') -and $sigillMsg.Contains('If this happened after launch') -and $sigillMsg.Contains('crashes.log'))
         $exe = 'C:\larp\bin\larp.exe'
         $p.ExitCode = 0x4E4F4350
         $v3Msg = (& $cpuExit 6>&1 | Out-String -Width 4096)
@@ -1155,7 +1155,7 @@ try {
         Assert-Equal (Join-Path $activeBin 'larp-alderlake.exe') (Get-ActiveLarpExe -BinDir $activeBin -RootDir $activeRoot -DetectedVariantOverride 'alderlake')
         Assert-Equal (Join-Path $activeBin 'larp.exe') (Get-ActiveLarpExe -BinDir $activeBin -RootDir $activeRoot -DetectedVariantOverride 'x86-64-v3')
         Assert-Equal (Join-Path $activeBin 'larp.exe') (Get-ActiveLarpExe -BinDir $activeBin -RootDir $activeRoot -DetectedVariantOverride 'bogus')
-        [IO.File]::WriteAllText((Join-Path $activeRoot 'env.ini'), 'LARP_CPU_VARIANT = x86-64-v3')
+        [IO.File]::WriteAllText((Join-Path $activeRoot 'env.ini'), 'SCARLETT_CPU_VARIANT = x86-64-v3')
         Assert-Equal (Join-Path $activeBin 'larp.exe') (Get-ActiveLarpExe -BinDir $activeBin -RootDir $activeRoot -IsZen5Override $true -IsAlderLakeOverride $false)
 
         # Verify launcher.ps1 never queries or sets shader heap without passing -ExePath.
@@ -1170,45 +1170,45 @@ try {
         $resolveScreen = Get-TestStatement $launch '^if \(\$resolution -eq ''monitor'' -and \$onLinux\)'
         $listedSizes = Get-TestStatement $launch '^\$listed ='
         $applySize = Get-TestStatement $launch '^if \(\$resolution -in \$listed\)'
-        $exportSize = Get-TestStatement $launch '^if \(\$resolution -ne ''default'' -and -not \$env:LARP_RESOLUTION\)'
+        $exportSize = Get-TestStatement $launch '^if \(\$resolution -ne ''default'' -and -not \$env:SCARLETT_RESOLUTION\)'
         $resetEnv = Get-TestStatement $launch '^Get-ChildItem env:LARP_\*'
         $envRead = Get-TestStatement $launch '^Set-EnvIni \(Join-Path \$here'
-        $previousScreen = $env:LARP_LINUX_SCREEN
+        $previousScreen = $env:SCARLETT_LINUX_SCREEN
         try {
             $onLinux = $true; $SeriesS = $false
             $opt = @{ resolution = 'monitor' }
             $resolution = $opt['resolution']
-            $env:LARP_LINUX_SCREEN = '3840x2160'
+            $env:SCARLETT_LINUX_SCREEN = '3840x2160'
             . $resolveScreen
             . $listedSizes
             . $applySize
             . $exportSize
             Assert-Equal '3840x2160' (Get-GameSettingValue (Read-GameSettingsFile $gameIniPath) 'resolution')
-            Assert-Equal $null $env:LARP_RESOLUTION
+            Assert-Equal $null $env:SCARLETT_RESOLUTION
 
             [IO.File]::WriteAllText($gameIniPath, 'resolution = 1920x1080 ; mine')
             $opt['resolution'] = 'monitor'
             $resolution = $opt['resolution']
-            $env:LARP_RESOLUTION = '2560x1440'
+            $env:SCARLETT_RESOLUTION = '2560x1440'
             $runtimeDefaults = @{}
-            function Get-ChildItem { Get-Item env:LARP_RESOLUTION }
+            function Get-ChildItem { Get-Item env:SCARLETT_RESOLUTION }
             . $resolveScreen
             . $applySize
             . $resetEnv
             . $exportSize
-            Assert-Equal '2560x1440' $env:LARP_RESOLUTION
+            Assert-Equal '2560x1440' $env:SCARLETT_RESOLUTION
             Assert-Equal 'resolution = 1920x1080 ; mine' ([IO.File]::ReadAllText($gameIniPath))
 
             $resolution = '5120x2160'
             . $applySize
             . $exportSize
-            Assert-Equal '2560x1440' $env:LARP_RESOLUTION
-            [IO.File]::WriteAllText((Join-Path $here 'env.ini'), 'LARP_RESOLUTION = 3440x1440')
+            Assert-Equal '2560x1440' $env:SCARLETT_RESOLUTION
+            [IO.File]::WriteAllText((Join-Path $here 'env.ini'), 'SCARLETT_RESOLUTION = 3440x1440')
             . $envRead
-            Assert-Equal '3440x1440' $env:LARP_RESOLUTION
+            Assert-Equal '3440x1440' $env:SCARLETT_RESOLUTION
         } finally {
-            [Environment]::SetEnvironmentVariable('LARP_LINUX_SCREEN', $previousScreen)
-            [Environment]::SetEnvironmentVariable('LARP_RESOLUTION', $null)
+            [Environment]::SetEnvironmentVariable('SCARLETT_LINUX_SCREEN', $previousScreen)
+            [Environment]::SetEnvironmentVariable('SCARLETT_RESOLUTION', $null)
         }
     }
 
@@ -1221,11 +1221,11 @@ try {
         $resolveScreen = Get-TestStatement $launch '^if \(\$resolution -eq ''monitor'' -and \$onLinux\)'
         $listedSizes = Get-TestStatement $launch '^\$listed ='
         $applySize = Get-TestStatement $launch '^if \(\$resolution -in \$listed\)'
-        $exportSize = Get-TestStatement $launch '^if \(\$resolution -ne ''default'' -and -not \$env:LARP_RESOLUTION\)'
+        $exportSize = Get-TestStatement $launch '^if \(\$resolution -ne ''default'' -and -not \$env:SCARLETT_RESOLUTION\)'
         $bin = $Bin; $here = $LauncherRoot; $tool = $false; $SeriesS = $false; $onLinux = $true
         $startupProfile = @{ Source = 'explicit'; PersistAuto = $false }
-        $previousScreen = $env:LARP_LINUX_SCREEN
-        $previousResolution = $env:LARP_RESOLUTION
+        $previousScreen = $env:SCARLETT_LINUX_SCREEN
+        $previousResolution = $env:SCARLETT_RESOLUTION
         try {
             . $listedSizes
             foreach ($Profile in 'Default', 'PS5 Pro') {
@@ -1234,8 +1234,8 @@ try {
                 Assert-Equal $true ($preset.Lines -ccontains 'resolution = default')
                 foreach ($size in '3840x2160', '2560x1440', '1920x1080', '5120x2160', '3440x1440') {
                     $gameIniPath = Join-Path $temp "resolution-$Profile-$size.ini"
-                    $env:LARP_LINUX_SCREEN = $size
-                    [Environment]::SetEnvironmentVariable('LARP_RESOLUTION', $null)
+                    $env:SCARLETT_LINUX_SCREEN = $size
+                    [Environment]::SetEnvironmentVariable('SCARLETT_RESOLUTION', $null)
                     $options = Read-TestOptions $bundled
                     $opt = $options.Values; $fromIni = $options.Explicit
                     . $profileBlock
@@ -1248,11 +1248,11 @@ try {
                     $savedSize = Get-GameSettingValue (Read-GameSettingsFile $gameIniPath) 'resolution'
                     if ($size -in '5120x2160', '3440x1440') {
                         Assert-Equal 'default' $savedSize
-                        Assert-Equal $size $env:LARP_RESOLUTION
+                        Assert-Equal $size $env:SCARLETT_RESOLUTION
                     } else {
                         Assert-Equal 'default' $opt['resolution']
                         Assert-Equal $size $savedSize
-                        Assert-Equal $null $env:LARP_RESOLUTION
+                        Assert-Equal $null $env:SCARLETT_RESOLUTION
                     }
                 }
 
@@ -1278,8 +1278,8 @@ try {
                 Assert-Equal $true ($preset.Lines -ccontains "resolution = $($pair[1])")
             }
         } finally {
-            [Environment]::SetEnvironmentVariable('LARP_LINUX_SCREEN', $previousScreen)
-            [Environment]::SetEnvironmentVariable('LARP_RESOLUTION', $previousResolution)
+            [Environment]::SetEnvironmentVariable('SCARLETT_LINUX_SCREEN', $previousScreen)
+            [Environment]::SetEnvironmentVariable('SCARLETT_RESOLUTION', $previousResolution)
         }
     }
 
@@ -1390,7 +1390,7 @@ try {
         $opt = (Read-TestOptions $optsIni).Values
         . (Get-TestStatement $launch '^\$displayMode =')
         . (Get-TestStatement $launch '^if \(\$displayMode\)')
-        Assert-Equal 'borderless' $env:LARP_DISPLAY_MODE
+        Assert-Equal 'borderless' $env:SCARLETT_DISPLAY_MODE
         Assert-Equal $true (([IO.File]::ReadAllLines($gameIniPath)) -ccontains 'frame_rate = 120')
         Assert-Equal $true (([IO.File]::ReadAllLines($optsIni)) -ccontains 'borderless = menu # keep this note')
         Write-GameSettings $gameIniPath ([ordered]@{ borderless = 'off' })
@@ -1427,34 +1427,34 @@ try {
             @{ Streamline = 'on'; Multiplier = '2x'; Expected = 'streamline' },
             @{ Streamline = 'on'; Multiplier = '4x'; Expected = 'streamline' }
         )) {
-            Remove-Item Env:LARP_FRAME_WARP, Env:LARP_FRAME_WARP_BACKEND, Env:LARP_FG_BACKEND -ErrorAction SilentlyContinue
+            Remove-Item Env:SCARLETT_FRAME_WARP, Env:SCARLETT_FRAME_WARP_BACKEND, Env:SCARLETT_FG_BACKEND -ErrorAction SilentlyContinue
             [IO.File]::WriteAllText($optsIni, "streamline = $($case.Streamline)")
             $fgLines = @('frame_generator = dlss')
             if ($case.Multiplier) { $fgLines += "frame_generation = $($case.Multiplier)" }
             [IO.File]::WriteAllLines($fgIni, $fgLines)
             $opt = (Read-TestOptions $optsIni).Values
             Set-FrameGenerationEnvironment $opt $fgIni $binDir '' ([bool]$case.Xess) $emptyOverrides
-            Assert-Equal $case.Expected $env:LARP_FG_BACKEND
+            Assert-Equal $case.Expected $env:SCARLETT_FG_BACKEND
         }
         [IO.File]::WriteAllText($fgIni, 'frame_generator = dlss')
         foreach ($value in 'off', 'on') {
-            Remove-Item Env:LARP_FRAME_WARP, Env:LARP_FRAME_WARP_BACKEND, Env:LARP_FG_BACKEND -ErrorAction SilentlyContinue
+            Remove-Item Env:SCARLETT_FRAME_WARP, Env:SCARLETT_FRAME_WARP_BACKEND, Env:SCARLETT_FG_BACKEND -ErrorAction SilentlyContinue
             [IO.File]::WriteAllText($optsIni, "frame_warp = $value")
             $options = Read-TestOptions $optsIni
             $opt = $options.Values; $fromIni = $options.Explicit
             . $resolve; . $apply
             Set-FrameGenerationEnvironment $opt $fgIni $binDir '' $false $emptyOverrides
             if ($value -eq 'on') {
-                Assert-Equal 'on' $env:LARP_FRAME_WARP
-                Assert-Equal 'native' $env:LARP_FRAME_WARP_BACKEND
-                Assert-Equal 'native' $env:LARP_FG_BACKEND
+                Assert-Equal 'on' $env:SCARLETT_FRAME_WARP
+                Assert-Equal 'native' $env:SCARLETT_FRAME_WARP_BACKEND
+                Assert-Equal 'native' $env:SCARLETT_FG_BACKEND
             } else {
                 Assert-Equal 'auto' $opt['streamline']
-                Assert-Equal $null $env:LARP_FRAME_WARP
-                Assert-Equal $null $env:LARP_FG_BACKEND
+                Assert-Equal $null $env:SCARLETT_FRAME_WARP
+                Assert-Equal $null $env:SCARLETT_FG_BACKEND
             }
         }
-        Remove-Item Env:LARP_FRAME_WARP, Env:LARP_FRAME_WARP_BACKEND, Env:LARP_FG_BACKEND
+        Remove-Item Env:SCARLETT_FRAME_WARP, Env:SCARLETT_FRAME_WARP_BACKEND, Env:SCARLETT_FG_BACKEND
         Assert-Equal 'off' (Read-TestOptions $bundled).Values.frame_warp
         Assert-Equal $true ($launcher.Extent.Text.Contains("Add-Choice 'frame_warp' 'Reflex 2 Frame Warp'"))
     }
@@ -1467,15 +1467,15 @@ try {
         # Limit the reset to the variables saved by this test.
         function Get-ChildItem { $runtimeKeys | ForEach-Object { Get-Item "env:$_" -ErrorAction SilentlyContinue } }
         . $apply
-        Assert-Equal 'auto' $env:LARP_DISCARD_ZERO
-        Assert-Equal 'auto' $env:LARP_GUEST_LARGE_PAGES
-        Assert-Equal 'full' $env:LARP_PREWARM_TIER
-        Assert-Equal 'prio' $env:LARP_SMT_POLICY
+        Assert-Equal 'auto' $env:SCARLETT_DISCARD_ZERO
+        Assert-Equal 'auto' $env:SCARLETT_GUEST_LARGE_PAGES
+        Assert-Equal 'full' $env:SCARLETT_PREWARM_TIER
+        Assert-Equal 'prio' $env:SCARLETT_SMT_POLICY
         Assert-Equal $null $env:LARP_SHADER_TUNE_JSON
-        $env:LARP_DISCARD_ZERO = 'off'
-        $env:LARP_GUEST_LARGE_PAGES = '0'
-        $env:LARP_PREWARM_TIER = 'essential'
-        $env:LARP_SMT_POLICY = 'hybrid-auto'
+        $env:SCARLETT_DISCARD_ZERO = 'off'
+        $env:SCARLETT_GUEST_LARGE_PAGES = '0'
+        $env:SCARLETT_PREWARM_TIER = 'essential'
+        $env:SCARLETT_SMT_POLICY = 'hybrid-auto'
         foreach ($name in $runtimeOn) {
             Assert-Equal '1' ([Environment]::GetEnvironmentVariable($name))
             [Environment]::SetEnvironmentVariable($name, '0')
@@ -1490,56 +1490,56 @@ try {
             Assert-Equal $null ([Environment]::GetEnvironmentVariable($name))
             [Environment]::SetEnvironmentVariable($name, $runtimeNull[$name])
         }
-        $env:LARP_JOIN_WAKE = 'report'
+        $env:SCARLETT_JOIN_WAKE = 'report'
         $env:LARP_SHADER_TUNE_JSON = 'off'
         . $reset
         . $apply
-        Assert-Equal 'off' $env:LARP_DISCARD_ZERO
-        Assert-Equal '0' $env:LARP_GUEST_LARGE_PAGES
-        Assert-Equal 'essential' $env:LARP_PREWARM_TIER
-        Assert-Equal 'hybrid-auto' $env:LARP_SMT_POLICY
+        Assert-Equal 'off' $env:SCARLETT_DISCARD_ZERO
+        Assert-Equal '0' $env:SCARLETT_GUEST_LARGE_PAGES
+        Assert-Equal 'essential' $env:SCARLETT_PREWARM_TIER
+        Assert-Equal 'hybrid-auto' $env:SCARLETT_SMT_POLICY
         foreach ($name in $runtimeOn) {
-            Assert-Equal $(if ($name -eq 'LARP_JOIN_WAKE') { 'report' } else { '0' }) ([Environment]::GetEnvironmentVariable($name))
+            Assert-Equal $(if ($name -eq 'SCARLETT_JOIN_WAKE') { 'report' } else { '0' }) ([Environment]::GetEnvironmentVariable($name))
         }
         foreach ($name in $runtimeOff) { Assert-Equal '1' ([Environment]::GetEnvironmentVariable($name)) }
         Assert-Equal 'off' $env:LARP_SHADER_TUNE_JSON
         foreach ($name in $runtimeNull.Keys) {
             Assert-Equal $runtimeNull[$name] ([Environment]::GetEnvironmentVariable($name))
         }
-        $env:LARP_GUEST_LARGE_PAGES = '1'
+        $env:SCARLETT_GUEST_LARGE_PAGES = '1'
         . $reset
         . $apply
-        Assert-Equal '1' $env:LARP_GUEST_LARGE_PAGES
-        $iniOverrides = @('LARP_DISCARD_ZERO = pooled', 'LARP_PREWARM_TIER = full', 'LARP_SHADER_TUNE_JSON = named.json',
-            'LARP_SMT_POLICY = 0', 'LARP_GUEST_LARGE_PAGES = 0')
+        Assert-Equal '1' $env:SCARLETT_GUEST_LARGE_PAGES
+        $iniOverrides = @('SCARLETT_DISCARD_ZERO = pooled', 'SCARLETT_PREWARM_TIER = full', 'LARP_SHADER_TUNE_JSON = named.json',
+            'SCARLETT_SMT_POLICY = 0', 'SCARLETT_GUEST_LARGE_PAGES = 0')
         $iniOverrides += $runtimeOn | ForEach-Object { "$_ = 1" }
         $iniOverrides += $runtimeOff | ForEach-Object { "$_ = 0" }
         $iniOverrides += $runtimeNull.Keys | ForEach-Object { "$_ = 1" }
         [IO.File]::WriteAllLines($envIni, [string[]]$iniOverrides)
         Set-EnvIni $envIni
-        Assert-Equal 'pooled' $env:LARP_DISCARD_ZERO
-        Assert-Equal '0' $env:LARP_GUEST_LARGE_PAGES
-        Assert-Equal 'full' $env:LARP_PREWARM_TIER
+        Assert-Equal 'pooled' $env:SCARLETT_DISCARD_ZERO
+        Assert-Equal '0' $env:SCARLETT_GUEST_LARGE_PAGES
+        Assert-Equal 'full' $env:SCARLETT_PREWARM_TIER
         Assert-Equal 'named.json' $env:LARP_SHADER_TUNE_JSON
-        Assert-Equal '0' $env:LARP_SMT_POLICY
+        Assert-Equal '0' $env:SCARLETT_SMT_POLICY
         foreach ($name in $runtimeOn) { Assert-Equal '1' ([Environment]::GetEnvironmentVariable($name)) }
         foreach ($name in $runtimeOff) { Assert-Equal '0' ([Environment]::GetEnvironmentVariable($name)) }
         foreach ($name in $runtimeNull.Keys) { Assert-Equal '1' ([Environment]::GetEnvironmentVariable($name)) }
 
-        [IO.File]::WriteAllText($envIni, 'LARP_READONLY_EXTENT_CACHE = 1')
+        [IO.File]::WriteAllText($envIni, 'SCARLETT_READONLY_EXTENT_CACHE = 1')
         Set-EnvIni $envIni
-        Assert-Equal '1' $env:LARP_READONLY_EXTENT_CACHE
+        Assert-Equal '1' $env:SCARLETT_READONLY_EXTENT_CACHE
     }
 
     Test-Case 'four-way lighting split defaults on and accepts inherited or env.ini opt-outs' {
         $defaults = Read-TestRuntime 65536
-        Assert-Equal '1' $defaults.LARP_LIGHTING_SPLIT_4WAY
-        Assert-Equal $null $defaults.LARP_LIGHTING_SPLIT
-        Assert-Equal $null $defaults.LARP_LIGHTING_SPLIT_3WAY
-        $shell = Read-TestRuntime 65536 -Inherited @{ LARP_LIGHTING_SPLIT_4WAY = '0' }
-        Assert-Equal '0' $shell.LARP_LIGHTING_SPLIT_4WAY
-        $ini = Read-TestRuntime 65536 -Inherited @{ LARP_LIGHTING_SPLIT_4WAY = '1' } -EnvLines 'LARP_LIGHTING_SPLIT_4WAY = 0'
-        Assert-Equal '0' $ini.LARP_LIGHTING_SPLIT_4WAY
+        Assert-Equal '1' $defaults.SCARLETT_LIGHTING_SPLIT_4WAY
+        Assert-Equal $null $defaults.SCARLETT_LIGHTING_SPLIT
+        Assert-Equal $null $defaults.SCARLETT_LIGHTING_SPLIT_3WAY
+        $shell = Read-TestRuntime 65536 -Inherited @{ SCARLETT_LIGHTING_SPLIT_4WAY = '0' }
+        Assert-Equal '0' $shell.SCARLETT_LIGHTING_SPLIT_4WAY
+        $ini = Read-TestRuntime 65536 -Inherited @{ SCARLETT_LIGHTING_SPLIT_4WAY = '1' } -EnvLines 'SCARLETT_LIGHTING_SPLIT_4WAY = 0'
+        Assert-Equal '0' $ini.SCARLETT_LIGHTING_SPLIT_4WAY
     }
 
     Test-Case 'RAM probe uses Windows visible memory in MiB and honors the launch override' {
@@ -1558,13 +1558,13 @@ try {
     Test-Case 'legacy memory saver is inert and pipeline hold all follows the RAM tier' {
         $options = @('memory_saver = on', 'pipeline_hold = all')
         $runtime = Read-TestRuntime 65536 -OptionLines $options
-        Assert-Equal 'full' $runtime.LARP_PREWARM_TIER
-        Assert-Equal '1' $runtime.LARP_KEEP_LASTING_PIPELINES
-        Assert-Equal $null $runtime.LARP_INFLATE_CACHE_MB
+        Assert-Equal 'full' $runtime.SCARLETT_PREWARM_TIER
+        Assert-Equal '1' $runtime.SCARLETT_KEEP_LASTING_PIPELINES
+        Assert-Equal $null $runtime.SCARLETT_INFLATE_CACHE_MB
         $runtime = Read-TestRuntime 32500 -OptionLines $options
-        Assert-Equal 'full' $runtime.LARP_PREWARM_TIER
-        Assert-Equal '0' $runtime.LARP_KEEP_LASTING_PIPELINES
-        Assert-Equal '192' $runtime.LARP_INFLATE_CACHE_MB
+        Assert-Equal 'full' $runtime.SCARLETT_PREWARM_TIER
+        Assert-Equal '0' $runtime.SCARLETT_KEEP_LASTING_PIPELINES
+        Assert-Equal '192' $runtime.SCARLETT_INFLATE_CACHE_MB
     }
 
     Test-Case 'RAM auto-tier reduces retention through 32 GiB and limits the cache only in its target range' {
@@ -1572,19 +1572,19 @@ try {
         $cacheByRamMb = [ordered]@{ '12288' = $null; '16000' = $null; '16384' = $null; '22527' = $null; '22528' = '192'; '32500' = '192'; '32768' = '192' }
         foreach ($ramMb in $cacheByRamMb.Keys) {
             $runtime = Read-TestRuntime ([int64]$ramMb)
-            Assert-Equal '0' $runtime.LARP_KEEP_LASTING_PIPELINES
-            Assert-Equal '1' $runtime.LARP_KEEP_DRAWN_PIPELINES
-            Assert-Equal $cacheByRamMb[$ramMb] $runtime.LARP_INFLATE_CACHE_MB
-            Assert-Equal 'full' $runtime.LARP_PREWARM_TIER
+            Assert-Equal '0' $runtime.SCARLETT_KEEP_LASTING_PIPELINES
+            Assert-Equal '1' $runtime.SCARLETT_KEEP_DRAWN_PIPELINES
+            Assert-Equal $cacheByRamMb[$ramMb] $runtime.SCARLETT_INFLATE_CACHE_MB
+            Assert-Equal 'full' $runtime.SCARLETT_PREWARM_TIER
         }
     }
 
     Test-Case 'RAM above 32 GiB uses full prewarm and retention and leaves the engine cache tier in effect' {
         foreach ($ramMb in 32769, 36864, 48128, 49152, 65536, 131072) {
             $runtime = Read-TestRuntime $ramMb
-            Assert-Equal '1' $runtime.LARP_KEEP_LASTING_PIPELINES
-            Assert-Equal $null $runtime.LARP_INFLATE_CACHE_MB
-            Assert-Equal 'full' $runtime.LARP_PREWARM_TIER
+            Assert-Equal '1' $runtime.SCARLETT_KEEP_LASTING_PIPELINES
+            Assert-Equal $null $runtime.SCARLETT_INFLATE_CACHE_MB
+            Assert-Equal 'full' $runtime.SCARLETT_PREWARM_TIER
         }
     }
 
@@ -1592,24 +1592,24 @@ try {
         function Get-CimInstance { $cimResult }
         foreach ($cimResult in @($null, @{ TotalVisibleMemorySize = $null }, @{ TotalVisibleMemorySize = 0 })) {
             $runtime = Read-TestRuntime -1
-            Assert-Equal '1' $runtime.LARP_KEEP_LASTING_PIPELINES
-            Assert-Equal $null $runtime.LARP_INFLATE_CACHE_MB
-            Assert-Equal 'full' $runtime.LARP_PREWARM_TIER
+            Assert-Equal '1' $runtime.SCARLETT_KEEP_LASTING_PIPELINES
+            Assert-Equal $null $runtime.SCARLETT_INFLATE_CACHE_MB
+            Assert-Equal 'full' $runtime.SCARLETT_PREWARM_TIER
         }
         $cimResult = @{ TotalVisibleMemorySize = 33280000 }
         $runtime = Read-TestRuntime -1 -OnLinux
-        Assert-Equal '1' $runtime.LARP_KEEP_LASTING_PIPELINES
-        Assert-Equal $null $runtime.LARP_INFLATE_CACHE_MB
-        Assert-Equal 'full' $runtime.LARP_PREWARM_TIER
+        Assert-Equal '1' $runtime.SCARLETT_KEEP_LASTING_PIPELINES
+        Assert-Equal $null $runtime.SCARLETT_INFLATE_CACHE_MB
+        Assert-Equal 'full' $runtime.SCARLETT_PREWARM_TIER
     }
 
     Test-Case 'Memory mode Auto keeps the zero-cost RAM tiers at every boundary and treats missing, blank and invalid values as Auto' {
         foreach ($ramMb in 0, 15359, 15360, 16384, 16385, 22527, 22528, 32768, 32769) {
             $expected = @{
-                LARP_PREWARM_TIER = 'full'
-                LARP_KEEP_DRAWN_PIPELINES = '1'
-                LARP_KEEP_LASTING_PIPELINES = $(if ($ramMb -gt 0 -and $ramMb -le 32768) { '0' } else { '1' })
-                LARP_INFLATE_CACHE_MB = $(if ($ramMb -ge 22528 -and $ramMb -le 32768) { '192' } else { $null })
+                SCARLETT_PREWARM_TIER = 'full'
+                SCARLETT_KEEP_DRAWN_PIPELINES = '1'
+                SCARLETT_KEEP_LASTING_PIPELINES = $(if ($ramMb -gt 0 -and $ramMb -le 32768) { '0' } else { '1' })
+                SCARLETT_INFLATE_CACHE_MB = $(if ($ramMb -ge 22528 -and $ramMb -le 32768) { '192' } else { $null })
                 MIMALLOC_PURGE_DELAY = $(if ($ramMb -gt 0 -and $ramMb -le 16384) { '10' } else { $null })
             }
             foreach ($lines in @(@(), @('low_memory = off'), @('low_memory = OFF'), @('low_memory ='), @('low_memory = maybe'))) {
@@ -1621,9 +1621,9 @@ try {
 
     Test-Case 'Memory mode Low RAM derives every trimmed cache at 16, 32 and 64 GiB and unknown RAM' {
         $lowRam = @{
-            LARP_PREWARM_TIER = 'essential'; LARP_KEEP_DRAWN_PIPELINES = '1'; LARP_KEEP_LASTING_PIPELINES = '0'
-            LARP_SHED_DXIL = '1'; LARP_INFLATE_CACHE_MB = '0'; LARP_TEX_UPLOAD_BOUND_MB = '64'
-            LARP_COPY_SLABS_MB = '64'; LARP_WC_KEEP = '16'; MIMALLOC_PURGE_DELAY = '10'
+            SCARLETT_PREWARM_TIER = 'essential'; SCARLETT_KEEP_DRAWN_PIPELINES = '1'; SCARLETT_KEEP_LASTING_PIPELINES = '0'
+            LARP_SHED_DXIL = '1'; SCARLETT_INFLATE_CACHE_MB = '0'; SCARLETT_TEX_UPLOAD_BOUND_MB = '64'
+            SCARLETT_COPY_SLABS_MB = '64'; SCARLETT_WC_KEEP = '16'; MIMALLOC_PURGE_DELAY = '10'
         }
         foreach ($ramMb in 0, 15359, 16384, 32768, 65536) {
             foreach ($lines in @(@('low_memory = on'), @('low_memory = ON', 'pipeline_hold = all'), @('low_memory = on', 'pipeline_hold = drawn'))) {
@@ -1657,14 +1657,14 @@ try {
 
     Test-Case 'Memory mode yields to shell values, env.ini values and env.ini blanks for every memory variable' {
         $shell = @{
-            LARP_PREWARM_TIER = 'full'; LARP_KEEP_DRAWN_PIPELINES = '0'; LARP_KEEP_LASTING_PIPELINES = '1'
-            LARP_SHED_DXIL = '0'; LARP_INFLATE_CACHE_MB = '256'; LARP_TEX_UPLOAD_BOUND_MB = '512'
-            LARP_COPY_SLABS_MB = '128'; LARP_WC_KEEP = 'off'; MIMALLOC_PURGE_DELAY = '50'
+            SCARLETT_PREWARM_TIER = 'full'; SCARLETT_KEEP_DRAWN_PIPELINES = '0'; SCARLETT_KEEP_LASTING_PIPELINES = '1'
+            LARP_SHED_DXIL = '0'; SCARLETT_INFLATE_CACHE_MB = '256'; SCARLETT_TEX_UPLOAD_BOUND_MB = '512'
+            SCARLETT_COPY_SLABS_MB = '128'; SCARLETT_WC_KEEP = 'off'; MIMALLOC_PURGE_DELAY = '50'
         }
         $ini = @{
-            LARP_PREWARM_TIER = 'essential'; LARP_KEEP_DRAWN_PIPELINES = '1'; LARP_KEEP_LASTING_PIPELINES = '0'
-            LARP_SHED_DXIL = 'on'; LARP_INFLATE_CACHE_MB = '384'; LARP_TEX_UPLOAD_BOUND_MB = '96'
-            LARP_COPY_SLABS_MB = '32'; LARP_WC_KEEP = '1'; MIMALLOC_PURGE_DELAY = '25'
+            SCARLETT_PREWARM_TIER = 'essential'; SCARLETT_KEEP_DRAWN_PIPELINES = '1'; SCARLETT_KEEP_LASTING_PIPELINES = '0'
+            LARP_SHED_DXIL = 'on'; SCARLETT_INFLATE_CACHE_MB = '384'; SCARLETT_TEX_UPLOAD_BOUND_MB = '96'
+            SCARLETT_COPY_SLABS_MB = '32'; SCARLETT_WC_KEEP = '1'; MIMALLOC_PURGE_DELAY = '25'
         }
         $iniLines = @($memoryModeKeys | ForEach-Object { "$_ = $($ini[$_])" })
         $blankLines = @($memoryModeKeys | ForEach-Object { "$_ =" })
@@ -1694,14 +1694,14 @@ try {
         try {
             $low = Read-TestRuntime 32768 -OptionLines 'low_memory = on'
             foreach ($name in $memoryModeKeys) { [Environment]::SetEnvironmentVariable($name, $low[$name]) }
-            Assert-Equal ('memory mode: Low RAM (LARP_PREWARM_TIER=essential, LARP_KEEP_DRAWN_PIPELINES=1, ' +
-                'LARP_KEEP_LASTING_PIPELINES=0, LARP_SHED_DXIL=1, LARP_INFLATE_CACHE_MB=0, LARP_TEX_UPLOAD_BOUND_MB=64, ' +
-                'LARP_COPY_SLABS_MB=64, LARP_WC_KEEP=16, MIMALLOC_PURGE_DELAY=10)') (Get-MemoryModeSummary @{ low_memory = 'on' })
+            Assert-Equal ('memory mode: Low RAM (SCARLETT_PREWARM_TIER=essential, SCARLETT_KEEP_DRAWN_PIPELINES=1, ' +
+                'SCARLETT_KEEP_LASTING_PIPELINES=0, LARP_SHED_DXIL=1, SCARLETT_INFLATE_CACHE_MB=0, SCARLETT_TEX_UPLOAD_BOUND_MB=64, ' +
+                'SCARLETT_COPY_SLABS_MB=64, SCARLETT_WC_KEEP=16, MIMALLOC_PURGE_DELAY=10)') (Get-MemoryModeSummary @{ low_memory = 'on' })
             $auto = Read-TestRuntime 65536
             foreach ($name in $memoryModeKeys) { [Environment]::SetEnvironmentVariable($name, $auto[$name]) }
-            Assert-Equal ('memory mode: Auto (LARP_PREWARM_TIER=full, LARP_KEEP_DRAWN_PIPELINES=1, ' +
-                'LARP_KEEP_LASTING_PIPELINES=1, LARP_SHED_DXIL=engine default, LARP_INFLATE_CACHE_MB=engine default, ' +
-                'LARP_TEX_UPLOAD_BOUND_MB=engine default, LARP_COPY_SLABS_MB=engine default, LARP_WC_KEEP=engine default, ' +
+            Assert-Equal ('memory mode: Auto (SCARLETT_PREWARM_TIER=full, SCARLETT_KEEP_DRAWN_PIPELINES=1, ' +
+                'SCARLETT_KEEP_LASTING_PIPELINES=1, LARP_SHED_DXIL=engine default, SCARLETT_INFLATE_CACHE_MB=engine default, ' +
+                'SCARLETT_TEX_UPLOAD_BOUND_MB=engine default, SCARLETT_COPY_SLABS_MB=engine default, SCARLETT_WC_KEEP=engine default, ' +
                 'MIMALLOC_PURGE_DELAY=engine default)') (Get-MemoryModeSummary @{ low_memory = 'off' })
         } finally {
             foreach ($name in $memoryModeKeys) { [Environment]::SetEnvironmentVariable($name, $previous[$name]) }
@@ -1754,39 +1754,39 @@ try {
     Test-Case 'low memory opts into essential prewarm and lower RAM use with env overrides' {
         $options = @('low_memory = on', 'pipeline_hold = all')
         $runtime = Read-TestRuntime 65536 -OptionLines $options
-        Assert-Equal '0' $runtime.LARP_KEEP_LASTING_PIPELINES
-        Assert-Equal 'essential' $runtime.LARP_PREWARM_TIER
-        Assert-Equal '0' $runtime.LARP_INFLATE_CACHE_MB
-        Assert-Equal '0' (Read-TestRuntime 15360 -OptionLines $options).LARP_INFLATE_CACHE_MB
+        Assert-Equal '0' $runtime.SCARLETT_KEEP_LASTING_PIPELINES
+        Assert-Equal 'essential' $runtime.SCARLETT_PREWARM_TIER
+        Assert-Equal '0' $runtime.SCARLETT_INFLATE_CACHE_MB
+        Assert-Equal '0' (Read-TestRuntime 15360 -OptionLines $options).SCARLETT_INFLATE_CACHE_MB
         foreach ($ramMb in 0, 12288, 15359) {
             $runtime = Read-TestRuntime $ramMb -OptionLines $options
-            Assert-Equal '0' $runtime.LARP_KEEP_LASTING_PIPELINES
-            Assert-Equal 'essential' $runtime.LARP_PREWARM_TIER
-            Assert-Equal '0' $runtime.LARP_INFLATE_CACHE_MB
+            Assert-Equal '0' $runtime.SCARLETT_KEEP_LASTING_PIPELINES
+            Assert-Equal 'essential' $runtime.SCARLETT_PREWARM_TIER
+            Assert-Equal '0' $runtime.SCARLETT_INFLATE_CACHE_MB
         }
-        $inherited = @{ LARP_KEEP_LASTING_PIPELINES = '1'; LARP_PREWARM_TIER = 'full'; LARP_INFLATE_CACHE_MB = '256' }
+        $inherited = @{ SCARLETT_KEEP_LASTING_PIPELINES = '1'; SCARLETT_PREWARM_TIER = 'full'; SCARLETT_INFLATE_CACHE_MB = '256' }
         $runtime = Read-TestRuntime 65536 -OptionLines $options -Inherited $inherited
-        Assert-Equal '1' $runtime.LARP_KEEP_LASTING_PIPELINES
-        Assert-Equal 'full' $runtime.LARP_PREWARM_TIER
-        Assert-Equal '256' $runtime.LARP_INFLATE_CACHE_MB
+        Assert-Equal '1' $runtime.SCARLETT_KEEP_LASTING_PIPELINES
+        Assert-Equal 'full' $runtime.SCARLETT_PREWARM_TIER
+        Assert-Equal '256' $runtime.SCARLETT_INFLATE_CACHE_MB
         $runtime = Read-TestRuntime 65536 -OptionLines $options -Inherited $inherited -EnvLines @(
-            'LARP_KEEP_LASTING_PIPELINES = 0', 'LARP_PREWARM_TIER = essential', 'LARP_INFLATE_CACHE_MB = 384'
+            'SCARLETT_KEEP_LASTING_PIPELINES = 0', 'SCARLETT_PREWARM_TIER = essential', 'SCARLETT_INFLATE_CACHE_MB = 384'
         )
-        Assert-Equal '0' $runtime.LARP_KEEP_LASTING_PIPELINES
-        Assert-Equal 'essential' $runtime.LARP_PREWARM_TIER
-        Assert-Equal '384' $runtime.LARP_INFLATE_CACHE_MB
+        Assert-Equal '0' $runtime.SCARLETT_KEEP_LASTING_PIPELINES
+        Assert-Equal 'essential' $runtime.SCARLETT_PREWARM_TIER
+        Assert-Equal '384' $runtime.SCARLETT_INFLATE_CACHE_MB
     }
 
     Test-Case 'pipeline hold drawn skips retaining blocking pipelines and all follows the RAM tier' {
         $drawn = Read-TestRuntime 65536 -OptionLines 'pipeline_hold = drawn'
-        Assert-Equal '0' $drawn.LARP_KEEP_LASTING_PIPELINES
-        Assert-Equal '1' $drawn.LARP_KEEP_DRAWN_PIPELINES
-        Assert-Equal $null $drawn.LARP_INFLATE_CACHE_MB
-        Assert-Equal 'full' $drawn.LARP_PREWARM_TIER
+        Assert-Equal '0' $drawn.SCARLETT_KEEP_LASTING_PIPELINES
+        Assert-Equal '1' $drawn.SCARLETT_KEEP_DRAWN_PIPELINES
+        Assert-Equal $null $drawn.SCARLETT_INFLATE_CACHE_MB
+        Assert-Equal 'full' $drawn.SCARLETT_PREWARM_TIER
     }
 
     Test-Case 'async residency and diagnostics keep engine defaults and respect shell and env.ini values' {
-        $names = @('LARP_ASYNC_RESIDENT', 'LARP_RAM_TRIM', 'LARP_STACKS_AT_KILL', 'LARP_TITLE_WATCHDOG', 'LARP_FIXUP_MISS_REPORT')
+        $names = @('SCARLETT_ASYNC_RESIDENT', 'SCARLETT_RAM_TRIM', 'SCARLETT_STACKS_AT_KILL', 'SCARLETT_TITLE_WATCHDOG', 'SCARLETT_FIXUP_MISS_REPORT')
         $inherited = @{}
         foreach ($name in $names) { $inherited[$name] = '1' }
         $defaults = Read-TestRuntime 65536
@@ -1800,16 +1800,16 @@ try {
     }
 
     Test-Case 'card clock and lazy XMem commit preserve shell values and apply env.ini last' {
-        $inherited = @{ LARP_CARD_CLOCK = '1'; LARP_XMEM_LAZY_COMMIT = '0' }
+        $inherited = @{ SCARLETT_CARD_CLOCK = '1'; SCARLETT_XMEM_LAZY_COMMIT = '0' }
         $defaults = Read-TestRuntime 65536
         $shell = Read-TestRuntime 65536 -Inherited $inherited
-        $ini = Read-TestRuntime 65536 -Inherited $inherited -EnvLines @('LARP_CARD_CLOCK = 0', 'LARP_XMEM_LAZY_COMMIT = 1')
-        Assert-Equal '0' $defaults.LARP_CARD_CLOCK
-        Assert-Equal '1' $defaults.LARP_XMEM_LAZY_COMMIT
-        Assert-Equal '1' $shell.LARP_CARD_CLOCK
-        Assert-Equal '0' $shell.LARP_XMEM_LAZY_COMMIT
-        Assert-Equal '0' $ini.LARP_CARD_CLOCK
-        Assert-Equal '1' $ini.LARP_XMEM_LAZY_COMMIT
+        $ini = Read-TestRuntime 65536 -Inherited $inherited -EnvLines @('SCARLETT_CARD_CLOCK = 0', 'SCARLETT_XMEM_LAZY_COMMIT = 1')
+        Assert-Equal '0' $defaults.SCARLETT_CARD_CLOCK
+        Assert-Equal '1' $defaults.SCARLETT_XMEM_LAZY_COMMIT
+        Assert-Equal '1' $shell.SCARLETT_CARD_CLOCK
+        Assert-Equal '0' $shell.SCARLETT_XMEM_LAZY_COMMIT
+        Assert-Equal '0' $ini.SCARLETT_CARD_CLOCK
+        Assert-Equal '1' $ini.SCARLETT_XMEM_LAZY_COMMIT
     }
 
     Test-Case 'half-resolution UI remains opt-in and describes the measured VRAM savings' {
@@ -1826,12 +1826,12 @@ try {
     Test-Case 'shipping runtime defaults keep the bench-proven GPU and CPU picks on and no bundled file overrides them' {
         . (Get-TestStatement $launch '^\$runtimeDefaults =')
         $expected = [ordered]@{
-            LARP_S3_FAST_CLEAR = '1'; LARP_DISCARD_ZERO = 'auto'; LARP_PREWARM_TIER = 'full'
-            LARP_V2_DESC_FAST = '1'; LARP_V2_BIND_DEDUP = '1'; LARP_V2_NARROW_RT_BARRIERS = '1'
-            LARP_V2_ALLOC_RECYCLE = '1'; LARP_JOINWAKE_5DF640 = '1'; LARP_MAIN_PRIO = '1'
-            LARP_SUBRENDER_UNLOCK_WAKE = '1'; LARP_BOOST_CAP = '1'; LARP_PHASE_AWARE_SPIN = '1'
-            LARP_SYSDEP_EXACT_WAKE = '1'; LARP_SYSDEP_LINKED_RECHECK = '1'; LARP_FIX_BOUND_SPLIT_RENDER_RES = '0'
-            LARP_READONLY_EXTENT_CACHE = '0'; LARP_SMT_POLICY = 'prio'
+            SCARLETT_S3_FAST_CLEAR = '1'; SCARLETT_DISCARD_ZERO = 'auto'; SCARLETT_PREWARM_TIER = 'full'
+            SCARLETT_V2_DESC_FAST = '1'; SCARLETT_V2_BIND_DEDUP = '1'; SCARLETT_V2_NARROW_RT_BARRIERS = '1'
+            SCARLETT_V2_ALLOC_RECYCLE = '1'; SCARLETT_JOINWAKE_5DF640 = '1'; SCARLETT_MAIN_PRIO = '1'
+            SCARLETT_SUBRENDER_UNLOCK_WAKE = '1'; SCARLETT_BOOST_CAP = '1'; SCARLETT_PHASE_AWARE_SPIN = '1'
+            SCARLETT_SYSDEP_EXACT_WAKE = '1'; SCARLETT_SYSDEP_LINKED_RECHECK = '1'; SCARLETT_FIX_BOUND_SPLIT_RENDER_RES = '0'
+            SCARLETT_READONLY_EXTENT_CACHE = '0'; SCARLETT_SMT_POLICY = 'prio'
         }
         foreach ($key in $expected.Keys) { Assert-Equal $expected[$key] $runtimeDefaults[$key] }
         $names = ($runtimeKeys | ForEach-Object { [regex]::Escape($_) }) -join '|'
@@ -1841,15 +1841,15 @@ try {
         Assert-Equal $true ($scanned.Count -gt 0)
         $overriding = $scanned | Where-Object { [IO.File]::ReadAllText($_.FullName) -match $pattern }
         Assert-Equal 0 @($overriding).Count
-        Assert-Equal $true ('set "LARP_DISCARD_ZERO=pooled"' -match $pattern)
-        Assert-Equal $true ('@set "LARP_DISCARD_ZERO=pooled"' -match $pattern)
+        Assert-Equal $true ('set "SCARLETT_DISCARD_ZERO=pooled"' -match $pattern)
+        Assert-Equal $true ('@set "SCARLETT_DISCARD_ZERO=pooled"' -match $pattern)
     }
 
-    Test-Case 'join wake report mode drops only the launcher-supplied LARP_MAIN_PRIO' {
+    Test-Case 'join wake report mode drops only the launcher-supplied SCARLETT_MAIN_PRIO' {
         . (Get-TestFunction $setup 'Get-EnvIniValue')
         . (Get-TestFunction $launch 'Clear-ReportMainPrio')
         $text = $launch.Extent.Text
-        $capture = $text.IndexOf('$mainPrioFromShell = [bool]$env:LARP_MAIN_PRIO')
+        $capture = $text.IndexOf('$mainPrioFromShell = [bool]$env:SCARLETT_MAIN_PRIO')
         $defaults = $text.IndexOf('foreach ($key in $runtimeDefaults.Keys)')
         $ini = $text.IndexOf("Set-EnvIni (Join-Path `$here 'env.ini')")
         $clear = $text.IndexOf("Clear-ReportMainPrio (Join-Path `$here 'env.ini') `$mainPrioFromShell `$environmentOverrides")
@@ -1857,43 +1857,43 @@ try {
         Assert-Equal $true ($capture -ge 0 -and $capture -lt $defaults)
         Assert-Equal $true ($ini -ge 0 -and $ini -lt $clear -and $clear -lt $fg)
         foreach ($case in @(
-                @{ Wake = 'report'; Shell = $false; Ini = @('LARP_JOIN_WAKE = report'); Kept = $false },
-                @{ Wake = ' report '; Shell = $false; Ini = @('LARP_JOIN_WAKE = report'); Kept = $false },
-                @{ Wake = 'report'; Shell = $true; Ini = @('LARP_JOIN_WAKE = report'); Kept = $true },
-                @{ Wake = 'report'; Shell = $false; Ini = @('LARP_JOIN_WAKE = report', 'LARP_MAIN_PRIO = 1'); Kept = $true },
+                @{ Wake = 'report'; Shell = $false; Ini = @('SCARLETT_JOIN_WAKE = report'); Kept = $false },
+                @{ Wake = ' report '; Shell = $false; Ini = @('SCARLETT_JOIN_WAKE = report'); Kept = $false },
+                @{ Wake = 'report'; Shell = $true; Ini = @('SCARLETT_JOIN_WAKE = report'); Kept = $true },
+                @{ Wake = 'report'; Shell = $false; Ini = @('SCARLETT_JOIN_WAKE = report', 'SCARLETT_MAIN_PRIO = 1'); Kept = $true },
                 @{ Wake = $null; Shell = $false; Ini = @(); Kept = $true },
-                @{ Wake = '1'; Shell = $false; Ini = @('LARP_JOIN_WAKE = 1'); Kept = $true },
-                @{ Wake = 'Report'; Shell = $false; Ini = @('LARP_JOIN_WAKE = Report'); Kept = $true })) {
+                @{ Wake = '1'; Shell = $false; Ini = @('SCARLETT_JOIN_WAKE = 1'); Kept = $true },
+                @{ Wake = 'Report'; Shell = $false; Ini = @('SCARLETT_JOIN_WAKE = Report'); Kept = $true })) {
             [IO.File]::WriteAllLines($envIni, [string[]]$case.Ini)
-            [Environment]::SetEnvironmentVariable('LARP_JOIN_WAKE', $case.Wake)
-            $env:LARP_MAIN_PRIO = '1'
+            [Environment]::SetEnvironmentVariable('SCARLETT_JOIN_WAKE', $case.Wake)
+            $env:SCARLETT_MAIN_PRIO = '1'
             Clear-ReportMainPrio $envIni $case.Shell
-            Assert-Equal $(if ($case.Kept) { '1' } else { $null }) $env:LARP_MAIN_PRIO
+            Assert-Equal $(if ($case.Kept) { '1' } else { $null }) $env:SCARLETT_MAIN_PRIO
         }
-        [Environment]::SetEnvironmentVariable('LARP_JOIN_WAKE', $null)
+        [Environment]::SetEnvironmentVariable('SCARLETT_JOIN_WAKE', $null)
     }
 
-    Test-Case 'join wake report mode keeps LARP_MAIN_PRIO from -ToolEnv' {
+    Test-Case 'join wake report mode keeps SCARLETT_MAIN_PRIO from -ToolEnv' {
         . (Get-TestFunction $setup 'Get-EnvIniValue')
         . (Get-TestFunction $launch 'Clear-ReportMainPrio')
         $here = Split-Path -Parent $envIni
         $mainPrioFromShell = $false
         $ToolEnv = Join-Path $here 'tool-env.ini'
-        [IO.File]::WriteAllLines($ToolEnv, [string[]]@('LARP_JOIN_WAKE=report', 'LARP_MAIN_PRIO=1'))
+        [IO.File]::WriteAllLines($ToolEnv, [string[]]@('SCARLETT_JOIN_WAKE=report', 'SCARLETT_MAIN_PRIO=1'))
         [IO.File]::WriteAllText($envIni, '')
-        $previousWake = [Environment]::GetEnvironmentVariable('LARP_JOIN_WAKE')
-        $previousMainPrio = [Environment]::GetEnvironmentVariable('LARP_MAIN_PRIO')
+        $previousWake = [Environment]::GetEnvironmentVariable('SCARLETT_JOIN_WAKE')
+        $previousMainPrio = [Environment]::GetEnvironmentVariable('SCARLETT_MAIN_PRIO')
         try {
-            $env:LARP_MAIN_PRIO = '0'
+            $env:SCARLETT_MAIN_PRIO = '0'
             . (Get-TestStatement $launch '^\$environmentOverrides =')
             . (Get-TestStatement $launch '^if \(\$ToolEnv\)')
             . (Get-TestStatement $launch '^Set-EnvIni \(Join-Path \$here')
             . (Get-TestStatement $launch '^Clear-ReportMainPrio \(Join-Path \$here')
-            Assert-Equal 'report' $env:LARP_JOIN_WAKE
-            Assert-Equal '1' $env:LARP_MAIN_PRIO
+            Assert-Equal 'report' $env:SCARLETT_JOIN_WAKE
+            Assert-Equal '1' $env:SCARLETT_MAIN_PRIO
         } finally {
-            [Environment]::SetEnvironmentVariable('LARP_JOIN_WAKE', $previousWake)
-            [Environment]::SetEnvironmentVariable('LARP_MAIN_PRIO', $previousMainPrio)
+            [Environment]::SetEnvironmentVariable('SCARLETT_JOIN_WAKE', $previousWake)
+            [Environment]::SetEnvironmentVariable('SCARLETT_MAIN_PRIO', $previousMainPrio)
         }
     }
 
@@ -1947,32 +1947,32 @@ try {
     }
     Test-Case 'shader compile ship defaults: packfile cache and deferred drain on, full prewarm, env.ini 0 kept' {
         . (Get-TestStatement $launch '^\$runtimeDefaults =')
-        Assert-Equal '1' $runtimeDefaults['LARP_PACKFILE_CACHE']
-        Assert-Equal '1' $runtimeDefaults['LARP_DEFERRED_DRAIN']
-        Assert-Equal 'full' $runtimeDefaults['LARP_PREWARM_TIER']
+        Assert-Equal '1' $runtimeDefaults['SCARLETT_PACKFILE_CACHE']
+        Assert-Equal '1' $runtimeDefaults['SCARLETT_DEFERRED_DRAIN']
+        Assert-Equal 'full' $runtimeDefaults['SCARLETT_PREWARM_TIER']
         $reset = Get-TestStatement $launch '^Get-ChildItem env:LARP_\*'
         $apply = Get-TestStatement $launch '^foreach \(\$key in \$runtimeDefaults\.Keys\)'
-        $shipped = @('LARP_PACKFILE_CACHE', 'LARP_DEFERRED_DRAIN', 'LARP_PREWARM_TIER')
+        $shipped = @('SCARLETT_PACKFILE_CACHE', 'SCARLETT_DEFERRED_DRAIN', 'SCARLETT_PREWARM_TIER')
         function Get-ChildItem { $shipped | ForEach-Object { Get-Item "env:$_" -ErrorAction SilentlyContinue } }
         foreach ($name in $shipped) { [Environment]::SetEnvironmentVariable($name, $null) }
         . $reset
         . $apply
-        Assert-Equal '1' $env:LARP_PACKFILE_CACHE
-        Assert-Equal '1' $env:LARP_DEFERRED_DRAIN
-        Assert-Equal 'full' $env:LARP_PREWARM_TIER
-        $env:LARP_PACKFILE_CACHE = '0'
-        $env:LARP_DEFERRED_DRAIN = '0'
+        Assert-Equal '1' $env:SCARLETT_PACKFILE_CACHE
+        Assert-Equal '1' $env:SCARLETT_DEFERRED_DRAIN
+        Assert-Equal 'full' $env:SCARLETT_PREWARM_TIER
+        $env:SCARLETT_PACKFILE_CACHE = '0'
+        $env:SCARLETT_DEFERRED_DRAIN = '0'
         . $reset
         . $apply
-        Assert-Equal '0' $env:LARP_PACKFILE_CACHE
-        Assert-Equal '0' $env:LARP_DEFERRED_DRAIN
+        Assert-Equal '0' $env:SCARLETT_PACKFILE_CACHE
+        Assert-Equal '0' $env:SCARLETT_DEFERRED_DRAIN
         foreach ($name in $shipped) { [Environment]::SetEnvironmentVariable($name, $null) }
         . $apply
-        [IO.File]::WriteAllLines($envIni, @('LARP_PACKFILE_CACHE = 0', 'LARP_DEFERRED_DRAIN = 0', 'LARP_PREWARM_TIER = essential'))
+        [IO.File]::WriteAllLines($envIni, @('SCARLETT_PACKFILE_CACHE = 0', 'SCARLETT_DEFERRED_DRAIN = 0', 'SCARLETT_PREWARM_TIER = essential'))
         Set-EnvIni $envIni
-        Assert-Equal '0' $env:LARP_PACKFILE_CACHE
-        Assert-Equal '0' $env:LARP_DEFERRED_DRAIN
-        Assert-Equal 'essential' $env:LARP_PREWARM_TIER
+        Assert-Equal '0' $env:SCARLETT_PACKFILE_CACHE
+        Assert-Equal '0' $env:SCARLETT_DEFERRED_DRAIN
+        Assert-Equal 'essential' $env:SCARLETT_PREWARM_TIER
         Assert-Equal $true ($launch.Extent.Text.IndexOf('foreach ($key in $runtimeDefaults.Keys)') -lt $launch.Extent.Text.IndexOf('Set-EnvIni (Join-Path'))
         foreach ($name in $shipped) { [Environment]::SetEnvironmentVariable($name, $null) }
     }
@@ -1996,20 +1996,20 @@ try {
             @{ Name = ''; DeviceId = ''; Expected = $null }
         )) {
             . (Get-TestStatement $launch '^\$runtimeDefaults =')
-            [Environment]::SetEnvironmentVariable('LARP_RT_OWN_COMPACTION', $null)
+            [Environment]::SetEnvironmentVariable('SCARLETT_RT_OWN_COMPACTION', $null)
             Apply-AdapterRuntimeDefaults $runtimeDefaults ([pscustomobject]@{ Name = $case.Name; DeviceId = $case.DeviceId })
             . $apply
-            Assert-Equal $case.Expected $env:LARP_RT_OWN_COMPACTION
+            Assert-Equal $case.Expected $env:SCARLETT_RT_OWN_COMPACTION
         }
         # Explicit env.ini override wins over the AMD default.
-        [Environment]::SetEnvironmentVariable('LARP_RT_OWN_COMPACTION', $null)
+        [Environment]::SetEnvironmentVariable('SCARLETT_RT_OWN_COMPACTION', $null)
         . (Get-TestStatement $launch '^\$runtimeDefaults =')
         Apply-AdapterRuntimeDefaults $runtimeDefaults ([pscustomobject]@{ Name = 'AMD Radeon RX 9070 XT'; DeviceId = 'PCI\VEN_1002&DEV_7550' })
         . $apply
-        Assert-Equal '0' $env:LARP_RT_OWN_COMPACTION
-        [IO.File]::WriteAllText($envIni, 'LARP_RT_OWN_COMPACTION = 1')
+        Assert-Equal '0' $env:SCARLETT_RT_OWN_COMPACTION
+        [IO.File]::WriteAllText($envIni, 'SCARLETT_RT_OWN_COMPACTION = 1')
         Set-EnvIni $envIni
-        Assert-Equal '1' $env:LARP_RT_OWN_COMPACTION
+        Assert-Equal '1' $env:SCARLETT_RT_OWN_COMPACTION
         Assert-Equal $true ($launch.Extent.Text.IndexOf('Apply-AdapterRuntimeDefaults $runtimeDefaults $primaryAdapter') -lt $launch.Extent.Text.IndexOf('Set-EnvIni (Join-Path'))
 
         # M1 multi-adapter check: Ryzen iGPU (512 MiB VEN_1002) + RTX 5090 (32 GiB VEN_10DE) picks RTX 5090 -> compaction stays 1.
@@ -2029,11 +2029,11 @@ try {
         Assert-Equal 'NVIDIA GeForce RTX 5090' $multiAdapterResult.Name
         Assert-Equal 'pci\ven_10de&dev_2b85' $multiAdapterResult.DeviceId
         Assert-Equal 32768 $multiAdapterResult.VramMb
-        [Environment]::SetEnvironmentVariable('LARP_RT_OWN_COMPACTION', $null)
+        [Environment]::SetEnvironmentVariable('SCARLETT_RT_OWN_COMPACTION', $null)
         . (Get-TestStatement $launch '^\$runtimeDefaults =')
         Apply-AdapterRuntimeDefaults $runtimeDefaults $multiAdapterResult
         . $apply
-        Assert-Equal '1' $env:LARP_RT_OWN_COMPACTION
+        Assert-Equal '1' $env:SCARLETT_RT_OWN_COMPACTION
     }
 
     Test-Case 'updater and both save imports recognize Zen 5 and standard builds' {
@@ -2075,15 +2075,15 @@ try {
     Test-Case 'launch exports the recorder count and honors the final env.ini override' {
         . (Get-TestFunction $launch 'Resolve-SubrenderWorkers')
         $selectCpuCount = Get-TestStatement $launch '^\$logicalCpus ='
-        $exportWorkers = Get-TestStatement $launch '^if \(-not \$env:LARP_SUBRENDER_WORKERS -and'
+        $exportWorkers = Get-TestStatement $launch '^if \(-not \$env:SCARLETT_SUBRENDER_WORKERS -and'
         $applyEnvIni = Get-TestStatement $launch '^Set-EnvIni \(Join-Path \$here ''env.ini''\)'
         $here = Join-Path $temp 'subrender-launch'
         $null = New-Item -Path $here -ItemType Directory
         $optionsPath = Join-Path $here 'options.ini'
-        $savedWorkers = [Environment]::GetEnvironmentVariable('LARP_SUBRENDER_WORKERS')
-        $savedAlias = [Environment]::GetEnvironmentVariable('LARP_RECORDER_WORKERS')
+        $savedWorkers = [Environment]::GetEnvironmentVariable('SCARLETT_SUBRENDER_WORKERS')
+        $savedAlias = [Environment]::GetEnvironmentVariable('SCARLETT_RECORDER_WORKERS')
         try {
-            [Environment]::SetEnvironmentVariable('LARP_RECORDER_WORKERS', $null)
+            [Environment]::SetEnvironmentVariable('SCARLETT_RECORDER_WORKERS', $null)
             $environmentOverrides = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
             foreach ($case in @(
                 @{ ThreadsAuto = 'on'; Logical = 12; Workers = '5' },
@@ -2094,52 +2094,52 @@ try {
                 [IO.File]::WriteAllText($optionsPath, "threads_auto = $($case.ThreadsAuto)")
                 $opt = (Read-TestOptions $optionsPath).Values
                 $OverrideLogicalProcessors = $case.Logical
-                [Environment]::SetEnvironmentVariable('LARP_SUBRENDER_WORKERS', $null)
+                [Environment]::SetEnvironmentVariable('SCARLETT_SUBRENDER_WORKERS', $null)
                 . $selectCpuCount
                 . $exportWorkers
-                Assert-Equal $case.Workers $env:LARP_SUBRENDER_WORKERS
+                Assert-Equal $case.Workers $env:SCARLETT_SUBRENDER_WORKERS
             }
-            [Environment]::SetEnvironmentVariable('LARP_SUBRENDER_WORKERS', $null)
-            $env:LARP_RECORDER_WORKERS = '4'
+            [Environment]::SetEnvironmentVariable('SCARLETT_SUBRENDER_WORKERS', $null)
+            $env:SCARLETT_RECORDER_WORKERS = '4'
             . $exportWorkers
-            Assert-Equal $null $env:LARP_SUBRENDER_WORKERS
-            $env:LARP_SUBRENDER_WORKERS = '5'
+            Assert-Equal $null $env:SCARLETT_SUBRENDER_WORKERS
+            $env:SCARLETT_SUBRENDER_WORKERS = '5'
             . $exportWorkers
-            Assert-Equal '5' $env:LARP_SUBRENDER_WORKERS
-            Assert-Equal '4' $env:LARP_RECORDER_WORKERS
+            Assert-Equal '5' $env:SCARLETT_SUBRENDER_WORKERS
+            Assert-Equal '4' $env:SCARLETT_RECORDER_WORKERS
 
-            [Environment]::SetEnvironmentVariable('LARP_SUBRENDER_WORKERS', $null)
-            [Environment]::SetEnvironmentVariable('LARP_RECORDER_WORKERS', $null)
-            [IO.File]::WriteAllText((Join-Path $here 'env.ini'), 'LARP_RECORDER_WORKERS = 6')
+            [Environment]::SetEnvironmentVariable('SCARLETT_SUBRENDER_WORKERS', $null)
+            [Environment]::SetEnvironmentVariable('SCARLETT_RECORDER_WORKERS', $null)
+            [IO.File]::WriteAllText((Join-Path $here 'env.ini'), 'SCARLETT_RECORDER_WORKERS = 6')
             . $applyEnvIni
             . $exportWorkers
-            Assert-Equal '6' $env:LARP_RECORDER_WORKERS
-            Assert-Equal $null $env:LARP_SUBRENDER_WORKERS
+            Assert-Equal '6' $env:SCARLETT_RECORDER_WORKERS
+            Assert-Equal $null $env:SCARLETT_SUBRENDER_WORKERS
 
-            [IO.File]::WriteAllText((Join-Path $here 'env.ini'), 'LARP_SUBRENDER_WORKERS = 7')
+            [IO.File]::WriteAllText((Join-Path $here 'env.ini'), 'SCARLETT_SUBRENDER_WORKERS = 7')
             . $applyEnvIni
             . $exportWorkers
-            Assert-Equal '7' $env:LARP_SUBRENDER_WORKERS
-            Assert-Equal $true ($environmentOverrides.Contains('LARP_SUBRENDER_WORKERS'))
+            Assert-Equal '7' $env:SCARLETT_SUBRENDER_WORKERS
+            Assert-Equal $true ($environmentOverrides.Contains('SCARLETT_SUBRENDER_WORKERS'))
 
-            [Environment]::SetEnvironmentVariable('LARP_RECORDER_WORKERS', $null)
-            [IO.File]::WriteAllText((Join-Path $here 'env.ini'), 'LARP_SUBRENDER_WORKERS =')
+            [Environment]::SetEnvironmentVariable('SCARLETT_RECORDER_WORKERS', $null)
+            [IO.File]::WriteAllText((Join-Path $here 'env.ini'), 'SCARLETT_SUBRENDER_WORKERS =')
             . $applyEnvIni
             . $exportWorkers
-            Assert-Equal $null $env:LARP_SUBRENDER_WORKERS
+            Assert-Equal $null $env:SCARLETT_SUBRENDER_WORKERS
         } finally {
-            [Environment]::SetEnvironmentVariable('LARP_SUBRENDER_WORKERS', $savedWorkers)
-            [Environment]::SetEnvironmentVariable('LARP_RECORDER_WORKERS', $savedAlias)
+            [Environment]::SetEnvironmentVariable('SCARLETT_SUBRENDER_WORKERS', $savedWorkers)
+            [Environment]::SetEnvironmentVariable('SCARLETT_RECORDER_WORKERS', $savedAlias)
         }
     }
 
-    Test-Case 'default cpu_cores leaves LARP_CORES unset for Rust hybrid defaults while honoring no-lpe and overrides' {
-        function Get-ChildItem { Get-Item Env:LARP_CORES -ErrorAction SilentlyContinue }
+    Test-Case 'default cpu_cores leaves SCARLETT_CORES unset for Rust hybrid defaults while honoring no-lpe and overrides' {
+        function Get-ChildItem { Get-Item Env:SCARLETT_CORES -ErrorAction SilentlyContinue }
 
         $here = Split-Path -Parent $envIni
         $ToolEnv = Join-Path $here 'tool-env.ini'
         $runtimeDefaults = @{}
-        $previousCores = $env:LARP_CORES
+        $previousCores = $env:SCARLETT_CORES
         $statements = @(
             '^\$coresFromShell =', '^Get-ChildItem env:LARP_\*', '^if \(\$opt\[''cpu_cores''\] -ne ''fast''\)',
             '^\$environmentOverrides =', '^if \(\$ToolEnv\)', '^Set-EnvIni \(Join-Path \$here'
@@ -2155,11 +2155,11 @@ try {
                 @{ Option = 'cpu_cores = title'; Shell = 'free'; Expected = 'title' },
                 @{ Shell = 'title'; Expected = 'title' },
                 @{ Shell = 'no-lpe'; Expected = 'no-lpe' },
-                @{ Shell = 'title'; Tool = 'LARP_CORES=fast'; Expected = 'fast' },
-                @{ Shell = 'title'; Tool = 'LARP_CORES=' },
-                @{ Tool = 'LARP_CORES=fast'; Ini = $(if ([IO.Path]::DirectorySeparatorChar -eq '\') { 'larp_cores = title' } else { 'LARP_CORES = title' }); Expected = 'title' },
+                @{ Shell = 'title'; Tool = 'SCARLETT_CORES=fast'; Expected = 'fast' },
+                @{ Shell = 'title'; Tool = 'SCARLETT_CORES=' },
+                @{ Tool = 'SCARLETT_CORES=fast'; Ini = $(if ([IO.Path]::DirectorySeparatorChar -eq '\') { 'larp_cores = title' } else { 'SCARLETT_CORES = title' }); Expected = 'title' },
                 @{ Ini = 'larp_cores = title'; Expected = $(if ([IO.Path]::DirectorySeparatorChar -eq '\') { 'title' } else { $null }); ExpectOverride = $true },
-                @{ Shell = 'title'; Ini = 'LARP_CORES =' }
+                @{ Shell = 'title'; Ini = 'SCARLETT_CORES =' }
             )) {
                 [IO.File]::WriteAllText($optsIni, [string]$case.Option)
                 [IO.File]::WriteAllText($ToolEnv, [string]$case.Tool)
@@ -2167,14 +2167,14 @@ try {
                 $options = Read-TestOptions $optsIni
                 $opt = $options.Values
                 [Environment]::SetEnvironmentVariable('larp_cores', $null)
-                [Environment]::SetEnvironmentVariable('LARP_CORES', $case.Shell)
+                [Environment]::SetEnvironmentVariable('SCARLETT_CORES', $case.Shell)
                 foreach ($statement in $statements) { . $statement }
-                Assert-Equal $case.Expected $env:LARP_CORES
-                if ($case.ExpectOverride) { Assert-Equal $true ($environmentOverrides.Contains('LARP_CORES')) }
+                Assert-Equal $case.Expected $env:SCARLETT_CORES
+                if ($case.ExpectOverride) { Assert-Equal $true ($environmentOverrides.Contains('SCARLETT_CORES')) }
             }
         } finally {
             [Environment]::SetEnvironmentVariable('larp_cores', $null)
-            [Environment]::SetEnvironmentVariable('LARP_CORES', $previousCores)
+            [Environment]::SetEnvironmentVariable('SCARLETT_CORES', $previousCores)
         }
     }
 
@@ -2215,7 +2215,7 @@ try {
                 [IO.File]::WriteAllLines($gameIniPath, $iniLines)
                 . $profileBlock
                 . $runtime
-                Assert-Equal $null $env:LARP_DLSS_RR_SCALE
+                Assert-Equal $null $env:SCARLETT_DLSS_RR_SCALE
                 $seededMode = Get-GameSettingValue (Read-GameSettingsFile $gameIniPath) 'rr_mode'
                 if ($mode) { Assert-Equal $mode $seededMode }
                 else { Assert-Equal $true ([string]::IsNullOrEmpty($seededMode)) }
@@ -2245,29 +2245,29 @@ try {
         $tool = $false
         $runtimeDefaults = @{}
         $environmentOverrides = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-        function Get-ChildItem { Get-Item env:LARP_DLSS_RR_SCALE }
+        function Get-ChildItem { Get-Item env:SCARLETT_DLSS_RR_SCALE }
         try {
             [IO.File]::WriteAllLines($gameIniPath, @('upscaler = dlss', 'rr_mode = default'))
-            $env:LARP_DLSS_RR_SCALE = 'native'
+            $env:SCARLETT_DLSS_RR_SCALE = 'native'
             . $resetEnv
-            Assert-Equal 'native' $env:LARP_DLSS_RR_SCALE
-            [IO.File]::WriteAllText((Join-Path $here 'env.ini'), 'LARP_UPSCALER = dlss-rr')
+            Assert-Equal 'native' $env:SCARLETT_DLSS_RR_SCALE
+            [IO.File]::WriteAllText((Join-Path $here 'env.ini'), 'SCARLETT_UPSCALER = dlss-rr')
             . $envRead
             . $runtime
-            Assert-Equal 'native' $env:LARP_DLSS_RR_SCALE
+            Assert-Equal 'native' $env:SCARLETT_DLSS_RR_SCALE
             Assert-Equal 'default' (Get-GameSettingValue (Read-GameSettingsFile $gameIniPath) 'rr_mode')
 
-            [IO.File]::WriteAllText((Join-Path $here 'env.ini'), 'LARP_DLSS_RR_SCALE = quality')
+            [IO.File]::WriteAllText((Join-Path $here 'env.ini'), 'SCARLETT_DLSS_RR_SCALE = quality')
             . $envRead
             . $runtime
-            Assert-Equal 'quality' $env:LARP_DLSS_RR_SCALE
+            Assert-Equal 'quality' $env:SCARLETT_DLSS_RR_SCALE
 
-            [IO.File]::WriteAllText((Join-Path $here 'env.ini'), 'LARP_DLSS_RR_SCALE =')
+            [IO.File]::WriteAllText((Join-Path $here 'env.ini'), 'SCARLETT_DLSS_RR_SCALE =')
             . $envRead
             . $runtime
-            Assert-Equal $null $env:LARP_DLSS_RR_SCALE
+            Assert-Equal $null $env:SCARLETT_DLSS_RR_SCALE
         } finally {
-            foreach ($name in 'LARP_UPSCALER', 'LARP_DLSS_RR_SCALE') { [Environment]::SetEnvironmentVariable($name, $null) }
+            foreach ($name in 'SCARLETT_UPSCALER', 'SCARLETT_DLSS_RR_SCALE') { [Environment]::SetEnvironmentVariable($name, $null) }
         }
     }
 
@@ -2294,9 +2294,9 @@ try {
             foreach ($upscaler in 'dlss-rr', 'dlss') {
                 $hit = if ($upscaler -eq 'dlss-rr') { '1' } else { $null }
                 foreach ($blend in 'auto', 'off', '0', '0.5') {
-                    foreach ($name in 'LARP_RR_RT_BLEND', 'LARP_RR_HIT_DISTANCE') { [Environment]::SetEnvironmentVariable($name, $null) }
+                    foreach ($name in 'LARP_RR_RT_BLEND', 'SCARLETT_RR_HIT_DISTANCE') { [Environment]::SetEnvironmentVariable($name, $null) }
                     & $startup $upscaler $blend
-                    Assert-Equal $hit $env:LARP_RR_HIT_DISTANCE
+                    Assert-Equal $hit $env:SCARLETT_RR_HIT_DISTANCE
                     Assert-Equal $(if ($blend -eq 'auto') { $null } else { $blend }) $env:LARP_RR_RT_BLEND
                 }
             }
@@ -2304,7 +2304,7 @@ try {
             & $startup 'dlss' 'off'
             Assert-Equal 'raw' $env:LARP_RR_RT_BLEND
         } finally {
-            foreach ($name in 'LARP_RR_RT_BLEND', 'LARP_RR_HIT_DISTANCE') { [Environment]::SetEnvironmentVariable($name, $null) }
+            foreach ($name in 'LARP_RR_RT_BLEND', 'SCARLETT_RR_HIT_DISTANCE') { [Environment]::SetEnvironmentVariable($name, $null) }
         }
     }
 
@@ -2320,7 +2320,7 @@ try {
         $environmentOverrides = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
         try {
             foreach ($case in @(@('off', 'LARP_RR_RT_BLEND = 0.5', '0.5'), @('auto', 'LARP_RR_RT_BLEND = off', 'off'), @('off', 'LARP_RR_RT_BLEND =', $null))) {
-                foreach ($name in 'LARP_RR_RT_BLEND', 'LARP_RR_HIT_DISTANCE') { [Environment]::SetEnvironmentVariable($name, $null) }
+                foreach ($name in 'LARP_RR_RT_BLEND', 'SCARLETT_RR_HIT_DISTANCE') { [Environment]::SetEnvironmentVariable($name, $null) }
                 $opt = @{ rr_rt_blend = $case[0] }
                 . $rrStartup.Block
                 Assert-Equal $(if ($case[0] -eq 'auto') { $null } else { $case[0] }) $env:LARP_RR_RT_BLEND
@@ -2330,7 +2330,7 @@ try {
                 Assert-Equal $true $environmentOverrides.Contains('LARP_RR_RT_BLEND')
             }
         } finally {
-            foreach ($name in 'LARP_RR_RT_BLEND', 'LARP_RR_HIT_DISTANCE') { [Environment]::SetEnvironmentVariable($name, $null) }
+            foreach ($name in 'LARP_RR_RT_BLEND', 'SCARLETT_RR_HIT_DISTANCE') { [Environment]::SetEnvironmentVariable($name, $null) }
         }
     }
 
@@ -2354,9 +2354,9 @@ try {
         Assert-Equal $true ($rrChoice.ToString().Contains("'Off (keep game denoiser)', 'off'"))
     }
 
-    Test-Case 'Shader cache: the shared cache-v06 folder under LOCALAPPDATA, else this install''s cache-v06; a preset LARP_CACHE_DIR is kept' {
+    Test-Case 'Shader cache: the shared cache-v06 folder under LOCALAPPDATA, else this install''s cache-v06; a preset SCARLETT_CACHE_DIR is kept' {
         $tracks = Read-ScriptAst 'tracks.ps1'
-        $cacheStmt = Get-TestStatement $launch '^\$env:LARP_CACHE_DIR = Join-Path \$here'
+        $cacheStmt = Get-TestStatement $launch '^\$env:SCARLETT_CACHE_DIR = Join-Path \$here'
         Assert-Equal $true ($cacheStmt.ToString().Contains("'cache-v06'"))
         Assert-Equal $false ($launch.Extent.Text.Contains('cache-w5-experimental'))
         Assert-Equal $false ($tracks.Extent.Text.Contains('cache-w5-experimental'))
@@ -2383,48 +2383,48 @@ try {
         Assert-Equal $false (Test-Path -LiteralPath $preset)
 
         $texts = @($launch.EndBlock.Statements | ForEach-Object { $_.Extent.Text })
-        $capture = [array]::IndexOf($texts, '$presetCacheDir = [string]$env:LARP_CACHE_DIR')
+        $capture = [array]::IndexOf($texts, '$presetCacheDir = [string]$env:SCARLETT_CACHE_DIR')
         $scrub = @(0..($texts.Count - 1) | Where-Object { $texts[$_] -cmatch '^Get-ChildItem env:LARP_\* \|' })
         Assert-Equal 1 $scrub.Count
         Assert-Equal $true ($capture -ge 0 -and $capture -lt $scrub[0])
         $here = $temp
-        $env:LARP_CACHE_DIR = $preset
+        $env:SCARLETT_CACHE_DIR = $preset
         . ([scriptblock]::Create($texts[$capture]))
-        Remove-Item env:LARP_CACHE_DIR
+        Remove-Item env:SCARLETT_CACHE_DIR
         . $cacheStmt
-        Assert-Equal $fallback $env:LARP_CACHE_DIR
-        . (Get-TestStatement $launch '^if \(\$presetCacheDir\) \{ \$env:LARP_CACHE_DIR = \$presetCacheDir \}$')
-        Assert-Equal $preset $env:LARP_CACHE_DIR
+        Assert-Equal $fallback $env:SCARLETT_CACHE_DIR
+        . (Get-TestStatement $launch '^if \(\$presetCacheDir\) \{ \$env:SCARLETT_CACHE_DIR = \$presetCacheDir \}$')
+        Assert-Equal $preset $env:SCARLETT_CACHE_DIR
         $presetCacheDir = ''
         . $cacheStmt
-        . (Get-TestStatement $launch '^if \(\$presetCacheDir\) \{ \$env:LARP_CACHE_DIR = \$presetCacheDir \}$')
-        Assert-Equal $fallback $env:LARP_CACHE_DIR
-        Remove-Item env:LARP_CACHE_DIR
+        . (Get-TestStatement $launch '^if \(\$presetCacheDir\) \{ \$env:SCARLETT_CACHE_DIR = \$presetCacheDir \}$')
+        Assert-Equal $fallback $env:SCARLETT_CACHE_DIR
+        Remove-Item env:SCARLETT_CACHE_DIR
         Assert-Equal $true ($launch.Extent.Text.Contains("if (-not `$presetCacheDir) { `$cacheDir, `$cacheWhy = Select-RunCache (Join-Path `$here 'cache-v06') `$cacheDir `$cacheWhy }"))
     }
 
-    Test-Case 'NVIDIA shader heap: left alone for a preset LARP_CACHE_DIR, else set without the run''s cache folder in its environment' {
+    Test-Case 'NVIDIA shader heap: left alone for a preset SCARLETT_CACHE_DIR, else set without the run''s cache folder in its environment' {
         $heapStmt = Get-TestStatement $launch '(?s)^if \(.*Set-ShaderHeap -Yes -ExePath \$exe'
         function Test-Nvidia { $true }
         function Get-WantedShaderHeapMb { 2048 }
         function Get-ShaderHeapMb([string]$ExePath) { 0 }
         $script:heapEnv = @()
-        function Set-ShaderHeap([switch]$Yes, [string]$ExePath) { $script:heapEnv += , [string]$env:LARP_CACHE_DIR; $true }
+        function Set-ShaderHeap([switch]$Yes, [string]$ExePath) { $script:heapEnv += , [string]$env:SCARLETT_CACHE_DIR; $true }
         $tool = $false
         $onLinux = $false
         $exe = 'C:\larp\bin\larp.exe'
         $presetCacheDir = 'D:\larp-bench\waves\w1\cache'
-        $env:LARP_CACHE_DIR = $presetCacheDir
+        $env:SCARLETT_CACHE_DIR = $presetCacheDir
         . $heapStmt
         Assert-Equal 0 $script:heapEnv.Count
-        Assert-Equal $presetCacheDir $env:LARP_CACHE_DIR
+        Assert-Equal $presetCacheDir $env:SCARLETT_CACHE_DIR
         $presetCacheDir = ''
-        $env:LARP_CACHE_DIR = 'C:\fixture\AppData\Local\larp-epoch3-frontier\cache-v06'
+        $env:SCARLETT_CACHE_DIR = 'C:\fixture\AppData\Local\larp-epoch3-frontier\cache-v06'
         . $heapStmt
         Assert-Equal 1 $script:heapEnv.Count
         Assert-Equal '' $script:heapEnv[0]
-        Assert-Equal 'C:\fixture\AppData\Local\larp-epoch3-frontier\cache-v06' $env:LARP_CACHE_DIR
-        Remove-Item env:LARP_CACHE_DIR
+        Assert-Equal 'C:\fixture\AppData\Local\larp-epoch3-frontier\cache-v06' $env:SCARLETT_CACHE_DIR
+        Remove-Item env:SCARLETT_CACHE_DIR
     }
 
     Test-Case 'cache-v06 moves once into the shared cache folder: renamed on one drive, copied whole across drives' {
@@ -3505,9 +3505,9 @@ try {
         Assert-Equal '1' (Resolve-StreamPool12G $false 'default' 24576)
         Assert-Equal '' (Resolve-MimallocPurgeDelay 32768 '')
         Assert-Equal '8' (Resolve-SubrenderWorkers 32 'on')
-        # Engine owns RAM preload caps: launcher must NOT set LARP_PRELOAD_THREADS when compile_threads = default.
+        # Engine owns RAM preload caps: launcher must NOT set SCARLETT_PRELOAD_THREADS when compile_threads = default.
         $preloadStmt = Get-TestStatement $launch 'if \(\$opt\[''compile_threads''\] -ne ''default''\)'
-        Assert-Equal $true ($preloadStmt.ToString().Contains('LARP_PRELOAD_THREADS'))
+        Assert-Equal $true ($preloadStmt.ToString().Contains('SCARLETT_PRELOAD_THREADS'))
 
         foreach ($cpu in @(
             @{ Model = '13600K / 14600KF'; LPs = 20; Workers = '8' },
@@ -4050,7 +4050,7 @@ try {
 
     Test-Case 'kbm_controls, vsync, no_tearing, and background_fps validate cleanly and respect env.ini (#48, #73, #31)' {
         . (Get-TestFunction $launch 'Set-DisplayAndInputEnvironment')
-        foreach ($v in 'LARP_CONTROLS', 'LARP_VSYNC', 'LARP_NO_TEARING', 'LARP_UNFOCUSED_FPS') {
+        foreach ($v in 'SCARLETT_CONTROLS', 'SCARLETT_VSYNC', 'SCARLETT_NO_TEARING', 'SCARLETT_UNFOCUSED_FPS') {
             [Environment]::SetEnvironmentVariable($v, $null)
         }
         # Packaged defaults leave all four env vars unset (zero impact on existing presets & automated benches).
@@ -4060,12 +4060,12 @@ try {
         Assert-Equal 'default' $def.Values['no_tearing']
         Assert-Equal 'default' $def.Values['background_fps']
         Set-DisplayAndInputEnvironment $def.Values
-        Assert-Equal $null $env:LARP_CONTROLS
-        Assert-Equal $null $env:LARP_VSYNC
-        Assert-Equal $null $env:LARP_NO_TEARING
-        Assert-Equal $null $env:LARP_UNFOCUSED_FPS
+        Assert-Equal $null $env:SCARLETT_CONTROLS
+        Assert-Equal $null $env:SCARLETT_VSYNC
+        Assert-Equal $null $env:SCARLETT_NO_TEARING
+        Assert-Equal $null $env:SCARLETT_UNFOCUSED_FPS
 
-        # Explicit options export LARP_CONTROLS=mnk, LARP_VSYNC, LARP_NO_TEARING, LARP_UNFOCUSED_FPS.
+        # Explicit options export SCARLETT_CONTROLS=mnk, SCARLETT_VSYNC, SCARLETT_NO_TEARING, SCARLETT_UNFOCUSED_FPS.
         [IO.File]::WriteAllLines($optsIni, @(
             'kbm_controls = on',
             'vsync = on',
@@ -4074,13 +4074,13 @@ try {
         ))
         $onOpts = Read-TestOptions $optsIni
         Set-DisplayAndInputEnvironment $onOpts.Values
-        Assert-Equal 'mnk' $env:LARP_CONTROLS
-        Assert-Equal '1' $env:LARP_VSYNC
-        Assert-Equal '1' $env:LARP_NO_TEARING
-        Assert-Equal '15' $env:LARP_UNFOCUSED_FPS
+        Assert-Equal 'mnk' $env:SCARLETT_CONTROLS
+        Assert-Equal '1' $env:SCARLETT_VSYNC
+        Assert-Equal '1' $env:SCARLETT_NO_TEARING
+        Assert-Equal '15' $env:SCARLETT_UNFOCUSED_FPS
 
-        # Explicit off values export '0' (and kbm_controls = off leaves LARP_CONTROLS unset).
-        foreach ($v in 'LARP_CONTROLS', 'LARP_VSYNC', 'LARP_NO_TEARING', 'LARP_UNFOCUSED_FPS') {
+        # Explicit off values export '0' (and kbm_controls = off leaves SCARLETT_CONTROLS unset).
+        foreach ($v in 'SCARLETT_CONTROLS', 'SCARLETT_VSYNC', 'SCARLETT_NO_TEARING', 'SCARLETT_UNFOCUSED_FPS') {
             [Environment]::SetEnvironmentVariable($v, $null)
         }
         [IO.File]::WriteAllLines($optsIni, @(
@@ -4091,30 +4091,30 @@ try {
         ))
         $offOpts = Read-TestOptions $optsIni
         Set-DisplayAndInputEnvironment $offOpts.Values
-        Assert-Equal $null $env:LARP_CONTROLS
-        Assert-Equal '0' $env:LARP_VSYNC
-        Assert-Equal '0' $env:LARP_NO_TEARING
-        Assert-Equal '0' $env:LARP_UNFOCUSED_FPS
+        Assert-Equal $null $env:SCARLETT_CONTROLS
+        Assert-Equal '0' $env:SCARLETT_VSYNC
+        Assert-Equal '0' $env:SCARLETT_NO_TEARING
+        Assert-Equal '0' $env:SCARLETT_UNFOCUSED_FPS
 
-        # M5: shell LARP_CONTROLS override is preserved and not clobbered by kbm_controls = on.
-        $env:LARP_CONTROLS = 'auto'
+        # M5: shell SCARLETT_CONTROLS override is preserved and not clobbered by kbm_controls = on.
+        $env:SCARLETT_CONTROLS = 'auto'
         Set-DisplayAndInputEnvironment $onOpts.Values
-        Assert-Equal 'auto' $env:LARP_CONTROLS
-        Assert-Equal $true ($launch.Extent.Text.Contains("'LARP_CONTROLS'"))
+        Assert-Equal 'auto' $env:SCARLETT_CONTROLS
+        Assert-Equal $true ($launch.Extent.Text.Contains("'SCARLETT_CONTROLS'"))
 
         # env.ini takes final precedence over options.ini and shell.
         Assert-Equal $true ($launch.Extent.Text.IndexOf('Set-DisplayAndInputEnvironment $opt') -lt $launch.Extent.Text.IndexOf('Set-EnvIni (Join-Path'))
         [IO.File]::WriteAllLines($envIni, @(
-            'LARP_CONTROLS = pad',
-            'LARP_VSYNC = 1',
-            'LARP_NO_TEARING = 1',
-            'LARP_UNFOCUSED_FPS = 30'
+            'SCARLETT_CONTROLS = pad',
+            'SCARLETT_VSYNC = 1',
+            'SCARLETT_NO_TEARING = 1',
+            'SCARLETT_UNFOCUSED_FPS = 30'
         ))
         Set-EnvIni $envIni
-        Assert-Equal 'pad' $env:LARP_CONTROLS
-        Assert-Equal '1' $env:LARP_VSYNC
-        Assert-Equal '1' $env:LARP_NO_TEARING
-        Assert-Equal '30' $env:LARP_UNFOCUSED_FPS
+        Assert-Equal 'pad' $env:SCARLETT_CONTROLS
+        Assert-Equal '1' $env:SCARLETT_VSYNC
+        Assert-Equal '1' $env:SCARLETT_NO_TEARING
+        Assert-Equal '30' $env:SCARLETT_UNFOCUSED_FPS
     }
 
     Test-Case 'launcher exposes wired frame_pacing (#72) and mixed_input (#66), strips unwired $dsLabels keys, and exposes VRR/background options' {
@@ -4154,36 +4154,36 @@ try {
         Assert-Equal $true ($mixedAt -gt $inputStart)
     }
 
-    Test-Case 'opt-in default-OFF DLC toggles and owned_addons export LARP_OWNED only when set (#23)' {
+    Test-Case 'opt-in default-OFF DLC toggles and owned_addons export SCARLETT_OWNED only when set (#23)' {
         . (Get-TestFunction $launch 'Resolve-OwnedAddons')
         . (Get-TestFunction $launch 'Set-OwnedAddonsEnvironment')
-        [Environment]::SetEnvironmentVariable('LARP_OWNED', $null)
+        [Environment]::SetEnvironmentVariable('SCARLETT_OWNED', $null)
 
-        # Default packaged options never enable any DLC and leave LARP_OWNED unset.
+        # Default packaged options never enable any DLC and leave SCARLETT_OWNED unset.
         $def = Read-TestOptions $bundled
         Assert-Equal 'none' $def.Values['owned_addons']
         Set-OwnedAddonsEnvironment $def.Values
-        Assert-Equal $null $env:LARP_OWNED
+        Assert-Equal $null $env:SCARLETT_OWNED
 
         # Explicit owned_addons deduplicates and uppercases store product IDs.
-        [Environment]::SetEnvironmentVariable('LARP_OWNED', $null)
+        [Environment]::SetEnvironmentVariable('SCARLETT_OWNED', $null)
         [IO.File]::WriteAllLines($optsIni, @(
             'owned_addons = 9example0001,9custom12345,9EXAMPLE0001'
         ))
         Set-OwnedAddonsEnvironment (Read-TestOptions $optsIni).Values
-        Assert-Equal '9EXAMPLE0001,9CUSTOM12345' $env:LARP_OWNED
+        Assert-Equal '9EXAMPLE0001,9CUSTOM12345' $env:SCARLETT_OWNED
 
-        # Shell LARP_OWNED is preserved and not overwritten by options.ini; env.ini still takes final precedence.
-        $env:LARP_OWNED = '9SHELL000001'
+        # Shell SCARLETT_OWNED is preserved and not overwritten by options.ini; env.ini still takes final precedence.
+        $env:SCARLETT_OWNED = '9SHELL000001'
         Set-OwnedAddonsEnvironment (Read-TestOptions $optsIni).Values
-        Assert-Equal '9SHELL000001' $env:LARP_OWNED
+        Assert-Equal '9SHELL000001' $env:SCARLETT_OWNED
         Assert-Equal $true ($launch.Extent.Text.IndexOf('Set-OwnedAddonsEnvironment $opt') -lt $launch.Extent.Text.IndexOf('Set-EnvIni (Join-Path'))
-        [IO.File]::WriteAllText($envIni, 'LARP_OWNED = 9ENVINI00001')
+        [IO.File]::WriteAllText($envIni, 'SCARLETT_OWNED = 9ENVINI00001')
         Set-EnvIni $envIni
-        Assert-Equal '9ENVINI00001' $env:LARP_OWNED
-        [IO.File]::WriteAllText($envIni, 'LARP_OWNED =')
+        Assert-Equal '9ENVINI00001' $env:SCARLETT_OWNED
+        [IO.File]::WriteAllText($envIni, 'SCARLETT_OWNED =')
         Set-EnvIni $envIni
-        Assert-Equal $null $env:LARP_OWNED
+        Assert-Equal $null $env:SCARLETT_OWNED
 
         # UI controls default off/none and explain content must already exist in game files.
         $text = $launcher.Extent.Text
@@ -4191,7 +4191,7 @@ try {
         Assert-Equal $true ($text.Contains('Only activates content already in your game files'))
     }
 
-    Test-Case 'frame pacing options export LARP_FRAME_PACING and LARP_FRAME_PACING_FPS cleanly (#72)' {
+    Test-Case 'frame pacing options export SCARLETT_FRAME_PACING and SCARLETT_FRAME_PACING_FPS cleanly (#72)' {
         . (Get-TestFunction $launch 'Set-FramePacingEnvironment')
         try {
             # Default packaged options leave both unset (cap mode).
@@ -4199,208 +4199,208 @@ try {
             Assert-Equal 'cap' $def.Values['frame_pacing']
             Assert-Equal 'auto' $def.Values['pacing_fps']
             Set-FramePacingEnvironment $def.Values
-            Assert-Equal $null $env:LARP_FRAME_PACING
-            Assert-Equal $null $env:LARP_FRAME_PACING_FPS
+            Assert-Equal $null $env:SCARLETT_FRAME_PACING
+            Assert-Equal $null $env:SCARLETT_FRAME_PACING_FPS
 
-            # Smooth mode exports LARP_FRAME_PACING=smooth and leaves FPS unset.
+            # Smooth mode exports SCARLETT_FRAME_PACING=smooth and leaves FPS unset.
             [IO.File]::WriteAllLines($optsIni, @('frame_pacing = smooth', 'pacing_fps = 60'))
             Set-FramePacingEnvironment (Read-TestOptions $optsIni).Values
-            Assert-Equal 'smooth' $env:LARP_FRAME_PACING
-            Assert-Equal $null $env:LARP_FRAME_PACING_FPS
+            Assert-Equal 'smooth' $env:SCARLETT_FRAME_PACING
+            Assert-Equal $null $env:SCARLETT_FRAME_PACING_FPS
 
-            # Static mode with auto exports LARP_FRAME_PACING=static only.
-            [Environment]::SetEnvironmentVariable('LARP_FRAME_PACING', $null)
+            # Static mode with auto exports SCARLETT_FRAME_PACING=static only.
+            [Environment]::SetEnvironmentVariable('SCARLETT_FRAME_PACING', $null)
             [IO.File]::WriteAllLines($optsIni, @('frame_pacing = static', 'pacing_fps = auto'))
             Set-FramePacingEnvironment (Read-TestOptions $optsIni).Values
-            Assert-Equal 'static' $env:LARP_FRAME_PACING
-            Assert-Equal $null $env:LARP_FRAME_PACING_FPS
+            Assert-Equal 'static' $env:SCARLETT_FRAME_PACING
+            Assert-Equal $null $env:SCARLETT_FRAME_PACING_FPS
 
-            # Static mode with numeric FPS exports both LARP_FRAME_PACING=static and LARP_FRAME_PACING_FPS.
-            [Environment]::SetEnvironmentVariable('LARP_FRAME_PACING', $null)
+            # Static mode with numeric FPS exports both SCARLETT_FRAME_PACING=static and SCARLETT_FRAME_PACING_FPS.
+            [Environment]::SetEnvironmentVariable('SCARLETT_FRAME_PACING', $null)
             [IO.File]::WriteAllLines($optsIni, @('frame_pacing = static', 'pacing_fps = 59.94'))
             Set-FramePacingEnvironment (Read-TestOptions $optsIni).Values
-            Assert-Equal 'static' $env:LARP_FRAME_PACING
-            Assert-Equal '59.94' $env:LARP_FRAME_PACING_FPS
+            Assert-Equal 'static' $env:SCARLETT_FRAME_PACING
+            Assert-Equal '59.94' $env:SCARLETT_FRAME_PACING_FPS
 
             # Pre-set shell overrides are preserved, while env.ini wins last.
-            $env:LARP_FRAME_PACING = 'smooth'
-            $env:LARP_FRAME_PACING_FPS = '72'
+            $env:SCARLETT_FRAME_PACING = 'smooth'
+            $env:SCARLETT_FRAME_PACING_FPS = '72'
             [IO.File]::WriteAllLines($optsIni, @('frame_pacing = static', 'pacing_fps = 60'))
             Set-FramePacingEnvironment (Read-TestOptions $optsIni).Values
-            Assert-Equal 'smooth' $env:LARP_FRAME_PACING
-            Assert-Equal '72' $env:LARP_FRAME_PACING_FPS
+            Assert-Equal 'smooth' $env:SCARLETT_FRAME_PACING
+            Assert-Equal '72' $env:SCARLETT_FRAME_PACING_FPS
             Assert-Equal $true ($launch.Extent.Text.IndexOf('Set-FramePacingEnvironment $opt') -lt $launch.Extent.Text.IndexOf('Set-EnvIni (Join-Path'))
-            [IO.File]::WriteAllLines($envIni, @('LARP_FRAME_PACING = cap', 'LARP_FRAME_PACING_FPS ='))
+            [IO.File]::WriteAllLines($envIni, @('SCARLETT_FRAME_PACING = cap', 'SCARLETT_FRAME_PACING_FPS ='))
             Set-EnvIni $envIni
-            Assert-Equal 'cap' $env:LARP_FRAME_PACING
-            Assert-Equal $null $env:LARP_FRAME_PACING_FPS
+            Assert-Equal 'cap' $env:SCARLETT_FRAME_PACING
+            Assert-Equal $null $env:SCARLETT_FRAME_PACING_FPS
         } finally {
-            [Environment]::SetEnvironmentVariable('LARP_FRAME_PACING', $null)
-            [Environment]::SetEnvironmentVariable('LARP_FRAME_PACING_FPS', $null)
+            [Environment]::SetEnvironmentVariable('SCARLETT_FRAME_PACING', $null)
+            [Environment]::SetEnvironmentVariable('SCARLETT_FRAME_PACING_FPS', $null)
         }
     }
 
-    Test-Case 'LARP_FRAME_CAP passes the inherited filter, stays unset by default and from a dormant options.ini line, and env.ini decides last' {
+    Test-Case 'SCARLETT_FRAME_CAP passes the inherited filter, stays unset by default and from a dormant options.ini line, and env.ini decides last' {
         $filter = Get-TestStatement $launch '^Get-ChildItem env:LARP_\*'
         $runtimeDefaults = @{}
-        Get-ChildItem env:LARP_* | Where-Object Name -NotIn 'LARP_FRAME_CAP', 'LARP_ZZ_FILTER_PROBE' | ForEach-Object { $runtimeDefaults[$_.Name] = $true }
+        Get-ChildItem env:LARP_* | Where-Object Name -NotIn 'SCARLETT_FRAME_CAP', 'SCARLETT_ZZ_FILTER_PROBE' | ForEach-Object { $runtimeDefaults[$_.Name] = $true }
         try {
-            $env:LARP_FRAME_CAP = '144.5'
-            $env:LARP_ZZ_FILTER_PROBE = '1'
+            $env:SCARLETT_FRAME_CAP = '144.5'
+            $env:SCARLETT_ZZ_FILTER_PROBE = '1'
             . $filter
-            Assert-Equal '144.5' $env:LARP_FRAME_CAP
-            Assert-Equal $null $env:LARP_ZZ_FILTER_PROBE
+            Assert-Equal '144.5' $env:SCARLETT_FRAME_CAP
+            Assert-Equal $null $env:SCARLETT_ZZ_FILTER_PROBE
 
-            [Environment]::SetEnvironmentVariable('LARP_FRAME_CAP', $null)
+            [Environment]::SetEnvironmentVariable('SCARLETT_FRAME_CAP', $null)
             . $filter
-            Assert-Equal $null $env:LARP_FRAME_CAP
+            Assert-Equal $null $env:SCARLETT_FRAME_CAP
 
             [IO.File]::WriteAllLines($optsIni, @('frame_cap = 120'))
             $dormant = Read-TestOptions $optsIni
             Assert-Equal '120' $dormant.Values['frame_cap']
             . $filter
-            [IO.File]::WriteAllLines($envIni, @('LARP_VSYNC = 1'))
+            [IO.File]::WriteAllLines($envIni, @('SCARLETT_VSYNC = 1'))
             Set-EnvIni $envIni
-            Assert-Equal $null $env:LARP_FRAME_CAP
+            Assert-Equal $null $env:SCARLETT_FRAME_CAP
             $writers = $launch.FindAll({
                 param($node)
-                $node -is [AssignmentStatementAst] -and $node.Left.Extent.Text -match 'LARP_FRAME_CAP'
+                $node -is [AssignmentStatementAst] -and $node.Left.Extent.Text -match 'SCARLETT_FRAME_CAP'
             }, $true)
             Assert-Equal 0 @($writers).Count
 
-            $env:LARP_FRAME_CAP = '60'
+            $env:SCARLETT_FRAME_CAP = '60'
             . $filter
-            [IO.File]::WriteAllLines($envIni, @('LARP_FRAME_CAP = auto'))
+            [IO.File]::WriteAllLines($envIni, @('SCARLETT_FRAME_CAP = auto'))
             Set-EnvIni $envIni
-            Assert-Equal 'auto' $env:LARP_FRAME_CAP
-            [IO.File]::WriteAllLines($envIni, @('LARP_FRAME_CAP ='))
+            Assert-Equal 'auto' $env:SCARLETT_FRAME_CAP
+            [IO.File]::WriteAllLines($envIni, @('SCARLETT_FRAME_CAP ='))
             Set-EnvIni $envIni
-            Assert-Equal $null $env:LARP_FRAME_CAP
+            Assert-Equal $null $env:SCARLETT_FRAME_CAP
             Assert-Equal $true ($launch.Extent.Text.IndexOf($filter.ToString()) -lt $launch.Extent.Text.IndexOf('Set-EnvIni (Join-Path'))
         } finally {
-            [Environment]::SetEnvironmentVariable('LARP_FRAME_CAP', $null)
-            [Environment]::SetEnvironmentVariable('LARP_ZZ_FILTER_PROBE', $null)
-            [Environment]::SetEnvironmentVariable('LARP_VSYNC', $null)
+            [Environment]::SetEnvironmentVariable('SCARLETT_FRAME_CAP', $null)
+            [Environment]::SetEnvironmentVariable('SCARLETT_ZZ_FILTER_PROBE', $null)
+            [Environment]::SetEnvironmentVariable('SCARLETT_VSYNC', $null)
         }
     }
 
     Test-Case 'opt-in flicker and RR denoiser A/B overrides pass the inherited filter and stay unset by default' {
         $filter = Get-TestStatement $launch '^Get-ChildItem env:LARP_\*'
         $kept = [ordered]@{
-            LARP_RR_DENOISER = 'stock'
-            LARP_DLSS_JITTER_32 = '1'
-            LARP_SECONDARY_MIP_BIAS = '-0.5'
-            LARP_ALLOW_TREE_TESSELLATION = '1'
+            SCARLETT_RR_DENOISER = 'stock'
+            SCARLETT_DLSS_JITTER_32 = '1'
+            SCARLETT_SECONDARY_MIP_BIAS = '-0.5'
+            SCARLETT_ALLOW_TREE_TESSELLATION = '1'
         }
         $runtimeDefaults = @{}
-        Get-ChildItem env:LARP_* | Where-Object Name -NotIn (@($kept.Keys) + 'LARP_ZZ_FILTER_PROBE') | ForEach-Object { $runtimeDefaults[$_.Name] = $true }
+        Get-ChildItem env:LARP_* | Where-Object Name -NotIn (@($kept.Keys) + 'SCARLETT_ZZ_FILTER_PROBE') | ForEach-Object { $runtimeDefaults[$_.Name] = $true }
         try {
             foreach ($name in $kept.Keys) { [Environment]::SetEnvironmentVariable($name, $kept[$name]) }
-            $env:LARP_ZZ_FILTER_PROBE = '1'
+            $env:SCARLETT_ZZ_FILTER_PROBE = '1'
             . $filter
             foreach ($name in $kept.Keys) { Assert-Equal $kept[$name] ([Environment]::GetEnvironmentVariable($name)) }
-            Assert-Equal $null $env:LARP_ZZ_FILTER_PROBE
+            Assert-Equal $null $env:SCARLETT_ZZ_FILTER_PROBE
 
             foreach ($name in $kept.Keys) { [Environment]::SetEnvironmentVariable($name, $null) }
             . $filter
             foreach ($name in $kept.Keys) { Assert-Equal $null ([Environment]::GetEnvironmentVariable($name)) }
         } finally {
             foreach ($name in $kept.Keys) { [Environment]::SetEnvironmentVariable($name, $null) }
-            [Environment]::SetEnvironmentVariable('LARP_ZZ_FILTER_PROBE', $null)
+            [Environment]::SetEnvironmentVariable('SCARLETT_ZZ_FILTER_PROBE', $null)
         }
     }
 
     Test-Case 'perf A/B overrides for the bind plan, frame ring, DSP, Opus cache and copy paths pass the inherited filter and stay unset by default' {
         $filter = Get-TestStatement $launch '^Get-ChildItem env:LARP_\*'
         $kept = [ordered]@{
-            LARP_BIND_PLAN = '0'
-            LARP_FRAME_RING_PAGES = '8'
-            LARP_FRAME_RING_PAGE_KB = '256'
-            LARP_DSP_SILENCE_SKIP = '1'
-            LARP_DSP_FAST = '1'
-            LARP_OPUS_CACHE = '1'
-            LARP_OPUS_CACHE_MB = '64'
-            LARP_SAFECOPY_VEX128 = '1'
-            LARP_STAGED_MEMO = '0'
-            LARP_DESC_BATCH_32 = '0'
-            LARP_CONST_RAW_SRV_CACHE = '0'
-            LARP_PLACED_WORDS_FAST = '0'
-            LARP_DSTORAGE_ZLIB_PERSIST = '1'
-            LARP_ASYNC_PRELUDE_SPLIT = '0'
-            LARP_DSTORAGE_ZLIB_CAP_MB = '512'
-            LARP_KEEP_MIN_FREE_MB = '4096'
+            SCARLETT_BIND_PLAN = '0'
+            SCARLETT_FRAME_RING_PAGES = '8'
+            SCARLETT_FRAME_RING_PAGE_KB = '256'
+            SCARLETT_DSP_SILENCE_SKIP = '1'
+            SCARLETT_DSP_FAST = '1'
+            SCARLETT_OPUS_CACHE = '1'
+            SCARLETT_OPUS_CACHE_MB = '64'
+            SCARLETT_SAFECOPY_VEX128 = '1'
+            SCARLETT_STAGED_MEMO = '0'
+            SCARLETT_DESC_BATCH_32 = '0'
+            SCARLETT_CONST_RAW_SRV_CACHE = '0'
+            SCARLETT_PLACED_WORDS_FAST = '0'
+            SCARLETT_DSTORAGE_ZLIB_PERSIST = '1'
+            SCARLETT_ASYNC_PRELUDE_SPLIT = '0'
+            SCARLETT_DSTORAGE_ZLIB_CAP_MB = '512'
+            SCARLETT_KEEP_MIN_FREE_MB = '4096'
             LARP_RT_NVAPI_NATIVE = '0'
-            LARP_RT_NVAPI_ELIDE_COPIES = '0'
+            SCARLETT_RT_NVAPI_ELIDE_COPIES = '0'
             LARP_RR_RT_BLEND = '0.5'
-            LARP_SYSDEP_WAIT_MODE = 'futex'
-            LARP_SPLIT_CARD = '0'
-            LARP_COPY_SLAB = '0'
-            LARP_COPY_SLAB_REUSE = '0'
-            LARP_COPY_SLAB_BINS = '0'
-            LARP_COPY_SLAB_BUDGET = '0'
-            LARP_BIND_SPARE_TRIM = '0'
-            LARP_NATIVE_SETTINGS = '0'
+            SCARLETT_SYSDEP_WAIT_MODE = 'futex'
+            SCARLETT_SPLIT_CARD = '0'
+            SCARLETT_COPY_SLAB = '0'
+            SCARLETT_COPY_SLAB_REUSE = '0'
+            SCARLETT_COPY_SLAB_BINS = '0'
+            SCARLETT_COPY_SLAB_BUDGET = '0'
+            SCARLETT_BIND_SPARE_TRIM = '0'
+            SCARLETT_NATIVE_SETTINGS = '0'
         }
         try {
             foreach ($name in $kept.Keys) { [Environment]::SetEnvironmentVariable($name, $kept[$name]) }
-            $env:LARP_ZZ_FILTER_PROBE = '1'
+            $env:SCARLETT_ZZ_FILTER_PROBE = '1'
             . $filter
             foreach ($name in $kept.Keys) { Assert-Equal $kept[$name] ([Environment]::GetEnvironmentVariable($name)) }
-            Assert-Equal $null $env:LARP_ZZ_FILTER_PROBE
+            Assert-Equal $null $env:SCARLETT_ZZ_FILTER_PROBE
 
             foreach ($name in $kept.Keys) { [Environment]::SetEnvironmentVariable($name, $null) }
             . $filter
             foreach ($name in $kept.Keys) { Assert-Equal $null ([Environment]::GetEnvironmentVariable($name)) }
         } finally {
             foreach ($name in $kept.Keys) { [Environment]::SetEnvironmentVariable($name, $null) }
-            [Environment]::SetEnvironmentVariable('LARP_ZZ_FILTER_PROBE', $null)
+            [Environment]::SetEnvironmentVariable('SCARLETT_ZZ_FILTER_PROBE', $null)
         }
     }
 
-    Test-Case 'LARP_CORES passes the inherited filter and stays unset by default' {
+    Test-Case 'SCARLETT_CORES passes the inherited filter and stays unset by default' {
         $filter = Get-TestStatement $launch '^Get-ChildItem env:LARP_\*'
         $runtimeDefaults = @{}
-        Get-ChildItem env:LARP_* | Where-Object Name -NE 'LARP_CORES' | ForEach-Object { $runtimeDefaults[$_.Name] = $true }
+        Get-ChildItem env:LARP_* | Where-Object Name -NE 'SCARLETT_CORES' | ForEach-Object { $runtimeDefaults[$_.Name] = $true }
         try {
-            $env:LARP_CORES = 'tiers'
+            $env:SCARLETT_CORES = 'tiers'
             . $filter
-            Assert-Equal 'tiers' $env:LARP_CORES
-            [Environment]::SetEnvironmentVariable('LARP_CORES', $null)
+            Assert-Equal 'tiers' $env:SCARLETT_CORES
+            [Environment]::SetEnvironmentVariable('SCARLETT_CORES', $null)
             . $filter
-            Assert-Equal $null $env:LARP_CORES
+            Assert-Equal $null $env:SCARLETT_CORES
         } finally {
-            [Environment]::SetEnvironmentVariable('LARP_CORES', $null)
+            [Environment]::SetEnvironmentVariable('SCARLETT_CORES', $null)
         }
     }
 
-    Test-Case 'mixed_input defaults on leaving LARP_MIXED_INPUT unset for F10 mutability, exports 0 on off, and honors shell/env.ini (#66)' {
+    Test-Case 'mixed_input defaults on leaving SCARLETT_MIXED_INPUT unset for F10 mutability, exports 0 on off, and honors shell/env.ini (#66)' {
         . (Get-TestFunction $launch 'Set-DisplayAndInputEnvironment')
         try {
-            [Environment]::SetEnvironmentVariable('LARP_MIXED_INPUT', $null)
+            [Environment]::SetEnvironmentVariable('SCARLETT_MIXED_INPUT', $null)
             $def = Read-TestOptions $bundled
             Assert-Equal 'on' $def.Values['mixed_input']
             Set-DisplayAndInputEnvironment $def.Values
-            Assert-Equal $null $env:LARP_MIXED_INPUT
+            Assert-Equal $null $env:SCARLETT_MIXED_INPUT
 
             [IO.File]::WriteAllText($optsIni, 'mixed_input = off')
             Set-DisplayAndInputEnvironment (Read-TestOptions $optsIni).Values
-            Assert-Equal '0' $env:LARP_MIXED_INPUT
+            Assert-Equal '0' $env:SCARLETT_MIXED_INPUT
 
             # Pre-set shell value preserved.
-            $env:LARP_MIXED_INPUT = '1'
+            $env:SCARLETT_MIXED_INPUT = '1'
             Set-DisplayAndInputEnvironment (Read-TestOptions $optsIni).Values
-            Assert-Equal '1' $env:LARP_MIXED_INPUT
+            Assert-Equal '1' $env:SCARLETT_MIXED_INPUT
 
             # env.ini takes final precedence.
-            [IO.File]::WriteAllText($envIni, 'LARP_MIXED_INPUT = 0')
+            [IO.File]::WriteAllText($envIni, 'SCARLETT_MIXED_INPUT = 0')
             Set-EnvIni $envIni
-            Assert-Equal '0' $env:LARP_MIXED_INPUT
+            Assert-Equal '0' $env:SCARLETT_MIXED_INPUT
         } finally {
-            [Environment]::SetEnvironmentVariable('LARP_MIXED_INPUT', $null)
-            [Environment]::SetEnvironmentVariable('LARP_CONTROLS', $null)
-            [Environment]::SetEnvironmentVariable('LARP_VSYNC', $null)
-            [Environment]::SetEnvironmentVariable('LARP_NO_TEARING', $null)
-            [Environment]::SetEnvironmentVariable('LARP_UNFOCUSED_FPS', $null)
+            [Environment]::SetEnvironmentVariable('SCARLETT_MIXED_INPUT', $null)
+            [Environment]::SetEnvironmentVariable('SCARLETT_CONTROLS', $null)
+            [Environment]::SetEnvironmentVariable('SCARLETT_VSYNC', $null)
+            [Environment]::SetEnvironmentVariable('SCARLETT_NO_TEARING', $null)
+            [Environment]::SetEnvironmentVariable('SCARLETT_UNFOCUSED_FPS', $null)
         }
     }
 
@@ -4565,10 +4565,10 @@ try {
         $launcherIni = Join-Path $customLauncherDir 'launcher.ini'
         $iniContents = "cache_dir=must-ignore`ndata_dir=$($data.Replace('\', '\\'))`n"
         [IO.File]::WriteAllText($launcherIni, $iniContents)
-        $oldLocal = $env:LOCALAPPDATA; $oldLauncher = $env:LARP_LAUNCHER_DIR
+        $oldLocal = $env:LOCALAPPDATA; $oldLauncher = $env:SCARLETT_LAUNCHER_DIR
         try {
             $env:LOCALAPPDATA = $local
-            [Environment]::SetEnvironmentVariable('LARP_LAUNCHER_DIR', $null)
+            [Environment]::SetEnvironmentVariable('SCARLETT_LAUNCHER_DIR', $null)
             $detected = @(Find-LarpSaves $frontier '' | Where-Object Path -eq $title)
             Assert-Equal 1 $detected.Count
             Assert-Equal 'Custom launcher data folder' $detected[0].Build
@@ -4581,11 +4581,11 @@ try {
 
             $customLauncher = Join-Path $fixture 'custom launcher state'
             Move-Item -LiteralPath $customLauncherDir -Destination $customLauncher
-            $env:LARP_LAUNCHER_DIR = $customLauncher
+            $env:SCARLETT_LAUNCHER_DIR = $customLauncher
             Assert-Equal 1 @(Find-LarpSaves $frontier '' | Where-Object Path -eq $title).Count
         } finally {
             [Environment]::SetEnvironmentVariable('LOCALAPPDATA', $oldLocal)
-            [Environment]::SetEnvironmentVariable('LARP_LAUNCHER_DIR', $oldLauncher)
+            [Environment]::SetEnvironmentVariable('SCARLETT_LAUNCHER_DIR', $oldLauncher)
         }
     }
 
@@ -4623,7 +4623,7 @@ try {
         $script:savedLauncherOptions = (Read-Options)
         $script:presetGameRows = $false
         $script:userSupersededPreset = $false
-        $hdrEnv = @('LARP_HDR', 'LARP_HDR_AUTO', 'LARP_HDR_PAPER_WHITE', 'LARP_HDR_MAX_NITS', 'LARP_HDR_TONEMAP')
+        $hdrEnv = @('SCARLETT_HDR', 'SCARLETT_HDR_AUTO', 'SCARLETT_HDR_PAPER_WHITE', 'SCARLETT_HDR_MAX_NITS', 'SCARLETT_HDR_TONEMAP')
         try {
             $wizardClick = $launcher.Find({
                 param($node)
@@ -4638,11 +4638,11 @@ try {
             Assert-Equal $false (Test-Path -LiteralPath $gameIni)
             Assert-Equal 'on' (Read-Options)['hdr']
             Set-HdrEnvironment (Read-TestOptions $ini).Values
-            Assert-Equal '1' $env:LARP_HDR
-            Assert-Equal '0' $env:LARP_HDR_AUTO
-            Assert-Equal '250' $env:LARP_HDR_PAPER_WHITE
-            Assert-Equal '1000' $env:LARP_HDR_MAX_NITS
-            Assert-Equal 'aces' $env:LARP_HDR_TONEMAP
+            Assert-Equal '1' $env:SCARLETT_HDR
+            Assert-Equal '0' $env:SCARLETT_HDR_AUTO
+            Assert-Equal '250' $env:SCARLETT_HDR_PAPER_WHITE
+            Assert-Equal '1000' $env:SCARLETT_HDR_MAX_NITS
+            Assert-Equal 'aces' $env:SCARLETT_HDR_TONEMAP
 
             $choices['hdr'].SelectedIndex = 0
             Update-HdrGroup
@@ -4651,17 +4651,17 @@ try {
             Assert-Equal $true (Save-Choices)
             foreach ($name in $hdrEnv) { [Environment]::SetEnvironmentVariable($name, $null) }
             Set-HdrEnvironment (Read-TestOptions $ini).Values
-            Assert-Equal $null $env:LARP_HDR
+            Assert-Equal $null $env:SCARLETT_HDR
 
-            $env:LARP_HDR = '1'
+            $env:SCARLETT_HDR = '1'
             $runtimeDefaults = @{}
-            function Get-ChildItem { Get-Item Env:LARP_HDR }
+            function Get-ChildItem { Get-Item Env:SCARLETT_HDR }
             . (Get-TestStatement $launch '^Get-ChildItem env:LARP_\*')
             Set-HdrEnvironment (Read-TestOptions $ini).Values
-            Assert-Equal '1' $env:LARP_HDR
-            [IO.File]::WriteAllText($envIni, 'LARP_HDR = 0')
+            Assert-Equal '1' $env:SCARLETT_HDR
+            [IO.File]::WriteAllText($envIni, 'SCARLETT_HDR = 0')
             Set-EnvIni $envIni
-            Assert-Equal '0' $env:LARP_HDR
+            Assert-Equal '0' $env:SCARLETT_HDR
         } finally {
             foreach ($name in $hdrEnv) { [Environment]::SetEnvironmentVariable($name, $null) }
         }
@@ -4711,24 +4711,24 @@ try {
         }
     }
 
-    Test-Case 'HDR calibration sets LARP_HDR_SHOTS unconditionally and detects same-count shot changes (#94)' {
-        $hdrStmt = Get-TestStatement $launch '^if \(-not \$env:LARP_HDR_SHOTS\)'
+    Test-Case 'HDR calibration sets SCARLETT_HDR_SHOTS unconditionally and detects same-count shot changes (#94)' {
+        $hdrStmt = Get-TestStatement $launch '^if \(-not \$env:SCARLETT_HDR_SHOTS\)'
         $here = Join-Path $temp 'hdr-install'
         New-Item -ItemType Directory -Force (Join-Path $here 'hdrcalibration') | Out-Null
         try {
-            [Environment]::SetEnvironmentVariable('LARP_HDR_SHOTS', $null)
+            [Environment]::SetEnvironmentVariable('SCARLETT_HDR_SHOTS', $null)
             . $hdrStmt
-            Assert-Equal (Join-Path $here 'hdrcalibration') $env:LARP_HDR_SHOTS
+            Assert-Equal (Join-Path $here 'hdrcalibration') $env:SCARLETT_HDR_SHOTS
 
-            # Pre-set shell LARP_HDR_SHOTS is preserved; env.ini overrides.
-            $env:LARP_HDR_SHOTS = 'D:\custom-hdr'
+            # Pre-set shell SCARLETT_HDR_SHOTS is preserved; env.ini overrides.
+            $env:SCARLETT_HDR_SHOTS = 'D:\custom-hdr'
             . $hdrStmt
-            Assert-Equal 'D:\custom-hdr' $env:LARP_HDR_SHOTS
-            [IO.File]::WriteAllText($envIni, 'LARP_HDR_SHOTS = E:\env-hdr')
+            Assert-Equal 'D:\custom-hdr' $env:SCARLETT_HDR_SHOTS
+            [IO.File]::WriteAllText($envIni, 'SCARLETT_HDR_SHOTS = E:\env-hdr')
             Set-EnvIni $envIni
-            Assert-Equal 'E:\env-hdr' $env:LARP_HDR_SHOTS
+            Assert-Equal 'E:\env-hdr' $env:SCARLETT_HDR_SHOTS
         } finally {
-            [Environment]::SetEnvironmentVariable('LARP_HDR_SHOTS', $null)
+            [Environment]::SetEnvironmentVariable('SCARLETT_HDR_SHOTS', $null)
         }
 
         $hdrAst = Read-ScriptAst 'hdrshots.ps1'
@@ -4805,20 +4805,20 @@ try {
                 [IO.File]::WriteAllText($dll, '')
                 foreach ($gpuName in 'NVIDIA GeForce RTX 3090', 'NVIDIA GeForce RTX 4070 SUPER') {
                     foreach ($multiplier in '3x', '4x') {
-                        Remove-Item Env:LARP_MFG_UNLOCKER, Env:LARP_FRAME_GENERATOR, Env:LARP_FG_BACKEND -ErrorAction SilentlyContinue
+                        Remove-Item Env:SCARLETT_MFG_UNLOCKER, Env:SCARLETT_FRAME_GENERATOR, Env:SCARLETT_FG_BACKEND -ErrorAction SilentlyContinue
                         [IO.File]::WriteAllLines($fgIni, @("frame_generation = $multiplier", 'frame_generator = dlss'))
                         Assert-Equal $true (Test-MfgUnlockerAvailable $gpuName $binDir)
                         Set-ControllerAndMfgEnvironment $options $binDir
-                        Assert-Equal '1' $env:LARP_MFG_UNLOCKER
+                        Assert-Equal '1' $env:SCARLETT_MFG_UNLOCKER
                         Set-FrameGenerationEnvironment $options $fgIni $binDir $gpuName $false $emptyOverrides
-                        Assert-Equal $null $env:LARP_FRAME_GENERATOR
+                        Assert-Equal $null $env:SCARLETT_FRAME_GENERATOR
                         Assert-Equal 'dlss' (Get-GameFrameGenSettings $fgIni).FrameGenerator
                         Assert-Equal $multiplier (Get-GameFrameGenSettings $fgIni).FrameGeneration
 
                         # On RTX 30, the unlocked automatic choice also bypasses the fallback.
                         [IO.File]::WriteAllLines($fgIni, @("frame_generation = $multiplier", 'frame_generator = default'))
                         Set-FrameGenerationEnvironment $options $fgIni $binDir $gpuName $false $emptyOverrides
-                        Assert-Equal $null $env:LARP_FRAME_GENERATOR
+                        Assert-Equal $null $env:SCARLETT_FRAME_GENERATOR
                     }
                 }
                 Remove-Item -LiteralPath $dll
@@ -4827,16 +4827,16 @@ try {
             $options['mfg_unlocker'] = 'off'
             [IO.File]::WriteAllText((Join-Path $binDir 'winmm.dll'), '')
             Set-ControllerAndMfgEnvironment $options $binDir
-            Assert-Equal '0' $env:LARP_MFG_UNLOCKER
+            Assert-Equal '0' $env:SCARLETT_MFG_UNLOCKER
             Set-FrameGenerationEnvironment $options $fgIni $binDir 'NVIDIA GeForce RTX 3090' $false $emptyOverrides
-            Assert-Equal 'mvfg' $env:LARP_FRAME_GENERATOR
-            Remove-Item Env:LARP_FRAME_GENERATOR
+            Assert-Equal 'mvfg' $env:SCARLETT_FRAME_GENERATOR
+            Remove-Item Env:SCARLETT_FRAME_GENERATOR
             $options['mfg_unlocker'] = 'on'
             Set-ControllerAndMfgEnvironment $options $binDir
             Set-FrameGenerationEnvironment $options $fgIni $binDir 'NVIDIA GeForce RTX 3090' $false $emptyOverrides
-            Assert-Equal $null $env:LARP_FRAME_GENERATOR
+            Assert-Equal $null $env:SCARLETT_FRAME_GENERATOR
         } finally {
-            Remove-Item Env:LARP_MFG_UNLOCKER, Env:LARP_FG_BACKEND, Env:LARP_FRAME_GENERATOR -ErrorAction SilentlyContinue
+            Remove-Item Env:SCARLETT_MFG_UNLOCKER, Env:SCARLETT_FG_BACKEND, Env:SCARLETT_FRAME_GENERATOR -ErrorAction SilentlyContinue
         }
     }
 
@@ -4924,33 +4924,33 @@ try {
         $mfgDll = Join-Path $temp 'custom-MFGUnlocker.dll'
         [IO.File]::WriteAllText($mfgDll, '')
         $cases = @(
-            @{ Lines = @('LARP_MFG_UNLOCKER = 0', 'LARP_MFG_UNLOCKER = true # enable'); Expected = $null },
-            @{ Lines = @('LARP_MFG_UNLOCKER = true', 'LARP_MFG_UNLOCKER = off'); Expected = 'mvfg' },
-            @{ Lines = @('LARP_MFG_UNLOCKER = true', 'LARP_MFG_UNLOCKER ='); Expected = 'mvfg' },
-            @{ Lines = @("LARP_MFG_UNLOCKER_DLL = $mfgDll"); Expected = $null },
-            @{ Lines = @('LARP_FRAME_GENERATOR = fsr'); Expected = 'fsr' },
-            @{ Lines = @('LARP_FRAME_GENERATOR = dlss', 'LARP_FRAME_GENERATOR ='); Expected = $null }
+            @{ Lines = @('SCARLETT_MFG_UNLOCKER = 0', 'SCARLETT_MFG_UNLOCKER = true # enable'); Expected = $null },
+            @{ Lines = @('SCARLETT_MFG_UNLOCKER = true', 'SCARLETT_MFG_UNLOCKER = off'); Expected = 'mvfg' },
+            @{ Lines = @('SCARLETT_MFG_UNLOCKER = true', 'SCARLETT_MFG_UNLOCKER ='); Expected = 'mvfg' },
+            @{ Lines = @("SCARLETT_MFG_UNLOCKER_DLL = $mfgDll"); Expected = $null },
+            @{ Lines = @('SCARLETT_FRAME_GENERATOR = fsr'); Expected = 'fsr' },
+            @{ Lines = @('SCARLETT_FRAME_GENERATOR = dlss', 'SCARLETT_FRAME_GENERATOR ='); Expected = $null }
         )
         try {
             foreach ($case in $cases) {
-                Remove-Item Env:LARP_MFG_UNLOCKER, Env:LARP_MFG_UNLOCKER_DLL, Env:LARP_FRAME_GENERATOR, Env:LARP_FG_BACKEND -ErrorAction SilentlyContinue
+                Remove-Item Env:SCARLETT_MFG_UNLOCKER, Env:SCARLETT_MFG_UNLOCKER_DLL, Env:SCARLETT_FRAME_GENERATOR, Env:SCARLETT_FG_BACKEND -ErrorAction SilentlyContinue
                 $overrides = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
                 [IO.File]::WriteAllLines($envIni, [string[]]$case.Lines)
                 Set-EnvIni $envIni $overrides
                 Set-FrameGenerationEnvironment $options $fgIni $temp $rtx $false $overrides
-                Assert-Equal $case.Expected $env:LARP_FRAME_GENERATOR
+                Assert-Equal $case.Expected $env:SCARLETT_FRAME_GENERATOR
             }
-            $env:LARP_MFG_UNLOCKER = 'on'
-            $env:LARP_MFG_UNLOCKER_DLL = $mfgDll
-            $env:LARP_FRAME_GENERATOR = 'skodar'
+            $env:SCARLETT_MFG_UNLOCKER = 'on'
+            $env:SCARLETT_MFG_UNLOCKER_DLL = $mfgDll
+            $env:SCARLETT_FRAME_GENERATOR = 'skodar'
             $runtimeDefaults = @{}
-            function Get-ChildItem { Get-Item Env:LARP_MFG_UNLOCKER, Env:LARP_MFG_UNLOCKER_DLL, Env:LARP_FRAME_GENERATOR }
+            function Get-ChildItem { Get-Item Env:SCARLETT_MFG_UNLOCKER, Env:SCARLETT_MFG_UNLOCKER_DLL, Env:SCARLETT_FRAME_GENERATOR }
             . (Get-TestStatement $launch '^Get-ChildItem env:LARP_\*')
-            Assert-Equal 'on' $env:LARP_MFG_UNLOCKER
-            Assert-Equal $mfgDll $env:LARP_MFG_UNLOCKER_DLL
-            Assert-Equal 'skodar' $env:LARP_FRAME_GENERATOR
+            Assert-Equal 'on' $env:SCARLETT_MFG_UNLOCKER
+            Assert-Equal $mfgDll $env:SCARLETT_MFG_UNLOCKER_DLL
+            Assert-Equal 'skodar' $env:SCARLETT_FRAME_GENERATOR
         } finally {
-            Remove-Item Env:LARP_MFG_UNLOCKER, Env:LARP_MFG_UNLOCKER_DLL, Env:LARP_FRAME_GENERATOR, Env:LARP_FG_BACKEND -ErrorAction SilentlyContinue
+            Remove-Item Env:SCARLETT_MFG_UNLOCKER, Env:SCARLETT_MFG_UNLOCKER_DLL, Env:SCARLETT_FRAME_GENERATOR, Env:SCARLETT_FG_BACKEND -ErrorAction SilentlyContinue
         }
     }
 
@@ -4960,16 +4960,16 @@ try {
         $options = (Read-TestOptions $bundled).Values
         try {
             foreach ($value in 'On', 'TRUE') {
-                Remove-Item Env:LARP_FG_BACKEND, Env:LARP_XESS_FG -ErrorAction SilentlyContinue
+                Remove-Item Env:SCARLETT_FG_BACKEND, Env:SCARLETT_XESS_FG -ErrorAction SilentlyContinue
                 $overrides = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-                [IO.File]::WriteAllText($envIni, "LARP_FRAME_WARP = $value")
+                [IO.File]::WriteAllText($envIni, "SCARLETT_FRAME_WARP = $value")
                 Set-EnvIni $envIni $overrides
                 Set-FrameGenerationEnvironment $options $fgIni $temp 'NVIDIA GeForce RTX 4090' $true $overrides
-                Assert-Equal 'native' $env:LARP_FG_BACKEND
-                Assert-Equal 'off' $env:LARP_XESS_FG
+                Assert-Equal 'native' $env:SCARLETT_FG_BACKEND
+                Assert-Equal 'off' $env:SCARLETT_XESS_FG
             }
         } finally {
-            Remove-Item Env:LARP_FRAME_WARP, Env:LARP_FG_BACKEND, Env:LARP_XESS_FG -ErrorAction SilentlyContinue
+            Remove-Item Env:SCARLETT_FRAME_WARP, Env:SCARLETT_FG_BACKEND, Env:SCARLETT_XESS_FG -ErrorAction SilentlyContinue
         }
     }
 
@@ -4996,62 +4996,62 @@ try {
         $streamlineDir = Join-Path $binDir 'streamline'
         $null = New-Item -ItemType Directory -Force -Path $streamlineDir
         try {
-            [IO.File]::WriteAllLines($envIni, @('LARP_MFG_UNLOCKER = on', 'LARP_FRAME_WARP = off'))
+            [IO.File]::WriteAllLines($envIni, @('SCARLETT_MFG_UNLOCKER = on', 'SCARLETT_FRAME_WARP = off'))
             $overrides = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
             Set-EnvIni $envIni $overrides
             Set-FrameGenerationEnvironment $options $fgIni $binDir $rtx $false $overrides
-            Assert-Equal $null $env:LARP_FG_BACKEND
+            Assert-Equal $null $env:SCARLETT_FG_BACKEND
             foreach ($file in 'sl.interposer.dll', 'sl.common.dll', 'sl.dlss_g.dll', 'sl.reflex.dll', 'sl.pcl.dll') {
                 [IO.File]::WriteAllText((Join-Path $streamlineDir $file), '')
             }
             Set-FrameGenerationEnvironment $options $fgIni $binDir $rtx $false $overrides
-            Assert-Equal 'native' $env:LARP_FG_BACKEND
-            Assert-Equal 'off' $env:LARP_FRAME_WARP
-            Assert-Equal $null $env:LARP_FRAME_GENERATOR
+            Assert-Equal 'native' $env:SCARLETT_FG_BACKEND
+            Assert-Equal 'off' $env:SCARLETT_FRAME_WARP
+            Assert-Equal $null $env:SCARLETT_FRAME_GENERATOR
 
             [IO.File]::WriteAllText($fgIni, 'frame_generator = dlss')
-            [IO.File]::WriteAllText($envIni, 'LARP_FRAME_GENERATOR = skodar')
-            Remove-Item Env:LARP_FG_BACKEND
+            [IO.File]::WriteAllText($envIni, 'SCARLETT_FRAME_GENERATOR = skodar')
+            Remove-Item Env:SCARLETT_FG_BACKEND
             Set-EnvIni $envIni $overrides
             Set-FrameGenerationEnvironment $options $fgIni $binDir $rtx $false $overrides
-            Assert-Equal 'native' $env:LARP_FG_BACKEND
-            Assert-Equal 'skodar' $env:LARP_FRAME_GENERATOR
+            Assert-Equal 'native' $env:SCARLETT_FG_BACKEND
+            Assert-Equal 'skodar' $env:SCARLETT_FRAME_GENERATOR
 
-            [IO.File]::WriteAllText($envIni, 'LARP_FG_BACKEND =')
+            [IO.File]::WriteAllText($envIni, 'SCARLETT_FG_BACKEND =')
             Set-EnvIni $envIni $overrides
             Set-FrameGenerationEnvironment $options $fgIni $binDir $rtx $false $overrides
-            Assert-Equal $null $env:LARP_FG_BACKEND
+            Assert-Equal $null $env:SCARLETT_FG_BACKEND
             Assert-Equal '' (Resolve-FrameGeneratorGuard 'NVIDIA GeForce RTX 3080' '4x' 'skodar' '')
             Assert-Equal $true ($launcher.Extent.Text.Contains("(Get-GameChoice 'frame_generator') -ne 'skodar'"))
         } finally {
-            Remove-Item Env:LARP_MFG_UNLOCKER, Env:LARP_FRAME_WARP, Env:LARP_FRAME_GENERATOR, Env:LARP_FG_BACKEND -ErrorAction SilentlyContinue
+            Remove-Item Env:SCARLETT_MFG_UNLOCKER, Env:SCARLETT_FRAME_WARP, Env:SCARLETT_FRAME_GENERATOR, Env:SCARLETT_FG_BACKEND -ErrorAction SilentlyContinue
         }
     }
 
-    Test-Case 'LARP_RECOMP defaults to 0 and the shell reset preserves recomp and spin-fix overrides (#100)' {
-        $recompStmt = Get-TestStatement $launch '^if \(-not \$env:LARP_RECOMP\)'
+    Test-Case 'SCARLETT_RECOMP defaults to 0 and the shell reset preserves recomp and spin-fix overrides (#100)' {
+        $recompStmt = Get-TestStatement $launch '^if \(-not \$env:SCARLETT_RECOMP\)'
         try {
-            [Environment]::SetEnvironmentVariable('LARP_RECOMP', $null)
+            [Environment]::SetEnvironmentVariable('SCARLETT_RECOMP', $null)
             . $recompStmt
-            Assert-Equal '0' $env:LARP_RECOMP
+            Assert-Equal '0' $env:SCARLETT_RECOMP
 
-            $env:LARP_RECOMP = '1'
-            $env:LARP_TTAS_SPINFIX = '0'
+            $env:SCARLETT_RECOMP = '1'
+            $env:SCARLETT_TTAS_SPINFIX = '0'
             . (Get-TestStatement $launch '^\$runtimeDefaults =')
             $reset = Get-TestStatement $launch '^Get-ChildItem env:LARP_\*'
-            function Get-ChildItem { Get-Item env:LARP_RECOMP, env:LARP_TTAS_SPINFIX }
+            function Get-ChildItem { Get-Item env:SCARLETT_RECOMP, env:SCARLETT_TTAS_SPINFIX }
             . $reset
             . $recompStmt
-            Assert-Equal '1' $env:LARP_RECOMP
-            Assert-Equal '0' $env:LARP_TTAS_SPINFIX
+            Assert-Equal '1' $env:SCARLETT_RECOMP
+            Assert-Equal '0' $env:SCARLETT_TTAS_SPINFIX
 
             Assert-Equal $true ($launch.Extent.Text.IndexOf($recompStmt.ToString()) -lt $launch.Extent.Text.IndexOf('Set-EnvIni (Join-Path'))
-            [IO.File]::WriteAllText($envIni, 'LARP_RECOMP = 2')
+            [IO.File]::WriteAllText($envIni, 'SCARLETT_RECOMP = 2')
             Set-EnvIni $envIni
-            Assert-Equal '2' $env:LARP_RECOMP
+            Assert-Equal '2' $env:SCARLETT_RECOMP
         } finally {
-            [Environment]::SetEnvironmentVariable('LARP_RECOMP', $null)
-            [Environment]::SetEnvironmentVariable('LARP_TTAS_SPINFIX', $null)
+            [Environment]::SetEnvironmentVariable('SCARLETT_RECOMP', $null)
+            [Environment]::SetEnvironmentVariable('SCARLETT_TTAS_SPINFIX', $null)
         }
     }
 
@@ -5062,7 +5062,7 @@ try {
         Assert-Equal $false ($heldGame.ContainsKey('shadow_soft_shadows'))
         Assert-Equal $true ($heldGame.ContainsKey('rt_directional_shadows'))
         Assert-Equal 'low' $heldGame['rt_directional_shadows'][0]
-        Assert-Equal 'LARP_RT_SUN_ABOVE_LOW' $heldGame['rt_directional_shadows'][1]
+        Assert-Equal 'SCARLETT_RT_SUN_ABOVE_LOW' $heldGame['rt_directional_shadows'][1]
         Assert-Equal $false ($launcher.Extent.Text.Contains("elseif (`$r.Key -eq 'shadow_soft_shadows'"))
     }
 
@@ -5073,30 +5073,30 @@ try {
         Assert-Equal '00000000-0000-0000-0000-00001a2b3c4d' $SaveScid
     }
 
-    Test-Case 'LARP_TEXTURE_BIAS defaults to auto while preserving shell and env.ini overrides' {
-        $biasStmt = Get-TestStatement $launch '^if \(-not \$env:LARP_TEXTURE_BIAS\)'
+    Test-Case 'SCARLETT_TEXTURE_BIAS defaults to auto while preserving shell and env.ini overrides' {
+        $biasStmt = Get-TestStatement $launch '^if \(-not \$env:SCARLETT_TEXTURE_BIAS\)'
         try {
-            [Environment]::SetEnvironmentVariable('LARP_TEXTURE_BIAS', $null)
+            [Environment]::SetEnvironmentVariable('SCARLETT_TEXTURE_BIAS', $null)
             . $biasStmt
-            Assert-Equal 'auto' $env:LARP_TEXTURE_BIAS
+            Assert-Equal 'auto' $env:SCARLETT_TEXTURE_BIAS
 
-            $env:LARP_TEXTURE_BIAS = '0'
+            $env:SCARLETT_TEXTURE_BIAS = '0'
             . (Get-TestStatement $launch '^\$runtimeDefaults =')
             $reset = Get-TestStatement $launch '^Get-ChildItem env:LARP_\*'
-            function Get-ChildItem { Get-Item env:LARP_TEXTURE_BIAS }
+            function Get-ChildItem { Get-Item env:SCARLETT_TEXTURE_BIAS }
             . $reset
             . $biasStmt
-            Assert-Equal '0' $env:LARP_TEXTURE_BIAS
+            Assert-Equal '0' $env:SCARLETT_TEXTURE_BIAS
 
             Assert-Equal $true ($launch.Extent.Text.IndexOf($biasStmt.ToString()) -lt $launch.Extent.Text.IndexOf('Set-EnvIni (Join-Path'))
-            [Environment]::SetEnvironmentVariable('LARP_TEXTURE_BIAS', $null)
+            [Environment]::SetEnvironmentVariable('SCARLETT_TEXTURE_BIAS', $null)
             . $biasStmt
-            Assert-Equal 'auto' $env:LARP_TEXTURE_BIAS
-            [IO.File]::WriteAllText($envIni, 'LARP_TEXTURE_BIAS = 0')
+            Assert-Equal 'auto' $env:SCARLETT_TEXTURE_BIAS
+            [IO.File]::WriteAllText($envIni, 'SCARLETT_TEXTURE_BIAS = 0')
             Set-EnvIni $envIni
-            Assert-Equal '0' $env:LARP_TEXTURE_BIAS
+            Assert-Equal '0' $env:SCARLETT_TEXTURE_BIAS
         } finally {
-            [Environment]::SetEnvironmentVariable('LARP_TEXTURE_BIAS', $null)
+            [Environment]::SetEnvironmentVariable('SCARLETT_TEXTURE_BIAS', $null)
         }
     }
 
@@ -5233,23 +5233,23 @@ try {
         }
     }
 
-    Test-Case 'launch.ps1 defers LARP_TTAS_SPIN_CAP default to the engine and preserves shell overrides' {
+    Test-Case 'launch.ps1 defers SCARLETT_TTAS_SPIN_CAP default to the engine and preserves shell overrides' {
         $content = $launch.Extent.Text
-        Assert-Equal $false ($content -match '(?m)^\$env:LARP_TTAS_SPIN_CAP\s*=')
-        $prev = [Environment]::GetEnvironmentVariable('LARP_TTAS_SPIN_CAP')
+        Assert-Equal $false ($content -match '(?m)^\$env:SCARLETT_TTAS_SPIN_CAP\s*=')
+        $prev = [Environment]::GetEnvironmentVariable('SCARLETT_TTAS_SPIN_CAP')
         try {
-            $env:LARP_TTAS_SPIN_CAP = '768'
+            $env:SCARLETT_TTAS_SPIN_CAP = '768'
             . (Get-TestStatement $launch '^\$runtimeDefaults =')
             $reset = Get-TestStatement $launch '^Get-ChildItem env:LARP_\*'
-            function Get-ChildItem { Get-Item env:LARP_TTAS_SPIN_CAP }
+            function Get-ChildItem { Get-Item env:SCARLETT_TTAS_SPIN_CAP }
             . $reset
-            Assert-Equal '768' $env:LARP_TTAS_SPIN_CAP
+            Assert-Equal '768' $env:SCARLETT_TTAS_SPIN_CAP
         } finally {
-            [Environment]::SetEnvironmentVariable('LARP_TTAS_SPIN_CAP', $prev)
+            [Environment]::SetEnvironmentVariable('SCARLETT_TTAS_SPIN_CAP', $prev)
         }
     }
 
-    Test-Case 'diag LARP_GPU_TIMING treats 0/off/false/no as off like host.rs' {
+    Test-Case 'diag SCARLETT_GPU_TIMING treats 0/off/false/no as off like host.rs' {
         . (Get-TestFunction $launch 'Test-GpuTimingEnabled')
         $stmt = Get-TestStatement $launch '^if \(\$Build -eq ''diag'' -and \(Test-GpuTimingEnabled'
         foreach ($off in @($null, '', '  	', '0', 'off', 'OFF', 'false', 'FALSE', 'no', 'No', ' 0 ')) {
@@ -5258,26 +5258,26 @@ try {
         foreach ($on in @('1', 'on', 'true', 'yes', '2', 'top', '00', 'offline')) {
             Assert-Equal $true (Test-GpuTimingEnabled $on)
         }
-        $prevTiming = $env:LARP_GPU_TIMING
-        $prevBatch = $env:LARP_EXEC_BATCH
-        $prevHelp = $env:LARP_EXEC_HELP
+        $prevTiming = $env:SCARLETT_GPU_TIMING
+        $prevBatch = $env:SCARLETT_EXEC_BATCH
+        $prevHelp = $env:SCARLETT_EXEC_HELP
         try {
             $Build = 'diag'
-            $env:LARP_GPU_TIMING = '0'
-            $env:LARP_EXEC_BATCH = '1'
-            $env:LARP_EXEC_HELP = '1'
+            $env:SCARLETT_GPU_TIMING = '0'
+            $env:SCARLETT_EXEC_BATCH = '1'
+            $env:SCARLETT_EXEC_HELP = '1'
             . $stmt
-            Assert-Equal '1' $env:LARP_EXEC_BATCH
-            Assert-Equal '1' $env:LARP_EXEC_HELP
+            Assert-Equal '1' $env:SCARLETT_EXEC_BATCH
+            Assert-Equal '1' $env:SCARLETT_EXEC_HELP
 
-            $env:LARP_GPU_TIMING = '1'
+            $env:SCARLETT_GPU_TIMING = '1'
             . $stmt
-            Assert-Equal $true ([string]::IsNullOrEmpty($env:LARP_EXEC_BATCH))
-            Assert-Equal $true ([string]::IsNullOrEmpty($env:LARP_EXEC_HELP))
+            Assert-Equal $true ([string]::IsNullOrEmpty($env:SCARLETT_EXEC_BATCH))
+            Assert-Equal $true ([string]::IsNullOrEmpty($env:SCARLETT_EXEC_HELP))
         } finally {
-            [Environment]::SetEnvironmentVariable('LARP_GPU_TIMING', $prevTiming)
-            [Environment]::SetEnvironmentVariable('LARP_EXEC_BATCH', $prevBatch)
-            [Environment]::SetEnvironmentVariable('LARP_EXEC_HELP', $prevHelp)
+            [Environment]::SetEnvironmentVariable('SCARLETT_GPU_TIMING', $prevTiming)
+            [Environment]::SetEnvironmentVariable('SCARLETT_EXEC_BATCH', $prevBatch)
+            [Environment]::SetEnvironmentVariable('SCARLETT_EXEC_HELP', $prevHelp)
         }
     }
 } finally {

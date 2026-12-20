@@ -208,7 +208,8 @@ fn unique_dir(parent: &Path, base_name: &str) -> PathBuf {
 /// Run the one-time v0.6 -> v0.7 migration if `lmb.toml` does not yet exist.
 /// If `lmb.toml` already exists, loads it cleanly without modifying legacy files.
 pub fn migrate_if_needed(root: &Path) -> Result<(LmbConfig, MigrationReport)> {
-    if inside(root, Path::new("lmb.toml"))?.try_exists()? {
+    let _ = store::migrate_lmb_toml_if_needed(root);
+    if inside(root, Path::new(store::CONFIG_FILE))?.try_exists()? {
         return existing_config(root);
     }
     let guard = lock(root, ".launcher-start.lock")?;
@@ -221,7 +222,8 @@ pub(crate) fn migrate_if_needed_locked(
     root: &Path,
     guard: &fs::File,
 ) -> Result<(LmbConfig, MigrationReport)> {
-    if inside(root, Path::new("lmb.toml"))?.try_exists()? {
+    let _ = store::migrate_lmb_toml_if_needed(root);
+    if inside(root, Path::new(store::CONFIG_FILE))?.try_exists()? {
         return existing_config(root);
     }
     migrate_from_legacy_locked(root, true, guard)
@@ -735,7 +737,7 @@ fn migrate_from_legacy_locked(
         }
     }
 
-    // 3. env.ini -> [overrides] (and extract LARP_CACHE_DIR -> meta.cache_dir)
+    // 3. env.ini -> [overrides] (and extract SCARLETT_CACHE_DIR -> meta.cache_dir)
     let env_path = inside(root, Path::new("env.ini"))?;
     if clean(&env_path).is_ok() && env_path.try_exists()? {
         let bytes = read(&env_path, 4 << 20)?;
@@ -743,7 +745,7 @@ fn migrate_from_legacy_locked(
         let parsed = parse_legacy_env_ini(&text);
         to_archive.push((env_path, "env.ini".into()));
         for (k, v) in parsed {
-            if k == "LARP_CACHE_DIR" && !v.is_empty() {
+            if k == "SCARLETT_CACHE_DIR" && !v.is_empty() {
                 cfg.meta.cache_dir = v;
                 report.migrated_keys.push("meta.cache_dir".into());
             } else {
@@ -1267,7 +1269,7 @@ dlc_old = 1
         assert_eq!(cfg.controls.bindings["Y"], "F");
         assert!(cfg.addons.ultimate_edition);
         assert_eq!(cfg.addons.extra_ids, vec!["CUSTOM99"]);
-        assert_eq!(cfg.overrides["LARP_CUSTOM_FLAG"], "hello");
+        assert_eq!(cfg.overrides["SCARLETT_CUSTOM_FLAG"], "hello");
 
         // Saves must be 100% untouched!
         assert_eq!(fs::read(saves.join("slot0.sav"))?, b"precious save data");

@@ -657,7 +657,7 @@ mod tests {
 
     #[test]
     fn a_plan_makes_the_host_device_before_keying_its_records() {
-        const CHILD: &str = "LARP_TEST_PRECOMPILE_PLAN_CHILD";
+        const CHILD: &str = "SCARLETT_TEST_PRECOMPILE_PLAN_CHILD";
         const NAME: &str = "pipeline::precompile::tests::a_plan_makes_the_host_device_before_keying_its_records";
         if std::env::var_os(CHILD).is_some() {
             assert!(crate::host::host_if_initialized().is_none());

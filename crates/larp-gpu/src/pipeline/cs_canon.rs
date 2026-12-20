@@ -23,13 +23,18 @@ fn parse_bool_env(val: Option<&str>, default: bool) -> bool {
 }
 
 pub(crate) const CS_CANON_ROOT_ENV: &str = "LARP_CS_CANON_ROOT";
+#[allow(dead_code)]
 pub(crate) const CS_CANON_ROOT_OPT: &str = "W11-CS-CANON-ROOT";
 pub(crate) const CS_SINGLE_ROOT_ENV: &str = "LARP_CS_SINGLE_ROOT";
 pub(crate) const CS_S23_SINGLE_BANK_ENV: &str = "LARP_CS_S23_SINGLE_BANK";
 
+#[allow(dead_code)]
 pub(crate) const CS_ROOT_STD: u8 = 1;
+#[allow(dead_code)]
 pub(crate) const CS_ROOT_RT: u8 = 2;
+#[allow(dead_code)]
 pub(crate) const CS_ROOT_KINDS: u8 = CS_ROOT_STD | CS_ROOT_RT;
+#[allow(dead_code)]
 pub(crate) const CS_ROOT_REPLACED: u8 = 4;
 
 pub(crate) const CS_CANON_FLAT_SLOTS: [u8; 2] = [0, 1];
@@ -242,6 +247,7 @@ pub(crate) fn global_title_eligible(t: &larp_shader::emit::HostShader, replaced:
             && t.static_samplers.iter().enumerate().all(|(n, s)| s.title_index() == Some(t.sampler_register(n))))
 }
 
+#[allow(dead_code)]
 pub(crate) fn cs_root_class(root: Option<&CsCanonRootKey>, replaced: bool) -> u8 {
     let kind = match root.map(CsCanonRootKey::kind) {
         Some(CsCanonKind::Standard) => CS_ROOT_STD,
@@ -263,7 +269,7 @@ fn latch_cs_bank0() {
     let bank0 = larp_shader::emit::set_cs_bank0(larp_shader::emit::CsBank0::resolve(single_bank, single_root));
     tracing::info!(
         cs_single_root_env = single_root,
-        "{CS_S23_SINGLE_BANK_ENV}={} {CS_SINGLE_ROOT_ENV}={} LARP_PROMO_FAST_USE_AT={}",
+        "{CS_S23_SINGLE_BANK_ENV}={} {CS_SINGLE_ROOT_ENV}={} SCARLETT_PROMO_FAST_USE_AT={}",
         u8::from(bank0.s23()),
         u8::from(bank0.single_root()),
         u8::from(crate::draw::promo_fast_use_at_enabled())
@@ -793,6 +799,7 @@ pub(crate) fn record_fallback() {
     FALLBACKS.fetch_add(1, Relaxed);
 }
 
+#[allow(dead_code)]
 pub(crate) fn stats_snapshot() -> (u64, u64, u64, u64) {
     (
         HITS_STD.load(Relaxed),
@@ -1226,11 +1233,11 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "offline census: LARP_CS_CORPUS_DIR is the private shader corpus"]
+    #[ignore = "offline census: SCARLETT_CS_CORPUS_DIR is the private shader corpus"]
     fn every_corpus_compute_shader_takes_one_of_two_global_roots() {
         larp_shader::emit::set_host_max_wave(32);
         larp_shader::emit::set_host_nvidia(true);
-        let dir = std::env::var_os("LARP_CS_CORPUS_DIR").unwrap();
+        let dir = std::env::var_os("SCARLETT_CS_CORPUS_DIR").unwrap();
         let mut files: Vec<_> = std::fs::read_dir(dir)
             .unwrap()
             .map(|e| e.unwrap().path())

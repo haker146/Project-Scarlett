@@ -1,4 +1,4 @@
-//! Native settings tab registration (default-on, opt-out via LARP_NATIVE_SETTINGS=0) for the supported build.
+//! Native settings tab registration (default-on, opt-out via SCARLETT_NATIVE_SETTINGS=0) for the supported build.
 
 pub mod catalog;
 mod dev_override;
@@ -29,14 +29,41 @@ pub(crate) fn flush_staged_reset() {
 /// Preview is active or gameplay resumes.
 pub(crate) fn sync_menu_fg_pause() {
     use larp_ingame_ui::GamePauseState;
+    static LAST_STATE: AtomicU8 = AtomicU8::new(u8::MAX);
     let pause = crate::mousehook::pause_state();
+    let settings = settings_open();
+    let preview = preview_active();
     let in_menu = matches!(pause, GamePauseState::NativePauseMenu | GamePauseState::Frontend)
-        || settings_open();
-    larp_gpu::slfg::set_menu_fg_pause(in_menu && !preview_active());
+        || settings;
+    let paused = in_menu && !preview;
+    let code = if paused {
+        if matches!(pause, GamePauseState::NativePauseMenu) {
+            1
+        } else if matches!(pause, GamePauseState::Frontend) {
+            2
+        } else {
+            3
+        }
+    } else if in_menu && preview {
+        4
+    } else {
+        0
+    };
+    if LAST_STATE.swap(code, Ordering::Relaxed) != code {
+        let reason = match code {
+            0 => "playing",
+            1 => "native_pause_menu",
+            2 => "frontend",
+            3 => "settings_open",
+            _ => "live_preview_override",
+        };
+        tracing::info!(paused, reason, ?pause, settings, preview, "menu_fg_pause transition");
+    }
+    larp_gpu::slfg::set_menu_fg_pause(paused);
 }
 
 use larp_loader::{LoadedImage, detour};
-use std::sync::atomic::AtomicUsize;
+use std::sync::atomic::{AtomicU8, AtomicUsize, Ordering};
 
 pub(crate) const fn joaat_lower(text: &str) -> u32 {
     let mut hash = 0u32;
@@ -67,7 +94,7 @@ fn rows_wanted(text_installed: bool, text_objects: bool, switch: Option<&str>) -
 /// # Safety
 /// `image` is the identified Series 1.0.2.1 build and the title is stopped.
 pub unsafe fn install(image: &LoadedImage) {
-    let switch = std::env::var("LARP_NATIVE_SETTINGS").ok();
+    let switch = std::env::var("SCARLETT_NATIVE_SETTINGS").ok();
     if !native_enabled(switch.as_deref()) {
         return;
     }

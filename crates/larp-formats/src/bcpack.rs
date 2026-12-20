@@ -103,11 +103,11 @@ struct Bc7Ix {
     ix: [[i16; 16]; 2],
 }
 
-/// `LARP_BCPACK_OLD_BC7=1`: read the BC7 dictionary's indices as before the
+/// `SCARLETT_BCPACK_OLD_BC7=1`: read the BC7 dictionary's indices as before the
 /// fix (skip the word after the widths, 31 indices), for an A/B. Off by
 /// default: that reading differs from the console's decoder.
 pub fn old_bc7_reading() -> bool {
-    std::env::var_os("LARP_BCPACK_OLD_BC7").is_some_and(|v| v == "1")
+    std::env::var_os("SCARLETT_BCPACK_OLD_BC7").is_some_and(|v| v == "1")
 }
 
 /// The format's constant tables.
@@ -1925,13 +1925,13 @@ mod tests {
     }
 
     /// Compares with reference outputs made outside the repository:
-    /// `LARP_BCPACK_TABLES` (the table file) and `LARP_BCPACK_CASES`, a
+    /// `SCARLETT_BCPACK_TABLES` (the table file) and `SCARLETT_BCPACK_CASES`, a
     /// directory of `<name>.bc<n>` packed chunks with `<name>.out` beside them.
     #[test]
     #[ignore = "needs the format tables and reference chunks"]
     fn reference_chunks() {
-        let tables = std::env::var_os("LARP_BCPACK_TABLES").expect("LARP_BCPACK_TABLES");
-        let cases = std::env::var_os("LARP_BCPACK_CASES").expect("LARP_BCPACK_CASES");
+        let tables = std::env::var_os("SCARLETT_BCPACK_TABLES").expect("SCARLETT_BCPACK_TABLES");
+        let cases = std::env::var_os("SCARLETT_BCPACK_CASES").expect("SCARLETT_BCPACK_CASES");
         let t = Tables::parse(&std::fs::read(tables).unwrap()).unwrap();
         let mut n = 0;
         for entry in std::fs::read_dir(cases).unwrap() {
@@ -1954,7 +1954,7 @@ mod tests {
     /// The BC7 dictionary as the console's decoder reads it: the word after
     /// the widths is pixel 0's index (the widths again in all entries but the
     /// first), so set 1 holds only the spilled 32nd word. The old reading
-    /// (`LARP_BCPACK_OLD_BC7=1`) is the same words one pixel earlier.
+    /// (`SCARLETT_BCPACK_OLD_BC7=1`) is the same words one pixel earlier.
     #[test]
     fn bc7_dictionary_indices_line_up() {
         let (new, old) = (
@@ -2117,7 +2117,7 @@ mod tests {
         assert!(ok > 50 && failed > 50, "{ok} decoded, {failed} failed");
     }
 
-    /// Real streams of the title's: `LARP_BCPACK_SAMPLES` names a folder
+    /// Real streams of the title's: `SCARLETT_BCPACK_SAMPLES` names a folder
     /// of request sources, `<name>_<destination size>.bc<n>` (game data, so
     /// never in the repository). Each decodes to the bytes the first decoder
     /// makes, on both lane paths; then each is timed on one thread:
@@ -2125,7 +2125,7 @@ mod tests {
     #[test]
     #[ignore = "needs samples of the title's BCPack streams"]
     fn real_samples_decode_as_the_first_decoder_did() {
-        let dir = std::env::var_os("LARP_BCPACK_SAMPLES").expect("LARP_BCPACK_SAMPLES");
+        let dir = std::env::var_os("SCARLETT_BCPACK_SAMPLES").expect("SCARLETT_BCPACK_SAMPLES");
         let (t, old) = (
             Tables::builtin().unwrap(),
             reference::Tables::builtin().unwrap(),

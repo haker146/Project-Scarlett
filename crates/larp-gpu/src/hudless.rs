@@ -57,10 +57,10 @@ pub(crate) fn update_wanted() {
     static UPDATE: Mutex<()> = Mutex::new(());
     let _update = lock(&UPDATE);
     let off = *OFF.get_or_init(|| {
-        let off = std::env::var("LARP_FG_HUDLESS")
+        let off = std::env::var("SCARLETT_FG_HUDLESS")
             .is_ok_and(|v| matches!(v.trim(), "0" | "off" | "false" | "no"));
         if off {
-            tracing::info!("hudless: LARP_FG_HUDLESS=0, interface capture off");
+            tracing::info!("hudless: SCARLETT_FG_HUDLESS=0, interface capture off");
         }
         off
     });
@@ -77,7 +77,7 @@ pub(crate) fn update_wanted() {
 }
 
 /// Opt-in gate for direct `BUFFER_UI_COLOR_AND_ALPHA (23)` / `DLSSG.UI` tagging
-/// (`LARP_FG_UI_ALPHA`, default `false` / opt-in `=1`).
+/// (`SCARLETT_FG_UI_ALPHA`, default `false` / opt-in `=1`).
 ///
 /// Verified contract audit of `INTERFACE_COMPOSITE` (`0602c2384acbb3b2` / `a78d088fa55aa495`):
 /// 1. Alpha convention: as `crate::planes` documents (`SrcBlend = ONE`,
@@ -94,7 +94,7 @@ pub(crate) fn update_wanted() {
 ///    16-bit float at window resolution; furthermore, `draw::State` is
 ///    exclusively borrowed under `RecorderGate` at `before_target_draw` time
 ///    before `State::prepare` binds graphics descriptor tables.
-/// 3. Consequently, `LARP_FG_UI_ALPHA` defaults to `false` (opt-in `=1`), and
+/// 3. Consequently, `SCARLETT_FG_UI_ALPHA` defaults to `false` (opt-in `=1`), and
 ///    when opted in, only tags verified matching-extent SDR RGBA UI planes.
 pub(crate) fn parse_ui_alpha_enabled(raw: Option<&str>) -> bool {
     raw.is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "on" | "yes"))
@@ -104,16 +104,16 @@ pub(crate) fn parse_ui_alpha_enabled(raw: Option<&str>) -> bool {
 pub(crate) fn ui_alpha_enabled() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| {
-        let on = parse_ui_alpha_enabled(std::env::var("LARP_FG_UI_ALPHA").ok().as_deref());
+        let on = parse_ui_alpha_enabled(std::env::var("SCARLETT_FG_UI_ALPHA").ok().as_deref());
         if on {
-            tracing::info!("hudless: LARP_FG_UI_ALPHA=1, opt-in BUFFER_UI_COLOR_AND_ALPHA (23) / DLSSG.UI recomposition enabled for verified SDR UI planes");
+            tracing::info!("hudless: SCARLETT_FG_UI_ALPHA=1, opt-in BUFFER_UI_COLOR_AND_ALPHA (23) / DLSSG.UI recomposition enabled for verified SDR UI planes");
         }
         on
     })
 }
 
 /// Returns a verified straight-alpha SDR UI texture matching `shown` (`[w, h]`)
-/// for `BUFFER_UI_COLOR_AND_ALPHA (23)` tagging when `LARP_FG_UI_ALPHA=1`.
+/// for `BUFFER_UI_COLOR_AND_ALPHA (23)` tagging when `SCARLETT_FG_UI_ALPHA=1`.
 /// On the single-plane `INTERFACE_COMPOSITE` path, the bound SRV is premultiplied-alpha
 /// sRGB under `RecorderGate`, so this returns `None` until an un-premultiplied copy is
 /// submitted; multi-plane `over` UI planes are validated directly in `dlssfg`.
@@ -862,7 +862,7 @@ mod tests {
         assert!(hudless_needed(false, 0, false, true, false, 2, false));
         // Frame Warp enables HUDLess even with FG off.
         assert!(hudless_needed(false, 0, false, false, false, 0, true));
-        // Explicit LARP_FG_HUDLESS=0 override always disables capture.
+        // Explicit SCARLETT_FG_HUDLESS=0 override always disables capture.
         assert!(!hudless_needed(true, 2, true, true, true, 2, true));
     }
 

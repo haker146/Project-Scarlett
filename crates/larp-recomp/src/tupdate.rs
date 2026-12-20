@@ -93,19 +93,19 @@ fn flag(name: &str) -> bool {
     requested(std::env::var_os(name).as_deref())
 }
 
-/// Installs the opt-in frame-path patches independently of the `LARP_RECOMP`
-/// modules: `LARP_RECOMP_TUPDATE_OPT`, `LARP_ANIM_LPT_PRIO` and
-/// `LARP_STREAM_BIT_TEST_OR`, each enabled only by the exact value `1`.
+/// Installs the opt-in frame-path patches independently of the `SCARLETT_RECOMP`
+/// modules: `SCARLETT_RECOMP_TUPDATE_OPT`, `SCARLETT_ANIM_LPT_PRIO` and
+/// `SCARLETT_STREAM_BIT_TEST_OR`, each enabled only by the exact value `1`.
 ///
 /// # Safety
 /// The entire image at `base` and of length `size` must be readable, and no
 /// guest code may run until this function returns.
 pub unsafe fn install(base: usize, size: usize) {
-    if flag("LARP_RECOMP_TUPDATE_OPT") {
+    if flag("SCARLETT_RECOMP_TUPDATE_OPT") {
         // SAFETY: delegated to caller.
         unsafe { install_prefetch(base, size) };
     }
-    if flag("LARP_ANIM_LPT_PRIO") {
+    if flag("SCARLETT_ANIM_LPT_PRIO") {
         // SAFETY: delegated to caller.
         match unsafe { install_anim_lpt_prio(base, size, LPT_BUILDER_HASH) } {
             Ok(stub) => tracing::info!(
@@ -115,7 +115,7 @@ pub unsafe fn install(base: usize, size: usize) {
             Err(error) => tracing::warn!(?error, "T_update anim priority promotion unavailable"),
         }
     }
-    if flag("LARP_STREAM_BIT_TEST_OR") {
+    if flag("SCARLETT_STREAM_BIT_TEST_OR") {
         // SAFETY: delegated to caller.
         match unsafe { install_stream_bit_test_or(base, size) } {
             StreamBit::Installed => {

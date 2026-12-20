@@ -1,4 +1,4 @@
-//! HDR10 presentation (`LARP_HDR=1`): queries the host display's HDR luminance
+//! HDR10 presentation (`SCARLETT_HDR=1`): queries the host display's HDR luminance
 //! via `IDXGIOutput6::GetDesc1` for `XDisplayTryEnableHdrMode` and configures
 //! the swap chain color space (`DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020`).
 //!
@@ -33,14 +33,14 @@ fn settings() -> &'static Settings {
     SETTINGS.get_or_init(|| {
         let get = |name| std::env::var(name).ok();
         let settings = settings_from(
-            get("LARP_HDR").as_deref(),
-            get("LARP_HDR_TONEMAP").as_deref(),
-            get("LARP_HDR_JOIN").as_deref(),
-            get("LARP_VIGNETTE").as_deref(),
-            get("LARP_NO_VIGNETTE").as_deref(),
+            get("SCARLETT_HDR").as_deref(),
+            get("SCARLETT_HDR_TONEMAP").as_deref(),
+            get("SCARLETT_HDR_JOIN").as_deref(),
+            get("SCARLETT_VIGNETTE").as_deref(),
+            get("SCARLETT_NO_VIGNETTE").as_deref(),
             get("LARP_HDR_VIGNETTE").as_deref(),
         );
-        let vignette_hook = vignette_hook(settings.vignette_off, get("LARP_VIGNETTE_RUNTIME").as_deref());
+        let vignette_hook = vignette_hook(settings.vignette_off, get("SCARLETT_VIGNETTE_RUNTIME").as_deref());
         larp_shader::emit::hdr_join::set(settings.join, vignette_hook);
         Settings { vignette_hook, ..settings }
     })
@@ -99,9 +99,9 @@ pub(crate) fn vignette_switchable_at_runtime() -> bool {
     vignette_switchable(settings())
 }
 
-/// Whether a `LARP_HDR` value asks for HDR10: `1`, the spaces around it
-/// left out (a cmd line's `set LARP_HDR=1 && ...` leaves `1 `, which kept
-/// HDR off with nothing said), as `LARP_HDR_PAPER_WHITE` is read.
+/// Whether a `SCARLETT_HDR` value asks for HDR10: `1`, the spaces around it
+/// left out (a cmd line's `set SCARLETT_HDR=1 && ...` leaves `1 `, which kept
+/// HDR off with nothing said), as `SCARLETT_HDR_PAPER_WHITE` is read.
 fn asked_on(value: &str) -> bool {
     value.trim() == "1"
 }
@@ -111,7 +111,7 @@ pub fn hdr_active() -> bool {
     HDR_ACTIVE.load(Ordering::Relaxed)
 }
 
-/// SDR UI paper white brightness in nits on an HDR10 output (`LARP_HDR_PAPER_WHITE`, 40..=1000, default 150;
+/// SDR UI paper white brightness in nits on an HDR10 output (`SCARLETT_HDR_PAPER_WHITE`, 40..=1000, default 150;
 /// changed at any time by [`set_paper_white`], the HDR Calibration screen).
 pub fn paper_white() -> f32 {
     let set = PAPER_WHITE_SET.load(Ordering::Relaxed);
@@ -120,7 +120,7 @@ pub fn paper_white() -> f32 {
     }
     static NITS: OnceLock<f32> = OnceLock::new();
     *NITS.get_or_init(|| {
-        std::env::var("LARP_HDR_PAPER_WHITE")
+        std::env::var("SCARLETT_HDR_PAPER_WHITE")
             .ok()
             .and_then(|s| s.trim().parse::<f32>().ok())
             .filter(|v| v.is_finite())
@@ -145,7 +145,7 @@ static PEAK_NITS_SET: AtomicU32 = AtomicU32::new(0);
 /// Updates the HDR display peak luminance override reported by [`display_info`]
 /// (e.g. when `settings.ini` `hdr_peak_nits` or F10 peak slider runs at startup/runtime).
 /// `Some(n)` with `n > 0` sets an explicit peak in `100..=10000` nits; `Some(0.0)` switches
-/// to auto (EDID / `LARP_HDR_MAX_NITS`); `None` reverts to launch environment variables.
+/// to auto (EDID / `SCARLETT_HDR_MAX_NITS`); `None` reverts to launch environment variables.
 pub fn set_peak_nits(nits: Option<f32>) {
     store_peak(&PEAK_NITS_SET, &METADATA_GENERATION, peak_raw(nits));
 }
@@ -308,11 +308,11 @@ fn metadata([min, max, max_full]: [f32; 3]) -> DXGI_HDR_METADATA_HDR10 {
 }
 
 /// Host display HDR luminance `[min, max, max_full_frame]` in nits when
-/// `LARP_HDR=1` and the Windows display is in HDR mode.
+/// `SCARLETT_HDR=1` and the Windows display is in HDR mode.
 ///
 /// The raw DXGI EDID query is cached once, while the peak ceiling dynamically honors
-/// [`set_peak_nits`] (e.g. `settings.ini` `hdr_peak_nits`), `LARP_HDR_PEAK_NITS`, and
-/// `LARP_HDR_MAX_NITS` so `XDisplayTryEnableHdrMode` and `SetHDRMetaData` never stick at
+/// [`set_peak_nits`] (e.g. `settings.ini` `hdr_peak_nits`), `SCARLETT_HDR_PEAK_NITS`, and
+/// `SCARLETT_HDR_MAX_NITS` so `XDisplayTryEnableHdrMode` and `SetHDRMetaData` never stick at
 /// a stale Windows EDID ceiling on launch.
 pub fn display_info() -> Option<[f32; 3]> {
     static RAW_INFO: OnceLock<Option<[f32; 3]>> = OnceLock::new();
@@ -358,15 +358,15 @@ pub fn display_info() -> Option<[f32; 3]> {
     }))?;
     let &(peak_env, max_env) = ENV_PEAKS.get_or_init(|| {
         (
-            parse_peak_env(std::env::var("LARP_HDR_PEAK_NITS").ok().as_deref()),
-            parse_peak_env(std::env::var("LARP_HDR_MAX_NITS").ok().as_deref()),
+            parse_peak_env(std::env::var("SCARLETT_HDR_PEAK_NITS").ok().as_deref()),
+            parse_peak_env(std::env::var("SCARLETT_HDR_MAX_NITS").ok().as_deref()),
         )
     });
     let override_max = resolve_peak_override(PEAK_NITS_SET.load(Ordering::Relaxed), peak_env, max_env);
     Some(apply_peak_override(raw, override_max))
 }
 
-/// Configures the swap chain color space for HDR10 when `LARP_HDR=1` is active
+/// Configures the swap chain color space for HDR10 when `SCARLETT_HDR=1` is active
 /// and the back buffer is 10-bit (`DXGI_FORMAT_R10G10B10A2_UNORM`).
 pub(crate) fn apply_swap_chain(swap_chain: &IDXGISwapChain3, format: DXGI_FORMAT) {
     let want_hdr = display_info().is_some() && format == DXGI_FORMAT_R10G10B10A2_UNORM;
@@ -466,11 +466,11 @@ mod tests {
         let explicit = settings_from(None, None, None, Some("1"), Some("1"), Some("0"));
         assert!(!explicit.vignette_off);
         for off in ["0", "off", "OFF", " false ", "no"] {
-            assert!(settings_from(None, None, None, Some(off), None, None).vignette_off, "LARP_VIGNETTE={off}");
+            assert!(settings_from(None, None, None, Some(off), None, None).vignette_off, "SCARLETT_VIGNETTE={off}");
         }
         for on in ["1", "on", "ON", "true", "yes"] {
-            assert!(!settings_from(None, None, None, Some(on), Some("1"), Some("0")).vignette_off, "LARP_VIGNETTE={on}");
-            assert!(settings_from(None, None, None, None, Some(on), None).vignette_off, "LARP_NO_VIGNETTE={on}");
+            assert!(!settings_from(None, None, None, Some(on), Some("1"), Some("0")).vignette_off, "SCARLETT_VIGNETTE={on}");
+            assert!(settings_from(None, None, None, None, Some(on), None).vignette_off, "SCARLETT_NO_VIGNETTE={on}");
         }
     }
 
@@ -492,14 +492,14 @@ mod tests {
         assert_eq!(armed(hdr_native(), None), (true, true));
         assert_eq!(armed(hdr_legacy(), None), (true, true));
         for unset in ["", "0", "off", "false", "no", "2"] {
-            assert_eq!(armed(sdr(), Some(unset)), (false, false), "LARP_VIGNETTE_RUNTIME={unset}");
+            assert_eq!(armed(sdr(), Some(unset)), (false, false), "SCARLETT_VIGNETTE_RUNTIME={unset}");
         }
 
         for on in ["1", " on ", "TRUE", "yes"] {
             let (sdr_start, native_start) = (sdr(), hdr_native());
             assert!(!sdr_start.vignette_off && !native_start.vignette_off);
-            assert_eq!(armed(sdr_start, Some(on)), (true, true), "SDR, LARP_VIGNETTE_RUNTIME={on}");
-            assert_eq!(armed(native_start, Some(on)), (true, true), "HDR tone mapping off, LARP_VIGNETTE_RUNTIME={on}");
+            assert_eq!(armed(sdr_start, Some(on)), (true, true), "SDR, SCARLETT_VIGNETTE_RUNTIME={on}");
+            assert_eq!(armed(native_start, Some(on)), (true, true), "HDR tone mapping off, SCARLETT_VIGNETTE_RUNTIME={on}");
             assert_eq!(armed(hdr_legacy(), Some(on)), (true, true));
         }
 
@@ -513,7 +513,7 @@ mod tests {
 
     #[test]
     fn hdr_is_asked_for_by_1_with_spaces_around_it() {
-        // `set LARP_HDR=1 && larp.exe ...` in cmd leaves `1 `.
+        // `set SCARLETT_HDR=1 && larp.exe ...` in cmd leaves `1 `.
         for v in ["1", "1 ", " 1", "\t1\r\n"] {
             assert!(asked_on(v), "{v:?} asks for HDR");
         }
@@ -565,16 +565,16 @@ mod tests {
         let edid_600 = [0.001, 600.0, 400.0];
         // Unset runtime + unset env keeps EDID 600.
         assert_eq!(apply_peak_override(edid_600, resolve_peak_override(0, None, None)), [0.001, 600.0, 400.0]);
-        // LARP_HDR_MAX_NITS overrides EDID.
+        // SCARLETT_HDR_MAX_NITS overrides EDID.
         let max_only = resolve_peak_override(0, None, parse_peak_env(Some("1000")));
         assert_eq!(apply_peak_override(edid_600, max_only), [0.001, 1000.0, 400.0]);
-        // LARP_HDR_PEAK_NITS takes precedence over LARP_HDR_MAX_NITS and overrides 600-nit EDID.
+        // SCARLETT_HDR_PEAK_NITS takes precedence over SCARLETT_HDR_MAX_NITS and overrides 600-nit EDID.
         let peak_wins = resolve_peak_override(0, parse_peak_env(Some("1300")), parse_peak_env(Some("1000")));
         assert_eq!(apply_peak_override(edid_600, peak_wins), [0.001, 1300.0, 400.0]);
         // Runtime override (from settings.ini hdr_peak_nits) overrides both env and EDID.
         let rt_wins = resolve_peak_override(1400.0f32.to_bits(), parse_peak_env(Some("1300")), parse_peak_env(Some("1000")));
         assert_eq!(apply_peak_override(edid_600, rt_wins), [0.001, 1400.0, 400.0]);
-        // Explicit auto (PEAK_NITS_AUTO) ignores LARP_HDR_PEAK_NITS and falls back to LARP_HDR_MAX_NITS / EDID.
+        // Explicit auto (PEAK_NITS_AUTO) ignores SCARLETT_HDR_PEAK_NITS and falls back to SCARLETT_HDR_MAX_NITS / EDID.
         assert_eq!(resolve_peak_override(PEAK_NITS_AUTO, parse_peak_env(Some("1300")), None), None);
         assert_eq!(resolve_peak_override(PEAK_NITS_AUTO, parse_peak_env(Some("1300")), parse_peak_env(Some("1000"))), Some(1000.0));
         // Clamping and zero/non-finite rejection.

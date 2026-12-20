@@ -23,7 +23,7 @@ use crate::host::Host;
 
 const WIDTH: u32 = 1280;
 const HEIGHT: u32 = 720;
-const CHILD: &str = "LARP_TEST_INGAME_CHILD";
+const CHILD: &str = "SCARLETT_TEST_INGAME_CHILD";
 
 fn vars(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
     pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
@@ -40,23 +40,23 @@ fn quiet_saved() -> Settings {
 #[test]
 fn bench_mode_is_set_by_bench_runs_only_and_the_hint_switch_only_hides_the_hint() {
     for bench in [
-        vars(&[("LARP_BENCH_PROFILE", "default_profile")]),
-        vars(&[("PATH", "/bin"), ("LARP_BENCH_EVENT_PATH", "x.jsonl")]),
-        vars(&[("LARP_INPUT_SCRIPT", "walk.json")]),
+        vars(&[("SCARLETT_BENCH_PROFILE", "default_profile")]),
+        vars(&[("PATH", "/bin"), ("SCARLETT_BENCH_EVENT_PATH", "x.jsonl")]),
+        vars(&[("SCARLETT_INPUT_SCRIPT", "walk.json")]),
     ] {
         assert!(bench_mode(bench.clone()), "{bench:?}");
     }
     for play in [
         vars(&[]),
-        vars(&[("LARP_OVERLAY_HINT", "0")]),
-        vars(&[("LARP_OVERLAY_HINT", "1")]),
-        vars(&[("LARP_INPUT_SCRIPT_ANCHOR", "a"), ("LARP_UPSCALER", "dlss")]),
-        vars(&[("LARP_BENCHMARK", "1")]),
+        vars(&[("SCARLETT_OVERLAY_HINT", "0")]),
+        vars(&[("SCARLETT_OVERLAY_HINT", "1")]),
+        vars(&[("SCARLETT_INPUT_SCRIPT_ANCHOR", "a"), ("SCARLETT_UPSCALER", "dlss")]),
+        vars(&[("SCARLETT_BENCHMARK", "1")]),
     ] {
         assert!(!bench_mode(play.clone()), "{play:?}");
     }
-    assert!(hint_disabled(vars(&[("LARP_OVERLAY_HINT", " 0 ")])));
-    for keep in [vars(&[]), vars(&[("LARP_OVERLAY_HINT", "1")]), vars(&[("LARP_BENCH_PROFILE", "x")])] {
+    assert!(hint_disabled(vars(&[("SCARLETT_OVERLAY_HINT", " 0 ")])));
+    for keep in [vars(&[]), vars(&[("SCARLETT_OVERLAY_HINT", "1")]), vars(&[("SCARLETT_BENCH_PROFILE", "x")])] {
         assert!(!hint_disabled(keep.clone()), "{keep:?}");
     }
 }

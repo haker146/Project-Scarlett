@@ -74,7 +74,7 @@ const fn verified_scrim_fallback(id: u32) -> Option<(u32, u32)> {
     }
 }
 
-/// Resolves the effective backdrop hide list from optional `LARP_DEV_UI_OVERRIDE` IDs.
+/// Resolves the effective backdrop hide list from optional `SCARLETT_DEV_UI_OVERRIDE` IDs.
 ///
 /// When no non-protected runtime override IDs are configured, strictly targets
 /// `DEFAULT_BACKDROP_HIDE_IDS` (`RECT_Background_Gradient`, `IMG_Background_Art`).

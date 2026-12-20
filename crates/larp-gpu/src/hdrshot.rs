@@ -6,7 +6,7 @@
 //! the game's own grade (the two the grade strength blends), each times [`SCALE`] nits, with a marker in
 //! the top left corner so the frame that shows it is known. The picture before the interface planes (the
 //! HUD-less one) is read back at the present, decoded (PQ, BT.2020) to the tone mapping's own units (AP1,
-//! 1.0 the paper white) and, both read, saved as `<LARP_HDR_SHOTS>\hdr-<unix seconds>.lhdr`:
+//! 1.0 the paper white) and, both read, saved as `<SCARLETT_HDR_SHOTS>\hdr-<unix seconds>.lhdr`:
 //!
 //! - `LHDR` and the version (u32, 1), the width and height (u32), the paper white and peak in nits at the
 //!   shot (f32, as the settings stood);
@@ -16,7 +16,7 @@
 //! not off, at the start) and the picture is HDR10.
 //!
 //! Before them, the same press saves the frame as it is shown (the HUD in it, the tone mapping as set) to
-//! `LARP_SCREENSHOTS` as `larp <date> <time>`: in HDR a `.jxr` (JPEG XR, scRGB half floats, as Windows'
+//! `SCARLETT_SCREENSHOTS` as `larp <date> <time>`: in HDR a `.jxr` (JPEG XR, scRGB half floats, as Windows'
 //! Game Bar saves HDR captures: Photos, browsers and editors show it in HDR) and a `.png` tone mapped to SDR
 //! beside it; in SDR the `.png` alone.
 
@@ -52,8 +52,8 @@ fn non_empty_path(v: Option<std::ffi::OsString>) -> Option<std::path::PathBuf> {
     }
 }
 
-/// Resolves the calibration folder from `LARP_HDR_SHOTS`, falling back to
-/// `<LARP_SCREENSHOTS>/../hdrcalibration` when `LARP_HDR_SHOTS` is unset or empty (#94).
+/// Resolves the calibration folder from `SCARLETT_HDR_SHOTS`, falling back to
+/// `<SCARLETT_SCREENSHOTS>/../hdrcalibration` when `SCARLETT_HDR_SHOTS` is unset or empty (#94).
 fn folder_from(
     hdr_shots: Option<std::ffi::OsString>,
     shots: Option<std::ffi::OsString>,
@@ -66,10 +66,10 @@ fn folder_from(
     })
 }
 
-/// The folder shots go to: `LARP_HDR_SHOTS` (the launcher's `hdrcalibration`),
-/// or `<LARP_SCREENSHOTS>/../hdrcalibration` if unset.
+/// The folder shots go to: `SCARLETT_HDR_SHOTS` (the launcher's `hdrcalibration`),
+/// or `<SCARLETT_SCREENSHOTS>/../hdrcalibration` if unset.
 fn folder() -> Option<std::path::PathBuf> {
-    folder_from(std::env::var_os("LARP_HDR_SHOTS"), std::env::var_os("LARP_SCREENSHOTS"))
+    folder_from(std::env::var_os("SCARLETT_HDR_SHOTS"), std::env::var_os("SCARLETT_SCREENSHOTS"))
 }
 
 /// Whether `format` is an HDR10 10:10:10:2 texture (accepting `TYPELESS`, which
@@ -94,9 +94,9 @@ fn is_sdr8_format(format: DXGI_FORMAT) -> bool {
 static F11_HELD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// Whether F11 screenshot capture is enabled (on by default in both SDR and HDR;
-/// set `LARP_F11_SCREENSHOT=0` to leave F11 unbound).
+/// set `SCARLETT_F11_SCREENSHOT=0` to leave F11 unbound).
 pub fn hotkey_enabled() -> bool {
-    !std::env::var("LARP_F11_SCREENSHOT")
+    !std::env::var("SCARLETT_F11_SCREENSHOT")
         .ok()
         .is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false" | "no"))
 }
@@ -186,7 +186,7 @@ fn calibration_next() {
             tracing::warn!(
                 tonemap,
                 hdr,
-                "HDR calibration screenshot: skipped; neither LARP_HDR_SHOTS nor LARP_SCREENSHOTS is set"
+                "HDR calibration screenshot: skipped; neither SCARLETT_HDR_SHOTS nor SCARLETT_SCREENSHOTS is set"
             );
         }
         return;
@@ -206,7 +206,7 @@ fn calibration_next() {
 /// asked for after it waits for the next present.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Reads {
-    /// Synchronous read-back (F11 HDR calibration or `LARP_CAPTURE`): steps FG aside and drains
+    /// Synchronous read-back (F11 HDR calibration or `SCARLETT_CAPTURE`): steps FG aside and drains
     /// `p.ahead`. NEVER set for `Ctrl+F12` bug bundles so FG and async flights stay 100% live!
     pub(crate) now: bool,
     /// The picture before the planes, for the calibration's scene.
@@ -466,9 +466,9 @@ fn save(first: (u32, u32, Vec<f32>), second: (u32, u32, Vec<f32>), game_nits: f3
 
 // ---------------------------------------------------------------- the screenshot (the frame as shown)
 
-/// The folder screenshots go to: `LARP_SCREENSHOTS`, or `<install_root>\screenshots` beside `bin\larp.exe`.
+/// The folder screenshots go to: `SCARLETT_SCREENSHOTS`, or `<install_root>\screenshots` beside `bin\larp.exe`.
 fn shots_folder() -> Option<std::path::PathBuf> {
-    non_empty_path(std::env::var_os("LARP_SCREENSHOTS")).or_else(|| {
+    non_empty_path(std::env::var_os("SCARLETT_SCREENSHOTS")).or_else(|| {
         let exe = std::env::current_exe().ok()?;
         let bin = exe.parent()?;
         let root = if bin.file_name().is_some_and(|n| n.eq_ignore_ascii_case("bin")) {
@@ -626,7 +626,7 @@ pub(crate) fn take_final(buffer: &ID3D12Resource, footprint: &D3D12_PLACED_SUBRE
     let peak = f32::from_bits(values[crate::tonemap::Field::PeakNits as usize]).max(paper);
     if std::thread::Builder::new().name("screenshot".into()).spawn(move || {
         let Some(dir) = shots_folder() else {
-            publish_screenshot(ScreenshotNotice::Failed(Line::format(format_args!("No screenshot folder (LARP_SCREENSHOTS)"))));
+            publish_screenshot(ScreenshotNotice::Failed(Line::format(format_args!("No screenshot folder (SCARLETT_SCREENSHOTS)"))));
             return;
         };
         let base = dir.join(stamp());

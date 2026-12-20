@@ -1117,7 +1117,7 @@ fn poll_auto_dump_waiting() {
     let config = AUTO_DUMP.get_or_init(|| {
         AUTO_DUMP_DRAWN.store(drawn, Ordering::Relaxed);
         let var = |key| std::env::var(key).ok();
-        auto_dump_config(var("LARP_MINI_PIX_DUMP"), var("LARP_MINI_PIX_AFTER_S"), var("LARP_MINI_PIX_MIN_DRAWS"))
+        auto_dump_config(var("SCARLETT_MINI_PIX_DUMP"), var("SCARLETT_MINI_PIX_AFTER_S"), var("SCARLETT_MINI_PIX_MIN_DRAWS"))
     });
     let Some(cfg) = config else {
         AUTO_DUMP_STATE.store(1, Ordering::Relaxed);
@@ -1126,10 +1126,10 @@ fn poll_auto_dump_waiting() {
     let bursts = BURSTS.get_or_init(|| {
         let var = |key| std::env::var(key).ok();
         burst_config(
-            var("LARP_MINI_PIX_EVERY_S"),
-            var("LARP_MINI_PIX_MAX_DUMPS"),
-            var("LARP_MINI_PIX_ON_ANOMALY"),
-            var("LARP_MINI_PIX_COOLDOWN_S"),
+            var("SCARLETT_MINI_PIX_EVERY_S"),
+            var("SCARLETT_MINI_PIX_MAX_DUMPS"),
+            var("SCARLETT_MINI_PIX_ON_ANOMALY"),
+            var("SCARLETT_MINI_PIX_COOLDOWN_S"),
         )
     });
     let _ = AUTO_DUMP_STATE.compare_exchange(0, 2, Ordering::AcqRel, Ordering::Relaxed);
@@ -1149,7 +1149,7 @@ fn poll_auto_dump_waiting() {
         return;
     }
     arm();
-    tracing::info!(dir = %cfg.out_dir.display(), after_s = cfg.after_s, "Mini-PIX auto-dump armed (LARP_MINI_PIX_DUMP)");
+    tracing::info!(dir = %cfg.out_dir.display(), after_s = cfg.after_s, "Mini-PIX auto-dump armed (SCARLETT_MINI_PIX_DUMP)");
     if let Err(e) = std::thread::Builder::new().name("larp-minipix-dump".into()).spawn(move || write_auto_dump(cfg)) {
         disarm();
         tracing::warn!(error = %e, "Mini-PIX auto-dump: no thread for it");
@@ -1307,7 +1307,7 @@ fn poll_bursts(cfg: &'static AutoDumpConfig, bursts: &BurstConfig, draws: u64) {
         .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX));
     let meta = BurstMeta { index, trigger, unix_ms, present_id: crate::queue::presented(), draws_at_arm: draws };
     arm();
-    tracing::info!(dir = %cfg.out_dir.display(), index, trigger, "Mini-PIX burst armed (LARP_MINI_PIX_DUMP)");
+    tracing::info!(dir = %cfg.out_dir.display(), index, trigger, "Mini-PIX burst armed (SCARLETT_MINI_PIX_DUMP)");
     if let Err(e) = std::thread::Builder::new().name("larp-minipix-dump".into()).spawn(move || write_burst(cfg, &meta)) {
         disarm();
         DUMP_WRITING.store(false, Ordering::Release);
@@ -1832,7 +1832,7 @@ mod tests {
     }
 
     fn auto_dump_child_with(test: &str, dir: Option<&std::path::Path>, knobs: &[(&str, &str)]) -> bool {
-        const CHILD: &str = "LARP_TEST_MINI_PIX_AUTO_DUMP_CHILD";
+        const CHILD: &str = "SCARLETT_TEST_MINI_PIX_AUTO_DUMP_CHILD";
         if std::env::var(CHILD).as_deref() == Ok(test) {
             return false;
         }
@@ -1840,16 +1840,16 @@ mod tests {
         child
             .args(["--exact", &format!("mini_pix::tests::{test}"), "--test-threads=1", "--nocapture"])
             .env(CHILD, test)
-            .env_remove("LARP_MINI_PIX_DUMP")
-            .env_remove("LARP_MINI_PIX_EVERY_S")
-            .env_remove("LARP_MINI_PIX_MAX_DUMPS")
-            .env_remove("LARP_MINI_PIX_ON_ANOMALY")
-            .env_remove("LARP_MINI_PIX_COOLDOWN_S")
-            .env("LARP_MINI_PIX_AFTER_S", "0")
-            .env("LARP_MINI_PIX_MIN_DRAWS", "0")
+            .env_remove("SCARLETT_MINI_PIX_DUMP")
+            .env_remove("SCARLETT_MINI_PIX_EVERY_S")
+            .env_remove("SCARLETT_MINI_PIX_MAX_DUMPS")
+            .env_remove("SCARLETT_MINI_PIX_ON_ANOMALY")
+            .env_remove("SCARLETT_MINI_PIX_COOLDOWN_S")
+            .env("SCARLETT_MINI_PIX_AFTER_S", "0")
+            .env("SCARLETT_MINI_PIX_MIN_DRAWS", "0")
             .envs(knobs.iter().copied());
         if let Some(dir) = dir {
-            child.env("LARP_MINI_PIX_DUMP", dir);
+            child.env("SCARLETT_MINI_PIX_DUMP", dir);
         }
         let status = child.status().expect("auto dump test child");
         assert!(status.success(), "auto dump test child: {test}: {status}");
@@ -1924,7 +1924,7 @@ mod tests {
             let _ = std::fs::remove_dir_all(&dir);
             return;
         }
-        let dir = PathBuf::from(std::env::var("LARP_MINI_PIX_DUMP").expect("dump directory"));
+        let dir = PathBuf::from(std::env::var("SCARLETT_MINI_PIX_DUMP").expect("dump directory"));
         poll_auto_dump();
         assert!(active());
         assert_eq!(AUTO_DUMP_STATE.load(Ordering::Relaxed), 3);
@@ -2022,12 +2022,12 @@ mod tests {
     #[test]
     fn periodic_bursts_fill_numbered_dirs_and_stop_at_max_dumps() {
         let dir = std::env::temp_dir().join(format!("larp-minipix-periodic-{}", std::process::id()));
-        let knobs = [("LARP_MINI_PIX_EVERY_S", "0.01"), ("LARP_MINI_PIX_MAX_DUMPS", "3")];
+        let knobs = [("SCARLETT_MINI_PIX_EVERY_S", "0.01"), ("SCARLETT_MINI_PIX_MAX_DUMPS", "3")];
         if auto_dump_child_with("periodic_bursts_fill_numbered_dirs_and_stop_at_max_dumps", Some(&dir), &knobs) {
             let _ = std::fs::remove_dir_all(&dir);
             return;
         }
-        let dir = PathBuf::from(std::env::var("LARP_MINI_PIX_DUMP").expect("dump directory"));
+        let dir = PathBuf::from(std::env::var("SCARLETT_MINI_PIX_DUMP").expect("dump directory"));
         let deadline = Instant::now() + Duration::from_secs(20);
         let mut armed = 0;
         while AUTO_DUMP_STATE.load(Ordering::Relaxed) != 3 {
@@ -2056,12 +2056,12 @@ mod tests {
     #[test]
     fn anomaly_request_arms_a_burst_on_the_next_present_then_cools_down() {
         let dir = std::env::temp_dir().join(format!("larp-minipix-anomaly-{}", std::process::id()));
-        let knobs = [("LARP_MINI_PIX_ON_ANOMALY", "1"), ("LARP_MINI_PIX_AFTER_S", "3600")];
+        let knobs = [("SCARLETT_MINI_PIX_ON_ANOMALY", "1"), ("SCARLETT_MINI_PIX_AFTER_S", "3600")];
         if auto_dump_child_with("anomaly_request_arms_a_burst_on_the_next_present_then_cools_down", Some(&dir), &knobs) {
             let _ = std::fs::remove_dir_all(&dir);
             return;
         }
-        let dir = PathBuf::from(std::env::var("LARP_MINI_PIX_DUMP").expect("dump directory"));
+        let dir = PathBuf::from(std::env::var("SCARLETT_MINI_PIX_DUMP").expect("dump directory"));
         poll_auto_dump();
         assert_eq!(AUTO_DUMP_STATE.load(Ordering::Relaxed), 2);
         assert!(!active());
@@ -2084,16 +2084,16 @@ mod tests {
     fn anomaly_bursts_repeat_without_cooldown_until_max_dumps() {
         let dir = std::env::temp_dir().join(format!("larp-minipix-anomaly-cap-{}", std::process::id()));
         let knobs = [
-            ("LARP_MINI_PIX_ON_ANOMALY", "on"),
-            ("LARP_MINI_PIX_AFTER_S", "3600"),
-            ("LARP_MINI_PIX_COOLDOWN_S", "0"),
-            ("LARP_MINI_PIX_MAX_DUMPS", "2"),
+            ("SCARLETT_MINI_PIX_ON_ANOMALY", "on"),
+            ("SCARLETT_MINI_PIX_AFTER_S", "3600"),
+            ("SCARLETT_MINI_PIX_COOLDOWN_S", "0"),
+            ("SCARLETT_MINI_PIX_MAX_DUMPS", "2"),
         ];
         if auto_dump_child_with("anomaly_bursts_repeat_without_cooldown_until_max_dumps", Some(&dir), &knobs) {
             let _ = std::fs::remove_dir_all(&dir);
             return;
         }
-        let dir = PathBuf::from(std::env::var("LARP_MINI_PIX_DUMP").expect("dump directory"));
+        let dir = PathBuf::from(std::env::var("SCARLETT_MINI_PIX_DUMP").expect("dump directory"));
         poll_auto_dump();
         for reason in ["indirect_drop", "null_specular_guide"] {
             request_anomaly_dump(reason);
@@ -2112,7 +2112,7 @@ mod tests {
     #[test]
     fn anomaly_request_is_ignored_by_the_single_shot_dump() {
         let dir = std::env::temp_dir().join(format!("larp-minipix-single-anomaly-{}", std::process::id()));
-        if auto_dump_child_with("anomaly_request_is_ignored_by_the_single_shot_dump", Some(&dir), &[("LARP_MINI_PIX_AFTER_S", "3600")]) {
+        if auto_dump_child_with("anomaly_request_is_ignored_by_the_single_shot_dump", Some(&dir), &[("SCARLETT_MINI_PIX_AFTER_S", "3600")]) {
             let _ = std::fs::remove_dir_all(&dir);
             return;
         }

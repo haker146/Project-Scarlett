@@ -308,5 +308,13 @@ pub fn current_launcher_exe(root: &Path) -> PathBuf {
     {
         return root.join(cur.file_name().unwrap());
     }
-    root.join("larp-launcher.exe")
+    let scarlett = root.join("scarlett-launcher.exe");
+    if scarlett.is_file() {
+        return scarlett;
+    }
+    let legacy = root.join("larp-launcher.exe");
+    if legacy.is_file() {
+        return legacy;
+    }
+    scarlett
 }

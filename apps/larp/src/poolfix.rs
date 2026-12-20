@@ -7,7 +7,7 @@
 //! free-list sentinel when all 20,000 stock 48-byte render records or the
 //! 32-byte GPU record pool are simultaneously live near dense NPC scenes).
 //!
-//! Configuration (`LARP_RECORD_POOL`):
+//! Configuration (`SCARLETT_RECORD_POOL`):
 //! - Unset / `1` / `on` / `true` / `auto`: enabled (default). Grows the 48-byte
 //!   render record pool to 40,000 entries (2x stock, matching the 40,000-slot
 //!   per-frame BSS deferred-free ring at `title+0x8F71F58`) and grows the
@@ -66,7 +66,7 @@ fn at() -> &'static At {
     AT.get().expect("poolfix hooks installed before title runs")
 }
 
-/// Parses `LARP_RECORD_POOL`: unset/`1`/`on`/`true`/`auto` -> `Default`,
+/// Parses `SCARLETT_RECORD_POOL`: unset/`1`/`on`/`true`/`auto` -> `Default`,
 /// `0`/`off`/`false`/`no` -> `None`, integer -> clamped `Explicit(n)`.
 fn parse_config(value: Option<&str>) -> Result<Option<PoolConfig>, String> {
     let Some(raw) = value else {
@@ -82,7 +82,7 @@ fn parse_config(value: Option<&str>) -> Result<Option<PoolConfig>, String> {
         _ => match trimmed.parse::<u32>() {
             Ok(0) => Ok(None),
             Ok(n) => Ok(Some(PoolConfig::Explicit(n.clamp(MIN_RECORD_COUNT, MAX_RECORD_COUNT)))),
-            Err(_) => Err(format!("invalid LARP_RECORD_POOL={raw:?}")),
+            Err(_) => Err(format!("invalid SCARLETT_RECORD_POOL={raw:?}")),
         },
     }
 }
@@ -253,11 +253,11 @@ unsafe fn restore_code_bytes(target: usize, orig: &[u8]) {
 /// Installs the render record pool and 32-byte GPU record pool expansion hooks
 /// before title code runs.
 pub fn install(blake3_hex: &str, base: usize) {
-    let raw = std::env::var("LARP_RECORD_POOL").ok();
+    let raw = std::env::var("SCARLETT_RECORD_POOL").ok();
     let cfg = match parse_config(raw.as_deref()) {
         Ok(Some(c)) => c,
         Ok(None) => {
-            tracing::info!("poolfix: disabled (LARP_RECORD_POOL=0/off)");
+            tracing::info!("poolfix: disabled (SCARLETT_RECORD_POOL=0/off)");
             return;
         }
         Err(why) => {

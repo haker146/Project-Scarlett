@@ -1,4 +1,4 @@
-//! Shown-frame cap (`LARP_FRAME_CAP`): one owner paces the base frame so
+//! Shown-frame cap (`SCARLETT_FRAME_CAP`): one owner paces the base frame so
 //! base x (generated + 1) stays at the shown limit, Reflex's frame limiter
 //! when the driver takes it, else the frame clock.
 
@@ -15,7 +15,7 @@ macro_rules! unpaced {
 }
 pub(crate) use unpaced;
 
-pub const ENV: &str = "LARP_FRAME_CAP";
+pub const ENV: &str = "SCARLETT_FRAME_CAP";
 
 const MIN_SHOWN_MILLIHZ: u32 = 10_000;
 const MAX_SHOWN_MILLIHZ: u32 = 1_000_000;

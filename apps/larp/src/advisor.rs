@@ -6,7 +6,7 @@
 //!    which can cause `0x887A0005` Device Lost crashes.
 //! 3. Whether desktop RAM is running below its SMBIOS rated speed (XMP/EXPO off).
 //!
-//! Set `LARP_NO_ADVISOR=1` to silence warnings (GPU specs are still recorded for F9 HUD).
+//! Set `SCARLETT_NO_ADVISOR=1` to silence warnings (GPU specs are still recorded for F9 HUD).
 
 use std::sync::OnceLock;
 
@@ -73,7 +73,7 @@ pub fn is_nvidia_driver_outdated(ver: u32) -> bool {
 
 #[cfg(windows)]
 pub fn check() {
-    let silent = std::env::var("LARP_NO_ADVISOR").is_ok_and(|v| v.trim() == "1");
+    let silent = std::env::var("SCARLETT_NO_ADVISOR").is_ok_and(|v| v.trim() == "1");
 
     // 1. GPU identity + NVIDIA driver version (< 621.01) preflight
     if let Some((gpu_name, vendor_id, umd)) = larp_gpu::probe_primary_gpu() {

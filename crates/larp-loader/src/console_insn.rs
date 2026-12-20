@@ -232,7 +232,7 @@ fn classify(bytes: &[u8], ip: u64) -> Decoded {
         {
             Some(Op::Replaced)
         }
-        // What replaces a wait or a zeroing loop (`LARP_PATCH_*=1|auto` on CPUs lacking
+        // What replaces a wait or a zeroing loop (`SCARLETT_PATCH_*=1|auto` on CPUs lacking
         // hardware clzero/mwaitx): another thread wrote it after this one faulted on the old bytes.
         Code::Jmp_rel32_64 | Code::Pause if patches_live() => Some(Op::Replaced),
         Code::Nop_rm32 if ins.len() == 3 && patches_live() => Some(Op::Replaced),
@@ -588,7 +588,7 @@ unsafe fn apply(ctx: &mut CONTEXT, op: Op, next: u64, code: &[u8]) -> bool {
             let Some(limit) = gpr(ctx, limit).map(|r| *r) else {
                 return false;
             };
-            // `LARP_PATCH_CLZERO`: replaced by plain stores (LIVE), the loop
+            // `SCARLETT_PATCH_CLZERO`: replaced by plain stores (LIVE), the loop
             // does not fault again; this pass is still done here.
             match PATCH_CLZERO.load(Relaxed) {
                 // SAFETY: the title's code, where the loop's `clzero` just faulted.
@@ -619,7 +619,7 @@ unsafe fn apply(ctx: &mut CONTEXT, op: Op, next: u64, code: &[u8]) -> bool {
             *r = u64::from(processor);
         }
         Op::Monitorx | Op::Mwaitx => {
-            // `LARP_PATCH_WAITS`: without a prefix (3 bytes) the instruction
+            // `SCARLETT_PATCH_WAITS`: without a prefix (3 bytes) the instruction
             // is replaced by a wait for nothing, as the emulation is (LIVE).
             match PATCH_WAITS.load(Relaxed) {
                 // SAFETY: the title's code, where the instruction just faulted.
@@ -937,7 +937,7 @@ fn host_features() -> Host {
     }
 }
 
-/// Resolves `LARP_PATCH_CLZERO` / `LARP_PATCH_WAITS` with CPUID-aware `auto`
+/// Resolves `SCARLETT_PATCH_CLZERO` / `SCARLETT_PATCH_WAITS` with CPUID-aware `auto`
 /// default: when unset or `auto`, enables `LIVE` only when the CPU lacks
 /// hardware support for that instruction.
 fn resolve_patch_mode(env_val: Option<&str>, has_hw_support: bool) -> u8 {
@@ -976,8 +976,8 @@ const LOUD_RATE: f64 = 100.0;
 pub fn patches_start(image: usize) -> fn() {
     let host = host_features();
     let mode = |name: &str, hw: bool| resolve_patch_mode(std::env::var(name).ok().as_deref(), hw);
-    let zero = mode("LARP_PATCH_CLZERO", host.clzero);
-    let waits = mode("LARP_PATCH_WAITS", host.mwaitx);
+    let zero = mode("SCARLETT_PATCH_CLZERO", host.clzero);
+    let waits = mode("SCARLETT_PATCH_WAITS", host.mwaitx);
     let modes = [zero, waits];
     if !console_handler_needed(host, modes) {
         tracing::info!(
@@ -1547,7 +1547,7 @@ fn patches_line(label: &str, from: &Snap, to: &Snap) -> String {
         })
         .collect();
     format!(
-        "console instruction patches (LARP_PATCH_CLZERO={}, LARP_PATCH_WAITS={}) {label}: \
+        "console instruction patches (SCARLETT_PATCH_CLZERO={}, SCARLETT_PATCH_WAITS={}) {label}: \
          exceptions a second by kind: {}; {handler}; memory queries a second {:.1} (since the start {}); \
          places: {}; {}; refused: {}; first refused: {}; replacement room {:#x}, {} of {} bytes used",
         mode(&PATCH_CLZERO),
@@ -2052,7 +2052,7 @@ mod exec_tests {
         println!("host {host:?}");
         let auto = [host.clzero, host.mwaitx].map(|hw| resolve_patch_mode(None, hw));
         assert_eq!(console_handler_needed(host, auto), host != Host::ALL);
-        let unset = ["LARP_PATCH_CLZERO", "LARP_PATCH_WAITS"]
+        let unset = ["SCARLETT_PATCH_CLZERO", "SCARLETT_PATCH_WAITS"]
             .iter()
             .all(|name| std::env::var_os(name).is_none());
         if host != Host::ALL || !unset || STARTED.load(Relaxed) {

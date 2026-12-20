@@ -25,11 +25,11 @@ pub(crate) fn env_enabled() -> bool {
 fn init_env_enabled() -> bool {
     static ENABLED: OnceLock<bool> = OnceLock::new();
     let enabled = *ENABLED.get_or_init(|| {
-        let enabled = !std::env::var("LARP_V2_DESC_FAST").is_ok_and(|value| {
+        let enabled = !std::env::var("SCARLETT_V2_DESC_FAST").is_ok_and(|value| {
             let value = value.trim();
             ["0", "false", "off", "no"].iter().any(|off| value.eq_ignore_ascii_case(off))
         });
-        tracing::info!(enabled, "descriptors: v2 fast descriptor copy path (LARP_V2_DESC_FAST)");
+        tracing::info!(enabled, "descriptors: v2 fast descriptor copy path (SCARLETT_V2_DESC_FAST)");
         enabled
     });
     ENV_STATE.store(if enabled { 2 } else { 1 }, Relaxed);

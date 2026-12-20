@@ -346,7 +346,7 @@ pub(crate) fn bounded(
 }
 #[test]
 fn timeout_pending() {
-    if std::env::var_os("LARP_SLEEP").is_some() {
+    if std::env::var_os("SCARLETT_SLEEP").is_some() {
         std::thread::sleep(std::time::Duration::from_secs(20));
         return;
     }
@@ -357,7 +357,7 @@ fn timeout_pending() {
         r.request(dir, false, || {
             let mut child = std::process::Command::new(std::env::current_exe()?)
                 .args(["--exact", "nv_heap::timeout_pending"])
-                .env("LARP_SLEEP", "1")
+                .env("SCARLETT_SLEEP", "1")
                 .spawn()?;
             bounded(&mut child, std::time::Duration::from_millis(50))?;
             Ok(None)

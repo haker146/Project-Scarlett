@@ -43,10 +43,10 @@ Memory mode (Performance tab)
   it sets `MIMALLOC_PURGE_DELAY=10`.
 - `Low RAM` (`low_memory = on`): saves extra RAM (~0.5-1 GB) for 16 GB PCs by
   trimming prewarm and streaming caches; may add slight pop-in or load
-  hitches. It sets `LARP_PREWARM_TIER=essential`, `LARP_KEEP_DRAWN_PIPELINES=1`,
-  `LARP_KEEP_LASTING_PIPELINES=0`, `LARP_SHED_DXIL=1`,
-  `LARP_INFLATE_CACHE_MB=0`, `LARP_TEX_UPLOAD_BOUND_MB=64`,
-  `LARP_COPY_SLABS_MB=64`, `LARP_WC_KEEP=16` and `MIMALLOC_PURGE_DELAY=10`.
+  hitches. It sets `SCARLETT_PREWARM_TIER=essential`, `SCARLETT_KEEP_DRAWN_PIPELINES=1`,
+  `SCARLETT_KEEP_LASTING_PIPELINES=0`, `LARP_SHED_DXIL=1`,
+  `SCARLETT_INFLATE_CACHE_MB=0`, `SCARLETT_TEX_UPLOAD_BOUND_MB=64`,
+  `SCARLETT_COPY_SLABS_MB=64`, `SCARLETT_WC_KEEP=16` and `MIMALLOC_PURGE_DELAY=10`.
 - Applies at the next start. Quality presets never change it, and the old
   `memory_saver` key is still read but does nothing. A value for any of these
   variables in the shell or `env.ini` wins; an empty `env.ini` value leaves it
@@ -57,14 +57,14 @@ DLSS Multi Frame Generation
 With mfg_unlocker = auto, the launcher looks for winmm.dll or MFGUnlocker.dll
 in bin\mfg and mfg, then in the larp mfg or mfg-unlocker folders
 under LocalAppData. A bin\winmm.dll proxy beside larp.exe is the last candidate.
-An explicit LARP_MFG_UNLOCKER_DLL selects a single file in place of the search.
+An explicit SCARLETT_MFG_UNLOCKER_DLL selects a single file in place of the search.
 Empty folders and fallback candidates alone do not trigger a conflict.
 The launcher warns when a selected DLL at another path competes with
 bin\winmm.dll, which another DLL can load early. Keep one proxy path.
 Use mfg_unlocker = off for a bin\winmm.dll proxy that belongs to another mod.
 
 On RTX 40 (Ada), the built-in 3x to 6x unlock works out of the box (#101).
-With mfg_unlocker = auto, the launcher sets LARP_MFG_UNLOCKER=1 at 3x to
+With mfg_unlocker = auto, the launcher sets SCARLETT_MFG_UNLOCKER=1 at 3x to
 6x, and larp.exe also turns on its built-in unlocker when the variable is
 unset, so a switch from 2x to 3x or 4x in F10 needs no restart and no extra
 file. mfg_unlocker = off turns it off. On RTX 50, auto does not load an
@@ -79,7 +79,7 @@ selected even if the runtime cannot produce the requested multiplier.
 Notes
 -----
 - The launcher selects bin\larp-znver5.exe on AMD Zen 5 and bin\larp.exe
-  on other supported x86-64-v3 CPUs. Override with `LARP_CPU_VARIANT` in
+  on other supported x86-64-v3 CPUs. Override with `SCARLETT_CPU_VARIANT` in
   `env.ini`.
 - Optional plugins (`.dll` / `.asi`) can be placed in `mods\` or `bin\mods\`.
 - Optional external MFG Unlocker DLLs are searched in `bin\mfg\`, `mfg\`, and
@@ -88,7 +88,7 @@ Notes
   shared across installs, or in this install's own `cache-v06\` when that
   folder cannot be written or a pack is still moving out of it.
 - Native HDR is opt-in via the Display tab (`hdr = on`); auto-updates are
-  disabled; custom switches can be added as `LARP_KEY=VALUE` in `env.ini`.
+  disabled; custom switches can be added as `SCARLETT_KEY=VALUE` in `env.ini`.
 
 Integrity and credits
 ---------------------

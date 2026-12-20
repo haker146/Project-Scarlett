@@ -312,7 +312,7 @@ fn rt_local_booted_off() -> bool {
 }
 
 /// Whether the title's own TAA pass stays on while DLSS/FSR upscales (default ON to preserve
-/// camera jitter). `LARP_BYPASS_GAME_TAA=1` or `LARP_KEEP_GAME_TAA=0` disables it.
+/// camera jitter). `SCARLETT_BYPASS_GAME_TAA=1` or `SCARLETT_KEEP_GAME_TAA=0` disables it.
 fn parse_keep_game_taa(bypass: Option<&str>, keep: Option<&str>) -> bool {
     let yes = |v: &str| ["1", "true", "on", "yes"].iter().any(|w| v.trim().eq_ignore_ascii_case(w));
     let no = |v: &str| ["0", "false", "off", "no"].iter().any(|w| v.trim().eq_ignore_ascii_case(w));
@@ -323,8 +323,8 @@ fn keep_game_taa() -> bool {
     static KEEP: OnceLock<bool> = OnceLock::new();
     *KEEP.get_or_init(|| {
         parse_keep_game_taa(
-            std::env::var("LARP_BYPASS_GAME_TAA").ok().as_deref(),
-            std::env::var("LARP_KEEP_GAME_TAA").ok().as_deref(),
+            std::env::var("SCARLETT_BYPASS_GAME_TAA").ok().as_deref(),
+            std::env::var("SCARLETT_KEEP_GAME_TAA").ok().as_deref(),
         )
     })
 }
@@ -334,7 +334,7 @@ fn gi_ultra_allowed(opt_in: Option<&str>) -> bool {
 }
 
 /// Holds `global_illumination_quality` at High even when `rtultra::q3_ready()` is true
-/// unless `LARP_RT_GI_ULTRA=1` is explicitly set (prevents outdoor white fog at Ultra GI).
+/// unless `SCARLETT_RT_GI_ULTRA=1` is explicitly set (prevents outdoor white fog at Ultra GI).
 fn clamp_gi_ultra(
     written: Option<f64>,
     title: Option<f64>,
@@ -344,7 +344,7 @@ fn clamp_gi_ultra(
     if !gi_ultra_free && written.or(title).is_some_and(|v| v >= 3.0) {
         static SAID: std::sync::Once = std::sync::Once::new();
         SAID.call_once(|| {
-            println!("settings       global_illumination_quality Ultra held at High: above it outdoor white fog appears (LARP_RT_GI_ULTRA=1 overrides)");
+            println!("settings       global_illumination_quality Ultra held at High: above it outdoor white fog appears (SCARLETT_RT_GI_ULTRA=1 overrides)");
         });
         return Some(2.0);
     }
@@ -370,20 +370,20 @@ fn env_flag_off(raw: Option<&str>) -> bool {
 }
 
 /// Opt-in clamp for `directional_shadow_quality` (#96): default passes through;
-/// `LARP_SUN_SHADOWS_MEDIUM=1` (or legacy `LARP_SUN_SHADOWS_ABOVE_MEDIUM=0`) holds at Medium.
+/// `SCARLETT_SUN_SHADOWS_MEDIUM=1` (or legacy `SCARLETT_SUN_SHADOWS_ABOVE_MEDIUM=0`) holds at Medium.
 fn sun_shadows_clamped(hold_medium: Option<&str>, above_medium: Option<&str>) -> bool {
     env_flag_on(hold_medium) || env_flag_off(above_medium)
 }
 
 /// Opt-in clamp for `shadow_soft_shadows` (#96): default passes through;
-/// `LARP_SOFT_SHADOWS_LOW=1` (or legacy `LARP_SOFT_SHADOWS_ABOVE_LOW=0`) holds at Low.
+/// `SCARLETT_SOFT_SHADOWS_LOW=1` (or legacy `SCARLETT_SOFT_SHADOWS_ABOVE_LOW=0`) holds at Low.
 fn soft_shadows_clamped(hold_low: Option<&str>, above_low: Option<&str>) -> bool {
     env_flag_on(hold_low) || env_flag_off(above_low)
 }
 
 /// Safety clamps preventing broken retail Ultra settings from corrupting visuals (glowing hair,
 /// vanishing trees, magenta face noise, blocky lamp tiles, white GI fog), plus opt-in shadow
-/// clamps (`LARP_SOFT_SHADOWS_LOW=1`, `LARP_SUN_SHADOWS_MEDIUM=1`).
+/// clamps (`SCARLETT_SOFT_SHADOWS_LOW=1`, `SCARLETT_SUN_SHADOWS_MEDIUM=1`).
 #[allow(clippy::too_many_arguments)]
 fn clamp_ultra_setting(
     key: &str,
@@ -400,14 +400,14 @@ fn clamp_ultra_setting(
     if !sun_free && key == "rt_directional_shadows" && written.or(title).is_some_and(|v| v > 0.0) {
         static SAID: std::sync::Once = std::sync::Once::new();
         SAID.call_once(|| {
-            println!("settings       rt_directional_shadows held at Low: above it hair glows in sunlight (LARP_RT_SUN_ABOVE_LOW=1 lets it run)");
+            println!("settings       rt_directional_shadows held at Low: above it hair glows in sunlight (SCARLETT_RT_SUN_ABOVE_LOW=1 lets it run)");
         });
         return Some(0.0);
     }
     if sun_shadows_clamp && key == "directional_shadow_quality" && written.or(title).is_some_and(|v| v > 1.0) {
         static SAID: std::sync::Once = std::sync::Once::new();
         SAID.call_once(|| {
-            println!("settings       directional_shadow_quality held at Medium (LARP_SUN_SHADOWS_MEDIUM=1 / LARP_SUN_SHADOWS_ABOVE_MEDIUM=0)");
+            println!("settings       directional_shadow_quality held at Medium (SCARLETT_SUN_SHADOWS_MEDIUM=1 / SCARLETT_SUN_SHADOWS_ABOVE_MEDIUM=0)");
         });
         return Some(1.0);
     }
@@ -417,7 +417,7 @@ fn clamp_ultra_setting(
     if soft_shadows_clamp && key == "shadow_soft_shadows" && written.or(title).is_some_and(|v| v > 0.0) {
         static SAID: std::sync::Once = std::sync::Once::new();
         SAID.call_once(|| {
-            println!("settings       shadow_soft_shadows held at Low (LARP_SOFT_SHADOWS_LOW=1 / LARP_SOFT_SHADOWS_ABOVE_LOW=0)");
+            println!("settings       shadow_soft_shadows held at Low (SCARLETT_SOFT_SHADOWS_LOW=1 / SCARLETT_SOFT_SHADOWS_ABOVE_LOW=0)");
         });
         return Some(0.0);
     }
@@ -428,7 +428,7 @@ fn clamp_ultra_setting(
     {
         static SAID: std::sync::Once = std::sync::Once::new();
         SAID.call_once(|| {
-            println!("settings       {key} held at the title's own ({t}): trees vanish above it (LARP_TREES_ABOVE_RETAIL=1 lets it run)");
+            println!("settings       {key} held at the title's own ({t}): trees vanish above it (SCARLETT_TREES_ABOVE_RETAIL=1 lets it run)");
         });
         return Some(t);
     }
@@ -439,7 +439,7 @@ fn clamp_ultra_setting(
     {
         static SAID: std::sync::Once = std::sync::Once::new();
         SAID.call_once(|| {
-            println!("settings       alpha_transmission held at the title's own ({t}): faces fill with coloured noise above it (LARP_THIN_LIGHT_ABOVE_RETAIL=1 lets it run)");
+            println!("settings       alpha_transmission held at the title's own ({t}): faces fill with coloured noise above it (SCARLETT_THIN_LIGHT_ABOVE_RETAIL=1 lets it run)");
         });
         return Some(t);
     }
@@ -450,7 +450,7 @@ fn clamp_ultra_setting(
     {
         static SAID: std::sync::Once = std::sync::Once::new();
         SAID.call_once(|| {
-            println!("settings       rt_local_shadows held at the title's own ({t}): local lights cast blocky tiles above it (LARP_RT_LOCAL_SHADOWS_ABOVE_RETAIL=1 lets it run)");
+            println!("settings       rt_local_shadows held at the title's own ({t}): local lights cast blocky tiles above it (SCARLETT_RT_LOCAL_SHADOWS_ABOVE_RETAIL=1 lets it run)");
         });
         return Some(t);
     }
@@ -465,23 +465,23 @@ fn floor(key: &str, written: Option<f64>, title: Option<f64>) -> Option<f64> {
     static THIN_FREE: OnceLock<bool> = OnceLock::new();
     static LOCAL_FREE: OnceLock<bool> = OnceLock::new();
     static GI_ULTRA_FREE: OnceLock<bool> = OnceLock::new();
-    let sun_free = *SUN_FREE.get_or_init(|| std::env::var("LARP_RT_SUN_ABOVE_LOW").is_ok_and(|v| v.trim() == "1"));
+    let sun_free = *SUN_FREE.get_or_init(|| std::env::var("SCARLETT_RT_SUN_ABOVE_LOW").is_ok_and(|v| v.trim() == "1"));
     let sun_shadows_clamp = *SUN_SHADOWS_CLAMP.get_or_init(|| {
         sun_shadows_clamped(
-            std::env::var("LARP_SUN_SHADOWS_MEDIUM").ok().as_deref(),
-            std::env::var("LARP_SUN_SHADOWS_ABOVE_MEDIUM").ok().as_deref(),
+            std::env::var("SCARLETT_SUN_SHADOWS_MEDIUM").ok().as_deref(),
+            std::env::var("SCARLETT_SUN_SHADOWS_ABOVE_MEDIUM").ok().as_deref(),
         )
     });
     let soft_shadows_clamp = *SOFT_SHADOWS_CLAMP.get_or_init(|| {
         soft_shadows_clamped(
-            std::env::var("LARP_SOFT_SHADOWS_LOW").ok().as_deref(),
-            std::env::var("LARP_SOFT_SHADOWS_ABOVE_LOW").ok().as_deref(),
+            std::env::var("SCARLETT_SOFT_SHADOWS_LOW").ok().as_deref(),
+            std::env::var("SCARLETT_SOFT_SHADOWS_ABOVE_LOW").ok().as_deref(),
         )
     });
-    let trees_free = *TREES_FREE.get_or_init(|| std::env::var("LARP_TREES_ABOVE_RETAIL").is_ok_and(|v| v.trim() == "1"));
-    let thin_free = *THIN_FREE.get_or_init(|| std::env::var("LARP_THIN_LIGHT_ABOVE_RETAIL").is_ok_and(|v| v.trim() == "1"));
-    let local_free = *LOCAL_FREE.get_or_init(|| std::env::var("LARP_RT_LOCAL_SHADOWS_ABOVE_RETAIL").is_ok_and(|v| v.trim() == "1"));
-    let gi_ultra_free = *GI_ULTRA_FREE.get_or_init(|| gi_ultra_allowed(std::env::var("LARP_RT_GI_ULTRA").ok().as_deref()));
+    let trees_free = *TREES_FREE.get_or_init(|| std::env::var("SCARLETT_TREES_ABOVE_RETAIL").is_ok_and(|v| v.trim() == "1"));
+    let thin_free = *THIN_FREE.get_or_init(|| std::env::var("SCARLETT_THIN_LIGHT_ABOVE_RETAIL").is_ok_and(|v| v.trim() == "1"));
+    let local_free = *LOCAL_FREE.get_or_init(|| std::env::var("SCARLETT_RT_LOCAL_SHADOWS_ABOVE_RETAIL").is_ok_and(|v| v.trim() == "1"));
+    let gi_ultra_free = *GI_ULTRA_FREE.get_or_init(|| gi_ultra_allowed(std::env::var("SCARLETT_RT_GI_ULTRA").ok().as_deref()));
     clamp_ultra_setting(
         key,
         written,
@@ -497,7 +497,7 @@ fn floor(key: &str, written: Option<f64>, title: Option<f64>) -> Option<f64> {
 }
 
 /// Depth of field live toggle state (#39 / #108): default `on`, initialized from
-/// `LARP_DOF` (or saved menu/settings value) and wired to `larp_gpu::dof::set_enabled`
+/// `SCARLETT_DOF` (or saved menu/settings value) and wired to `larp_gpu::dof::set_enabled`
 /// through [`set_dof_change_hook`].
 static DOF_ENABLED: AtomicBool = AtomicBool::new(true);
 static DOF_INIT: AtomicBool = AtomicBool::new(false);
@@ -525,7 +525,7 @@ pub(super) fn parse_dof_value(raw: &str) -> Option<bool> {
 
 fn ensure_dof_init() {
     if !DOF_INIT.swap(true, Ordering::AcqRel)
-        && let Some(on) = std::env::var("LARP_DOF").ok().as_deref().and_then(parse_dof_value)
+        && let Some(on) = std::env::var("SCARLETT_DOF").ok().as_deref().and_then(parse_dof_value)
     {
         DOF_ENABLED.store(on, Ordering::Release);
     }
@@ -537,7 +537,7 @@ pub(crate) fn toggle_first_person() {
     }
 }
 
-/// Whether Depth of Field rendering is enabled (`on` by default, initialized from `LARP_DOF`).
+/// Whether Depth of Field rendering is enabled (`on` by default, initialized from `SCARLETT_DOF`).
 pub fn dof_enabled() -> bool {
     ensure_dof_init();
     DOF_ENABLED.load(Ordering::Acquire)
@@ -565,7 +565,7 @@ fn flicker_note(def: &Setting, pick: Pick, tree_tessellation_allowed: bool) -> O
         && tree_tessellation_allowed
         && pick.is_some_and(|i| def.choices[i].value != 0.0))
     .then_some(
-        "tree_tessellation_enabled = on: known to make foliage and ferns flicker; set it to off unless you need it (kept on by LARP_ALLOW_TREE_TESSELLATION=1)",
+        "tree_tessellation_enabled = on: known to make foliage and ferns flicker; set it to off unless you need it (kept on by SCARLETT_ALLOW_TREE_TESSELLATION=1)",
     )
 }
 
@@ -576,7 +576,7 @@ fn parse_allow_tree_tessellation(value: Option<&str>) -> bool {
 fn tree_tessellation_allowed() -> bool {
     static ALLOWED: OnceLock<bool> = OnceLock::new();
     *ALLOWED.get_or_init(|| {
-        parse_allow_tree_tessellation(std::env::var("LARP_ALLOW_TREE_TESSELLATION").ok().as_deref())
+        parse_allow_tree_tessellation(std::env::var("SCARLETT_ALLOW_TREE_TESSELLATION").ok().as_deref())
     })
 }
 
@@ -595,14 +595,14 @@ fn effective_block_value(
     if key == "tree_tessellation_enabled" && explicit.is_none() {
         static NOTE: std::sync::Once = std::sync::Once::new();
         NOTE.call_once(|| println!(
-            "settings       tree_tessellation_enabled defaulted to off (can cause flickering trees; set LARP_ALLOW_TREE_TESSELLATION=1 and tree_tessellation_enabled = on to enable)"
+            "settings       tree_tessellation_enabled defaulted to off (can cause flickering trees; set SCARLETT_ALLOW_TREE_TESSELLATION=1 and tree_tessellation_enabled = on to enable)"
         ));
         return Some(0.0);
     }
     if key == "tree_tessellation_enabled" && tree_tessellation_overridden(explicit, tree_tessellation_allowed) {
         static OVERRIDE: std::sync::Once = std::sync::Once::new();
         OVERRIDE.call_once(|| tracing::info!(
-            "settings: tree_tessellation_enabled = on overridden to off (makes foliage and ferns flicker); set LARP_ALLOW_TREE_TESSELLATION=1 to keep it on"
+            "settings: tree_tessellation_enabled = on overridden to off (makes foliage and ferns flicker); set SCARLETT_ALLOW_TREE_TESSELLATION=1 to keep it on"
         ));
         return Some(0.0);
     }
@@ -671,7 +671,7 @@ fn parse(s: &Setting, value: &str) -> Option<Pick> {
 fn env(s: &Setting) -> Option<(String, f64)> {
     let var = s.env?;
     let text = if matches!(s.target, Target::OutputSize { .. }) {
-        ["LARP_NATIVE_OUTPUT", "LARP_NATIVE_SIZE", var]
+        ["SCARLETT_NATIVE_OUTPUT", "SCARLETT_NATIVE_SIZE", var]
             .into_iter()
             .find_map(|name| (!extra::is_set_by_menu(name)).then(|| std::env::var(name).ok()).flatten())?
     } else {
@@ -888,10 +888,10 @@ fn choice_pick(def: &Setting, value: f64) -> Pick {
 /// variable while clearing `o.env` so the option stays editable via F10.
 ///
 /// Precedence:
-/// - `Target::TextureBias`: `LARP_TEXTURE_BIAS=auto` (`< 0.0`) is the launcher default
+/// - `Target::TextureBias`: `SCARLETT_TEXTURE_BIAS=auto` (`< 0.0`) is the launcher default
 ///   and never overwrites a saved `settings.ini` override; any explicit manual offset
 ///   (`>= 0.0`) overrides `settings.ini` for this run while keeping F10 unlocked.
-/// - `Target::HdrTonemap`: `LARP_HDR_*` seeds startup only when `settings.ini` has no
+/// - `Target::HdrTonemap`: `SCARLETT_HDR_*` seeds startup only when `settings.ini` has no
 ///   saved override (`o.wanted.is_none()`), preserving saved F10 tweaks over launcher defaults.
 ///
 /// Returns the exact startup float when seeded (preserving off-grid numeric env values
@@ -924,7 +924,7 @@ fn seed_unlocked_env_value(o: &mut Opt) -> Option<f64> {
 
 // A restart is the first point at which the player's saved output dimensions can take effect.
 fn use_saved_output(o: &mut Opt, match_monitor: bool) {
-    if (match_monitor || o.wanted.is_some()) && !["LARP_RESOLUTION", "LARP_NATIVE_OUTPUT", "LARP_NATIVE_SIZE"]
+    if (match_monitor || o.wanted.is_some()) && !["SCARLETT_RESOLUTION", "SCARLETT_NATIVE_OUTPUT", "SCARLETT_NATIVE_SIZE"]
         .iter().any(|var| extra::fixed_by_user(var)) {
         o.env = None;
     }
@@ -1185,9 +1185,9 @@ pub fn layer_value(settings: &Path, key: &str) -> Option<String> {
     layer_value_in(&text, key)
 }
 
-/// Whether the run starts with Skodar frame generation: `LARP_FRAME_GENERATOR` when it names a generator, else the settings file's `frame_generator`, without frame warp.
+/// Whether the run starts with Skodar frame generation: `SCARLETT_FRAME_GENERATOR` when it names a generator, else the settings file's `frame_generator`, without frame warp.
 pub fn skodar_at_start(settings: &Path) -> bool {
-    let env = std::env::var("LARP_FRAME_GENERATOR").ok();
+    let env = std::env::var("SCARLETT_FRAME_GENERATOR").ok();
     if let Some(lmb_path) = lmb_config::active_path() {
         if let Ok(doc) = lmb_config::LmbDocument::load_file(&lmb_path) {
             let chosen = env.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(str::to_owned).or_else(|| {
@@ -1299,7 +1299,7 @@ fn save(path: &Path, text: &str) -> std::io::Result<()> {
 /// if there is none, and says in the log what it changes. Call before the
 /// title runs.
 /// Returns the explicitly requested output resolution `(width, height)` from
-/// `LARP_RESOLUTION` or `settings.ini`, or `None` when left at default.
+/// `SCARLETT_RESOLUTION` or `settings.ini`, or `None` when left at default.
 pub fn requested_resolution() -> Option<(u32, u32)> {
     let guard = state();
     let s = guard.as_ref()?;
@@ -1468,7 +1468,7 @@ pub fn load(path: PathBuf) {
         vignette.wanted = None;
         vignette.env = None;
     }
-    let dof_initial = std::env::var("LARP_DOF")
+    let dof_initial = std::env::var("SCARLETT_DOF")
         .ok()
         .as_deref()
         .and_then(parse_dof_value)
@@ -1477,7 +1477,7 @@ pub fn load(path: PathBuf) {
         .unwrap_or(true);
     set_dof_enabled(dof_initial);
     ingame::set_style(ingame::classic_style(ingame::legacy_forced(), style_is_classic));
-    if std::env::var_os("LARP_MIXED_INPUT").is_none()
+    if std::env::var_os("SCARLETT_MIXED_INPUT").is_none()
         && let Some(on) = menu_value(&path, "mixed_input").as_deref().and_then(parse_dof_value)
     {
         crate::modules::gameinput::set_mixed_input_enabled(on);
@@ -1586,7 +1586,7 @@ pub fn lod_scale_at(at: usize) {
 }
 
 fn lod_default() -> Option<f64> {
-    let v = std::env::var("LARP_LOD_SCALE_DEFAULT")
+    let v = std::env::var("SCARLETT_LOD_SCALE_DEFAULT")
         .ok()
         .and_then(|v| v.trim().parse::<f64>().ok())
         .filter(|v| v.is_finite() && *v > 0.0 && *v <= 8.0)
@@ -1916,13 +1916,13 @@ pub unsafe fn applying(block: *mut u8) {
                     o.number(was)
                 ));
             }
-            if o.def.env == Some("LARP_FRAME_RATE") && o.env.is_some() {
+            if o.def.env == Some("SCARLETT_FRAME_RATE") && o.env.is_some() {
                 if first {
                     startup_frame_rate = Some(v.round().max(1.0) as u32);
                 }
                 if was != v {
                     println!(
-                        "frame rate     the title's settings held a cap of {was} frames a second: made {v} (LARP_FRAME_RATE)"
+                        "frame rate     the title's settings held a cap of {was} frames a second: made {v} (SCARLETT_FRAME_RATE)"
                     );
                 }
             }
@@ -2178,7 +2178,7 @@ mod tests {
         let pick = parse(res, entry.value).flatten().expect("valid INI resolution");
         assert_eq!(size_of(res.choices[pick].value), (5120, 2160));
 
-        assert_eq!(res.env, Some("LARP_RESOLUTION"));
+        assert_eq!(res.env, Some("SCARLETT_RESOLUTION"));
         assert_eq!(super::env_value(res, "5120x2160").map(size_of), Some((5120, 2160)));
     }
 
@@ -2258,7 +2258,7 @@ mod tests {
     /// `upscaler_mode` read from a variable of its own, so no other test
     /// or the user's environment can race it.
     fn scale_from_env(value: &str) -> Option<(String, f64)> {
-        const VAR: &str = "LARP_TEST_663_UPSCALER_SCALE";
+        const VAR: &str = "SCARLETT_TEST_663_UPSCALER_SCALE";
         let def = SETTINGS
             .iter()
             .find(|s| s.target == Target::UpscalerScale)
@@ -2336,7 +2336,7 @@ mod tests {
         assert!(!soft_shadows_clamped(Some("0"), Some("1")));
         assert!(soft_shadows_clamped(Some("1"), None));
         assert!(soft_shadows_clamped(Some(" true "), None));
-        // Backward-compat: explicit LARP_SOFT_SHADOWS_ABOVE_LOW=0 still engages clamp.
+        // Backward-compat: explicit SCARLETT_SOFT_SHADOWS_ABOVE_LOW=0 still engages clamp.
         assert!(soft_shadows_clamped(None, Some("0")));
         assert!(soft_shadows_clamped(None, Some(" off ")));
 
@@ -2344,7 +2344,7 @@ mod tests {
         assert!(!sun_shadows_clamped(Some("0"), Some("1")));
         assert!(sun_shadows_clamped(Some("1"), None));
         assert!(sun_shadows_clamped(Some("on"), None));
-        // Backward-compat: explicit LARP_SUN_SHADOWS_ABOVE_MEDIUM=0 still engages clamp.
+        // Backward-compat: explicit SCARLETT_SUN_SHADOWS_ABOVE_MEDIUM=0 still engages clamp.
         assert!(sun_shadows_clamped(None, Some("0")));
         assert!(sun_shadows_clamped(None, Some("false")));
     }
@@ -2362,7 +2362,7 @@ mod tests {
         assert_eq!(clamp_gi_ultra(None, Some(3.0), false, true), Some(2.0));
         assert_eq!(clamp_gi_ultra(Some(2.0), Some(2.0), false, true), Some(2.0));
         assert_eq!(clamp_ultra_setting("global_illumination_quality", Some(3.0), Some(2.0), false, false, false, false, false, false, false), Some(2.0));
-        // Explicit LARP_RT_GI_ULTRA=1 opt-in permits Ultra GI.
+        // Explicit SCARLETT_RT_GI_ULTRA=1 opt-in permits Ultra GI.
         assert_eq!(clamp_gi_ultra(Some(3.0), Some(2.0), true, true), Some(3.0));
         assert_eq!(clamp_gi_ultra(Some(3.0), Some(2.0), true, false), Some(3.0));
         assert_eq!(clamp_ultra_setting("global_illumination_quality", Some(3.0), Some(2.0), false, false, false, false, false, false, true), Some(3.0));
@@ -2558,8 +2558,8 @@ mod tests {
         assert_eq!(row("panel_scale").default, Some("100"));
         assert_eq!(row("controls").default, Some("auto"));
         assert_eq!([row("stream_budget").default, row("mixed_input").default, row("panel_shown").default], [None; 3]);
-        assert_eq!(row("depth_of_field").variable, Some("LARP_DOF"));
-        assert_eq!(row("mixed_input").variable, Some("LARP_MIXED_INPUT"));
+        assert_eq!(row("depth_of_field").variable, Some("SCARLETT_DOF"));
+        assert_eq!(row("mixed_input").variable, Some("SCARLETT_MIXED_INPUT"));
         assert_eq!(row("stream_budget").variable, None);
         assert!(["mixed_input", "depth_of_field", "panel_scale", "sensitivity", "display_mode"].iter().all(|k| row(k).live));
         assert!(["advisor", "fg_backend", "controls", "stream_budget"].iter().all(|k| !row(k).live));
@@ -2687,7 +2687,7 @@ mod tests {
         let peak_nits = SETTINGS.iter().find(|s| s.key == "hdr_peak_nits").expect("hdr_peak_nits exists");
         let gamma = SETTINGS.iter().find(|s| s.key == "hdr_gamma_correction").expect("hdr_gamma_correction exists");
 
-        // Unset settings.ini entries seed from LARP_HDR_* env vars and clear o.env.
+        // Unset settings.ini entries seed from SCARLETT_HDR_* env vars and clear o.env.
         let mut opts = vec![
             Opt {
                 def: game_nits,

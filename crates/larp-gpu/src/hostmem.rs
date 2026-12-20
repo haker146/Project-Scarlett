@@ -362,14 +362,14 @@ fn read_pools(pools: &[[AtomicU64; 2]; N]) -> [[u64; 2]; N] {
 
 fn telemetry_flag(value: Option<&OsStr>) -> bool {
     !matches!(
-        larp_core::switch::word_in("LARP_VRAM_TELEMETRY", value, &["0", "off", "false", "no", "1", "on", "true", "yes"]),
+        larp_core::switch::word_in("SCARLETT_VRAM_TELEMETRY", value, &["0", "off", "false", "no", "1", "on", "true", "yes"]),
         Some("0" | "off" | "false" | "no")
     )
 }
 
 pub(crate) fn telemetry_enabled() -> bool {
     static ENABLED: OnceLock<bool> = OnceLock::new();
-    *ENABLED.get_or_init(|| telemetry_flag(std::env::var_os("LARP_VRAM_TELEMETRY").as_deref()))
+    *ENABLED.get_or_init(|| telemetry_flag(std::env::var_os("SCARLETT_VRAM_TELEMETRY").as_deref()))
 }
 
 const MINUTE_MS: u64 = 60_000;
@@ -757,7 +757,7 @@ mod telemetry_tests {
     #[test]
     fn snapshot_skips_look_and_formatting_skips_mips() {
         // Other tests may drive the normal trim path, which can take MIPS and then LOOK.
-        const CHILD: &str = "LARP_TEST_VRAM_SNAPSHOT_CHILD";
+        const CHILD: &str = "SCARLETT_TEST_VRAM_SNAPSHOT_CHILD";
         if std::env::var_os(CHILD).is_none() {
             let name = concat!(module_path!(), "::snapshot_skips_look_and_formatting_skips_mips")
                 .split_once("::").unwrap().1;

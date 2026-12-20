@@ -2,7 +2,7 @@
 //! - Probe 1: 4K RTV (`RTV-only` & `RTV|UAV`) and 4K DSV (`D32_FLOAT_S8X24_UINT`) dirty high-entropy
 //!   read-layout transition cost (`GENERIC_READ`, `SHADER_RESOURCE`, `DIRECT_QUEUE_SHADER_RESOURCE`,
 //!   `COMMON`, `UNORDERED_ACCESS`, plus `DEPTH_STENCIL_READ`).
-//! - Probe 2: Wave 4/5 `LARP_DISCARD_ZERO` (`107x Copied + 30x Cleared`) amid `~300 µs` in-flight
+//! - Probe 2: Wave 4/5 `SCARLETT_DISCARD_ZERO` (`107x Copied + 30x Cleared`) amid `~300 µs` in-flight
 //!   compute waves across 4 arms (`2A` current `576001b`, `2B` `SYNC_NONE` + cached footprints,
 //!   `2C` `ClearUnorderedAccessViewUint`, `2D` `<8` scoped allowlist).
 //! - Probe 3: Mid-`P1` `zero_card_budget` `WriteBufferImmediate` + `host.rs` legacy `COMMON -> UAV`
@@ -1017,7 +1017,7 @@ struct Probe2RtvTex {
 }
 
 fn run_probe2(ctx: &mut BenchCtx, busy: &BusyCompute, warmup: usize, iters: usize) {
-    println!("\n=== PROBE 2: WAVE 4/5 LARP_DISCARD_ZERO (107x COPIED + 30x CLEARED) ===");
+    println!("\n=== PROBE 2: WAVE 4/5 SCARLETT_DISCARD_ZERO (107x COPIED + 30x CLEARED) ===");
 
     let zero_buf = ctx.create_default_buffer(ZERO_TEXELS, D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS);
 
@@ -2551,17 +2551,17 @@ void cs_consumer(uint3 dtid : SV_DispatchThreadID) {
 #[test]
 #[ignore = "requires hardware D3D12 enhanced barriers (GB202 Agility 1.620.2); run in isolation"]
 fn gb202_w5b_barrier_discard_wbi_probes() {
-    let iters = std::env::var("LARP_W5B_PROBE_ITERS")
+    let iters = std::env::var("SCARLETT_W5B_PROBE_ITERS")
         .ok()
         .and_then(|v| v.parse::<usize>().ok())
         .unwrap_or(96)
         .max(4);
-    let warmup = std::env::var("LARP_W5B_PROBE_WARMUP")
+    let warmup = std::env::var("SCARLETT_W5B_PROBE_WARMUP")
         .ok()
         .and_then(|v| v.parse::<usize>().ok())
         .unwrap_or(16)
         .max(2);
-    let filter = std::env::var("LARP_W5B_PROBE_FILTER").unwrap_or_else(|_| "123".to_owned());
+    let filter = std::env::var("SCARLETT_W5B_PROBE_FILTER").unwrap_or_else(|_| "123".to_owned());
 
     println!("Running gb202_w5b_barrier_discard_wbi_probes (warmup={warmup}, iters={iters}, filter={filter})");
     let mut ctx = BenchCtx::new();

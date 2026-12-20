@@ -380,7 +380,7 @@ fn streamline_is_asked_for_frames_only_while_dlss_is_the_selected_generator() {
 #[cfg(test)]
 #[test]
 fn streamline_is_asked_for_no_frames_once_another_generator_is_selected() {
-    const CHILD: &str = "LARP_TEST_ASKED_OF_DLSS";
+    const CHILD: &str = "SCARLETT_TEST_ASKED_OF_DLSS";
     if std::env::var_os(CHILD).is_none() {
         let status = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", "dlssfg::streamline_is_asked_for_no_frames_once_another_generator_is_selected"])
@@ -488,13 +488,13 @@ fn rate(raw: &str) -> Option<u32> {
 fn rate_policy() -> (TargetRate, u32) {
     static POLICY: OnceLock<(TargetRate, u32)> = OnceLock::new();
     *POLICY.get_or_init(|| {
-        let target = std::env::var("LARP_FG_TARGET").unwrap_or_default();
+        let target = std::env::var("SCARLETT_FG_TARGET").unwrap_or_default();
         let target = if target.trim().eq_ignore_ascii_case("auto") {
             TargetRate::Display
         } else {
             rate(&target).map_or(TargetRate::Fixed, TargetRate::Fps)
         };
-        let min = std::env::var("LARP_FG_MIN_FPS").ok().as_deref().and_then(rate).unwrap_or(0);
+        let min = std::env::var("SCARLETT_FG_MIN_FPS").ok().as_deref().and_then(rate).unwrap_or(0);
         (target, min)
     })
 }
@@ -738,14 +738,14 @@ fn available_dlss() -> Result<u32, String> {
 }
 
 /// Where NGX looks for the model `nvngx_dlssg.dll`, as a message says it:
-/// `folder_named` is whether `LARP_DLSS_PATH` names a model folder
+/// `folder_named` is whether `SCARLETT_DLSS_PATH` names a model folder
 /// (`crate::dlss::model_folder`); without one NGX has the program's own.
 fn models_place(folder_named: bool) -> &'static str {
     let named = folder_named;
     if named {
-        "the model folder LARP_DLSS_PATH"
+        "the model folder SCARLETT_DLSS_PATH"
     } else {
-        "larp.exe's folder, as LARP_DLSS_PATH names no model folder"
+        "larp.exe's folder, as SCARLETT_DLSS_PATH names no model folder"
     }
 }
 
@@ -943,7 +943,7 @@ mod dlssg_version_tests {
         );
         assert!(
             note.ends_with(
-                "in the model folder LARP_DLSS_PATH; the nvngx_dlssg.dll loaded is version 310.2.1.0"
+                "in the model folder SCARLETT_DLSS_PATH; the nvngx_dlssg.dll loaded is version 310.2.1.0"
             ),
             "{note}"
         );
@@ -955,19 +955,19 @@ mod dlssg_version_tests {
             count_note(None, false, || "its version is not known".to_owned()).expect("a note");
         assert!(
             note.ends_with(
-                "nvngx_dlssg.dll in larp.exe's folder, as LARP_DLSS_PATH names no model folder; its version is not known"
+                "nvngx_dlssg.dll in larp.exe's folder, as SCARLETT_DLSS_PATH names no model folder; its version is not known"
             ),
             "{note}"
         );
-        assert!(!note.contains("the model folder LARP_DLSS_PATH"), "{note}");
+        assert!(!note.contains("the model folder SCARLETT_DLSS_PATH"), "{note}");
     }
 
     #[test]
     fn the_models_place_is_the_folder_named_or_the_programs_own() {
-        assert_eq!(models_place(true), "the model folder LARP_DLSS_PATH");
+        assert_eq!(models_place(true), "the model folder SCARLETT_DLSS_PATH");
         assert_eq!(
             models_place(false),
-            "larp.exe's folder, as LARP_DLSS_PATH names no model folder"
+            "larp.exe's folder, as SCARLETT_DLSS_PATH names no model folder"
         );
     }
 
@@ -1886,10 +1886,10 @@ fn parse_fg_spin_us(raw: Option<&str>) -> u64 {
 fn fg_spin_margin() -> Duration {
     static MARGIN: OnceLock<Duration> = OnceLock::new();
     *MARGIN.get_or_init(|| {
-        let raw = std::env::var("LARP_FG_SPIN_US").ok();
+        let raw = std::env::var("SCARLETT_FG_SPIN_US").ok();
         let us = parse_fg_spin_us(raw.as_deref());
         if raw.is_some() {
-            tracing::info!(spin_us = us, "frame generation pacer: spin tail configured (LARP_FG_SPIN_US)");
+            tracing::info!(spin_us = us, "frame generation pacer: spin tail configured (SCARLETT_FG_SPIN_US)");
         }
         Duration::from_micros(us)
     })
@@ -2789,7 +2789,7 @@ impl Presenting {
 }
 
 /// Paced sub-frame presents (`Presenting::present`) are already timed by
-/// `PacerTimer`; honoring `LARP_VSYNC=1` (`sync_interval > 0`) per sub-frame
+/// `PacerTimer`; honoring `SCARLETT_VSYNC=1` (`sync_interval > 0`) per sub-frame
 /// double-blocks on VBlank and halves base FPS on 60 Hz displays.
 #[inline]
 const fn paced_present_sync_and_flags(
@@ -3039,7 +3039,7 @@ struct Evaluation<'a> {
     input_picture: &'a ID3D12Resource,
     /// Optional separate HUD-less tag for NGX's own recomposition.
     hudless: Option<&'a ID3D12Resource>,
-    /// Optional verified straight-alpha SDR UI plane (`LARP_FG_UI_ALPHA=1`).
+    /// Optional verified straight-alpha SDR UI plane (`SCARLETT_FG_UI_ALPHA=1`).
     ui: Option<&'a ID3D12Resource>,
 }
 
@@ -3260,7 +3260,7 @@ fn to_try(
     (generator == Generator::Dlss).then(|| {
         format!(
             "another version of nvngx_dlssg.dll in {} ({}), or another generator: \
-             LARP_FRAME_GENERATOR=fsr, mvfg or ditto, or the layer's menu (with none named, FSR takes over where it \
+             SCARLETT_FRAME_GENERATOR=fsr, mvfg or ditto, or the layer's menu (with none named, FSR takes over where it \
              can)",
             models_place(folder_named),
             dlssg_version()
@@ -3299,7 +3299,7 @@ mod give_up_tests {
         .expect("advice");
         assert!(
             said.starts_with(
-                "another version of nvngx_dlssg.dll in the model folder LARP_DLSS_PATH (the nvngx_dlssg.dll loaded \
+                "another version of nvngx_dlssg.dll in the model folder SCARLETT_DLSS_PATH (the nvngx_dlssg.dll loaded \
                  is version 310.2.1.0), or another generator"
             ),
             "{said}"
@@ -3309,7 +3309,7 @@ mod give_up_tests {
             "{said}"
         );
         assert!(
-            said.contains("LARP_FRAME_GENERATOR=fsr, mvfg or ditto"),
+            said.contains("SCARLETT_FRAME_GENERATOR=fsr, mvfg or ditto"),
             "{said}"
         );
     }
@@ -3322,7 +3322,7 @@ mod give_up_tests {
         .expect("advice");
         assert!(
             said.starts_with(
-                "another version of nvngx_dlssg.dll in larp.exe's folder, as LARP_DLSS_PATH names no model folder (its \
+                "another version of nvngx_dlssg.dll in larp.exe's folder, as SCARLETT_DLSS_PATH names no model folder (its \
                  version is not known), or another generator"
             ),
             "{said}"
@@ -3389,7 +3389,7 @@ fn parse_native_tag_drop_grace(raw: Option<&str>) -> u32 {
 fn native_tag_drop_grace() -> u32 {
     static GRACE: OnceLock<u32> = OnceLock::new();
     *GRACE.get_or_init(|| {
-        parse_native_tag_drop_grace(std::env::var("LARP_SL_TAG_DROP_GRACE").ok().as_deref())
+        parse_native_tag_drop_grace(std::env::var("SCARLETT_SL_TAG_DROP_GRACE").ok().as_deref())
     })
 }
 
@@ -3979,7 +3979,7 @@ fn present_frame(
         static SAID: AtomicBool = AtomicBool::new(false);
         if !SAID.swap(true, Relaxed) {
             tracing::info!(
-                "Reflex 2 Frame Warp: bypassed while Frame Generation is active (LARP_FRAME_WARP_WITH_FG=0)"
+                "Reflex 2 Frame Warp: bypassed while Frame Generation is active (SCARLETT_FRAME_WARP_WITH_FG=0)"
             );
         }
     }
@@ -4525,7 +4525,7 @@ fn skodar_ui_copy_texture(window: [u32; 2], format: DXGI_FORMAT) -> Option<ID3D1
 
 /// Multi-plane (`!over.is_empty()`) fallback ONLY: draws the title's underlying
 /// scene picture `shown` (without `over` UI planes) into `SKODAR_HUDLESS` and,
-/// when `LARP_FG_UI_ALPHA=1` on verified matching-extent SDR 1-overlay frames,
+/// when `SCARLETT_FG_UI_ALPHA=1` on verified matching-extent SDR 1-overlay frames,
 /// copies `over[0]` for `BUFFER_UI_COLOR_AND_ALPHA (23)`. Never runs when
 /// `over.is_empty()`.
 #[allow(clippy::too_many_arguments)]
@@ -5230,13 +5230,13 @@ pub(crate) struct ForStreamline {
 /// title's camera.
 static SL_EARLIER: Mutex<Option<(View, bool)>> = Mutex::new(None);
 
-/// `LARP_FG_CAMERA=real` (default) passes exact left-handed per-frame title
-/// camera transforms to Streamline DLSS-G; `LARP_FG_CAMERA=projection` leaves
+/// `SCARLETT_FG_CAMERA=real` (default) passes exact left-handed per-frame title
+/// camera transforms to Streamline DLSS-G; `SCARLETT_FG_CAMERA=projection` leaves
 /// camera motion solely to motion vectors (v1.2.6-rc.1 fallback).
 fn streamline_use_camera() -> bool {
     static REAL: OnceLock<bool> = OnceLock::new();
     *REAL.get_or_init(|| {
-        !std::env::var("LARP_FG_CAMERA")
+        !std::env::var("SCARLETT_FG_CAMERA")
             .ok()
             .as_deref()
             .map(|v| v.trim().to_ascii_lowercase())
@@ -6176,7 +6176,7 @@ mod resize_drain_tests {
         assert_eq!(
             super::paced_present_sync_and_flags((1, DXGI_PRESENT(0))),
             (0, DXGI_PRESENT(0)),
-            "paced sub-frames must force sync_interval = 0 even when LARP_VSYNC=1"
+            "paced sub-frames must force sync_interval = 0 even when SCARLETT_VSYNC=1"
         );
         assert_eq!(
             super::paced_present_sync_and_flags((2, DXGI_PRESENT_ALLOW_TEARING)),

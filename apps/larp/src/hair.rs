@@ -1,5 +1,5 @@
 //! Hair shadowed in the sun with the title's own `rt_local_shadows` (Low): issue #12,
-//! `docs/help-wanted-hair.md`. On by default; `LARP_HAIR_TILE_SHADOWS=off` (or `0`) leaves the
+//! `docs/help-wanted-hair.md`. On by default; `SCARLETT_HAIR_TILE_SHADOWS=off` (or `0`) leaves the
 //! title as it is. The title's bytes are compared first: another build of the title is left alone.
 //!
 //! What the title does (target title 1.0.2.1, image offsets). The sun's tiled shadows send
@@ -10,7 +10,7 @@
 //! (+0x3b14b9, `AddAABB(.., 2)`), when bit 28 of the hair's draw flags is set. That bit is
 //! composed at +0x3b10a5 from three bytes (+0x8d59c28, +0x8d59c29, +0x8d7aae0) that +0x5b28110
 //! sets once, at boot, only when the settings' `rt_local_shadows` (+0x58c) is above Low. At Low
-//! (the title's own, and what larp holds it at: `LARP_RT_LOCAL_SHADOWS_ABOVE_RETAIL`) no hair
+//! (the title's own, and what larp holds it at: `SCARLETT_RT_LOCAL_SHADOWS_ABOVE_RETAIL`) no hair
 //! box is made, the hair's tiles go through `CS_ShadowRenderTiledMiscAlpha`, and hair lit by
 //! the sun from behind or beside glows through its whole volume.
 //!
@@ -46,17 +46,17 @@ fn matches(base: usize, size: usize, at: usize, bytes: &[u8]) -> bool {
 }
 
 /// Applies the patch to the title image of `size` bytes at `base`, unless
-/// `LARP_HAIR_TILE_SHADOWS=off`. Call before the title runs.
+/// `SCARLETT_HAIR_TILE_SHADOWS=off`. Call before the title runs.
 pub fn install(base: usize, size: usize) {
-    let mode = std::env::var("LARP_HAIR_TILE_SHADOWS").unwrap_or_default();
+    let mode = std::env::var("SCARLETT_HAIR_TILE_SHADOWS").unwrap_or_default();
     match mode.trim().to_ascii_lowercase().as_str() {
         "off" | "0" => tracing::info!(
-            "title patch: hair tile shadows left as the title has them (LARP_HAIR_TILE_SHADOWS=off)"
+            "title patch: hair tile shadows left as the title has them (SCARLETT_HAIR_TILE_SHADOWS=off)"
         ),
         "" | "on" | "1" => tracing::info!("title patch: {}", hair_tile_shadows(base, size)),
         other => {
             tracing::warn!(
-                "title patch: LARP_HAIR_TILE_SHADOWS={other} is not known (on, off); on"
+                "title patch: SCARLETT_HAIR_TILE_SHADOWS={other} is not known (on, off); on"
             );
             tracing::info!("title patch: {}", hair_tile_shadows(base, size));
         }
@@ -77,7 +77,7 @@ fn hair_tile_shadows(base: usize, size: usize) -> String {
     {
         return format!("hair tile shadows: title+{BIT28_AT:#x} not patched: {e}");
     }
-    "hair in the hair tile shadows whatever rt_local_shadows is (LARP_HAIR_TILE_SHADOWS=off leaves it out)".into()
+    "hair in the hair tile shadows whatever rt_local_shadows is (SCARLETT_HAIR_TILE_SHADOWS=off leaves it out)".into()
 }
 
 #[cfg(test)]

@@ -1,4 +1,4 @@
-//! LARP_DESCRIPTOR_STRIPES selects the mapping once per heap. The default (mode 2)
+//! SCARLETT_DESCRIPTOR_STRIPES selects the mapping once per heap. The default (mode 2)
 //! hashes the slot into at most 16384 cache-line-sized locks (1 MiB per large heap)
 //! so streaming bursts updating thousands of texture views do not block recording
 //! threads on unrelated slots. Mode 1 uses at most 1024 hashed locks (64 KiB), and

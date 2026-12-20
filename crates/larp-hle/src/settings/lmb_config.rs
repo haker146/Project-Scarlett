@@ -42,19 +42,20 @@ pub fn set_active_path(path: Option<PathBuf>) {
     *ACTIVE_CONFIG_PATH.lock().unwrap_or_else(|e| e.into_inner()) = path;
 }
 
-/// Returns the active `lmb.toml` path if `--config` or `LARP_CONFIG` enabled unified config.
+/// Returns the active `lmb.toml` path if `--config` or `SCARLETT_CONFIG` enabled unified config.
 pub fn active_path() -> Option<PathBuf> {
     ACTIVE_CONFIG_PATH.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
-/// Resolves `--config <path>` with `LARP_CONFIG` env var fallback.
+/// Resolves `--config <path>` with `SCARLETT_CONFIG` env var fallback.
 pub fn resolve_active_path(cli_config: Option<&Path>) -> Option<PathBuf> {
     if let Some(p) = cli_config {
         if !p.as_os_str().is_empty() {
             return Some(p.to_path_buf());
         }
     }
-    std::env::var_os("LARP_CONFIG")
+    std::env::var_os("SCARLETT_CONFIG")
+        .or_else(|| std::env::var_os("LARP_CONFIG"))
         .map(PathBuf::from)
         .filter(|p| !p.as_os_str().is_empty())
 }
@@ -1960,13 +1961,13 @@ pub(super) fn apply_graphics_preset(doc: &mut LmbDocument, profile: &str) -> boo
 
 /// The variables `[graphics] low_memory = "on"` sets, the same bundle the launcher applies for Low RAM.
 pub const LOW_MEMORY_VARS: [(&str, &str); 7] = [
-    ("LARP_KEEP_DRAWN_PIPELINES", "1"),
-    ("LARP_KEEP_LASTING_PIPELINES", "0"),
+    ("SCARLETT_KEEP_DRAWN_PIPELINES", "1"),
+    ("SCARLETT_KEEP_LASTING_PIPELINES", "0"),
     ("LARP_SHED_DXIL", "1"),
-    ("LARP_INFLATE_CACHE_MB", "0"),
-    ("LARP_TEX_UPLOAD_BOUND_MB", "64"),
-    ("LARP_COPY_SLABS_MB", "64"),
-    ("LARP_WC_KEEP", "16"),
+    ("SCARLETT_INFLATE_CACHE_MB", "0"),
+    ("SCARLETT_TEX_UPLOAD_BOUND_MB", "64"),
+    ("SCARLETT_COPY_SLABS_MB", "64"),
+    ("SCARLETT_WC_KEEP", "16"),
 ];
 
 /// One change startup makes to the process environment, in order.
@@ -2001,7 +2002,7 @@ impl LmbStartupPlan {
 
     /// The environment changes startup makes, given which variables the process already has. The
     /// shell wins over `[overrides]`, `[overrides]` wins over normal settings, a cleared variable is
-    /// never set again, and `LARP_FRAME_PACING` is never added next to an effective `LARP_FRAME_RATE`.
+    /// never set again, and `SCARLETT_FRAME_PACING` is never added next to an effective `SCARLETT_FRAME_RATE`.
     pub fn resolve(&self, inherited: impl Fn(&str) -> bool) -> Vec<StartupEnv> {
         let mut out = Vec::new();
         let mut set: Vec<String> = Vec::new();
@@ -2024,9 +2025,9 @@ impl LmbStartupPlan {
             set.push((*var).to_owned());
             out.push(StartupEnv::Menu(var, value.clone()));
         }
-        if effective(&set, "LARP_FRAME_RATE") {
+        if effective(&set, "SCARLETT_FRAME_RATE") {
             let auto_pacing = |var: &str, value: &str| {
-                var.eq_ignore_ascii_case("LARP_FRAME_PACING") && value.trim().eq_ignore_ascii_case("auto")
+                var.eq_ignore_ascii_case("SCARLETT_FRAME_PACING") && value.trim().eq_ignore_ascii_case("auto")
             };
             out.retain(|change| match change {
                 StartupEnv::Override(var, value) => !auto_pacing(var, value),
@@ -2070,70 +2071,70 @@ pub fn build_startup_plan(doc: &LmbDocument, bench: bool) -> LmbStartupPlan {
     if let Some(cache_dir) = doc.get_str("meta", "cache_dir") {
         let trimmed = cache_dir.trim();
         if !trimmed.is_empty() {
-            push("LARP_CACHE_DIR", trimmed.to_owned());
+            push("SCARLETT_CACHE_DIR", trimmed.to_owned());
         }
     }
 
     if let Some(monitor) = doc.get_str("display", "monitor") {
         let t = monitor.trim();
         if !t.is_empty() && !t.eq_ignore_ascii_case("primary") {
-            push("LARP_MONITOR", t.to_owned());
+            push("SCARLETT_MONITOR", t.to_owned());
         }
     }
     match doc.get_str("display", "window_mode").map(|wm| wm.trim().to_ascii_lowercase()).as_deref() {
-        Some("windowed") => push("LARP_DISPLAY_MODE", "windowed".to_owned()),
-        Some("fullscreen") => push("LARP_DISPLAY_MODE", "fullscreen".to_owned()),
-        Some("borderless") | None => push("LARP_DISPLAY_MODE", "borderless".to_owned()),
+        Some("windowed") => push("SCARLETT_DISPLAY_MODE", "windowed".to_owned()),
+        Some("fullscreen") => push("SCARLETT_DISPLAY_MODE", "fullscreen".to_owned()),
+        Some("borderless") | None => push("SCARLETT_DISPLAY_MODE", "borderless".to_owned()),
         Some(_) => {}
     }
     let frame_rate = doc.get_i64("display", "frame_rate").unwrap_or(0);
     if let Some(fp) = doc.get_str("display", "frame_pacing") {
         if fp.trim().eq_ignore_ascii_case("auto_vrr") && frame_rate <= 0 {
-            push("LARP_FRAME_PACING", "auto".to_owned());
+            push("SCARLETT_FRAME_PACING", "auto".to_owned());
         }
     }
     if let Some(vsync) = doc.get_bool("display", "vsync") {
-        push("LARP_VSYNC", if vsync { "1" } else { "0" }.to_owned());
+        push("SCARLETT_VSYNC", if vsync { "1" } else { "0" }.to_owned());
     }
     if let Some(no_tear) = doc.get_bool("display", "no_tearing") {
         if no_tear {
-            push("LARP_NO_TEARING", "1".to_owned());
+            push("SCARLETT_NO_TEARING", "1".to_owned());
         }
     }
     let hdr_on = doc.get_bool("display", "hdr").unwrap_or(false);
     if !bench && hdr_on {
-        push("LARP_HDR", "1".to_owned());
+        push("SCARLETT_HDR", "1".to_owned());
     }
     if let Some(hdr_auto) = doc.get_bool("display", "hdr_auto") {
-        push("LARP_HDR_AUTO", if hdr_auto { "1" } else { "0" }.to_owned());
+        push("SCARLETT_HDR_AUTO", if hdr_auto { "1" } else { "0" }.to_owned());
     }
     if let Some(tm) = doc.get_str("display", "hdr_tonemap") {
         let t = tm.trim().to_ascii_lowercase();
         if !t.is_empty() {
-            push("LARP_HDR_TONEMAP", t);
+            push("SCARLETT_HDR_TONEMAP", t);
         }
     }
     if let Some(pw) = doc.get_i64("display", "hdr_paper_white") {
         if (80..=600).contains(&pw) {
-            push("LARP_HDR_PAPER_WHITE", pw.to_string());
-            push("LARP_HDR_GAME_NITS", pw.clamp(80, 500).to_string());
+            push("SCARLETT_HDR_PAPER_WHITE", pw.to_string());
+            push("SCARLETT_HDR_GAME_NITS", pw.clamp(80, 500).to_string());
         }
     }
     if let Some(peak) = doc.get_i64("display", "hdr_peak_nits") {
         if peak > 0 {
-            push("LARP_HDR_MAX_NITS", peak.to_string());
-            push("LARP_HDR_PEAK_NITS", peak.to_string());
+            push("SCARLETT_HDR_MAX_NITS", peak.to_string());
+            push("SCARLETT_HDR_PEAK_NITS", peak.to_string());
         }
     }
     if let Some(brightness) = doc.get_f64("display", "hdr_brightness").and_then(hdr_brightness_choice) {
-        push("LARP_HDR_BRIGHTNESS", brightness);
+        push("SCARLETT_HDR_BRIGHTNESS", brightness);
     }
     if let Some(bg_fps) = doc.get_i64("display", "background_fps").filter(|fps| *fps >= 0) {
         push(larp_gpu::frame::UNFOCUSED_FPS_VAR, bg_fps.to_string());
     }
     if let Some(stretch) = doc.get_bool("display", "stretch") {
         if stretch {
-            push("LARP_STRETCH", "1".to_owned());
+            push("SCARLETT_STRETCH", "1".to_owned());
         }
     }
 
@@ -2178,30 +2179,30 @@ pub fn build_startup_plan(doc: &LmbDocument, bench: bool) -> LmbStartupPlan {
             .and_then(dlss_preset_choice)
             .filter(|p| !p.is_empty())
         {
-            push("LARP_DLSS_PRESET", preset.to_owned());
+            push("SCARLETT_DLSS_PRESET", preset.to_owned());
         }
         if frame_warp_on {
-            push("LARP_FRAME_WARP", "on".to_owned());
+            push("SCARLETT_FRAME_WARP", "on".to_owned());
         }
         if let Some(rt_ultra) = doc.get_str("graphics", "rt_ultra") {
             let r = rt_ultra.trim().to_ascii_lowercase();
             if matches!(r.as_str(), "auto" | "crisp" | "max" | "raw" | "rr") {
-                push("LARP_RT_ULTRA", r);
+                push("SCARLETT_RT_ULTRA", r);
             }
         }
         if doc.get_bool("graphics", "dlss_nr").unwrap_or(false) {
-            push("LARP_DLSS_NR", "1".to_owned());
+            push("SCARLETT_DLSS_NR", "1".to_owned());
             if let Some(b) = doc.get_str("graphics", "dlss_nr_build") {
                 let b = b.trim().to_ascii_lowercase();
                 if matches!(b.as_str(), "fp8" | "fp16" | "standard") {
-                    push("LARP_DLSS_NR_BUILD", b);
+                    push("SCARLETT_DLSS_NR_BUILD", b);
                 }
             }
             for (key, var) in [
-                ("dlss_nr_intensity", "LARP_DLSS_NR_INTENSITY"),
-                ("dlss_nr_structure", "LARP_DLSS_NR_STRUCTURE"),
-                ("dlss_nr_tone", "LARP_DLSS_NR_TONE"),
-                ("dlss_nr_skin", "LARP_DLSS_NR_SKIN"),
+                ("dlss_nr_intensity", "SCARLETT_DLSS_NR_INTENSITY"),
+                ("dlss_nr_structure", "SCARLETT_DLSS_NR_STRUCTURE"),
+                ("dlss_nr_tone", "SCARLETT_DLSS_NR_TONE"),
+                ("dlss_nr_skin", "SCARLETT_DLSS_NR_SKIN"),
             ] {
                 if let Some(fraction) = doc.get("graphics", key).and_then(nr_fraction) {
                     push(var, fraction);
@@ -2210,7 +2211,7 @@ pub fn build_startup_plan(doc: &LmbDocument, bench: bool) -> LmbStartupPlan {
         }
     }
     if doc.get_bool("graphics", "frame_warp_with_fg").unwrap_or(false) {
-        push("LARP_FRAME_WARP_WITH_FG", "1".to_owned());
+        push("SCARLETT_FRAME_WARP_WITH_FG", "1".to_owned());
     }
 
     let streamline = doc
@@ -2221,10 +2222,10 @@ pub fn build_startup_plan(doc: &LmbDocument, bench: bool) -> LmbStartupPlan {
         .to_ascii_lowercase();
     if !is_skodar && !frame_warp_on {
         match streamline.as_str() {
-            "off" | "ngx" => push("LARP_FG_BACKEND", "ngx".to_owned()),
-            "streamline" | "on" => push("LARP_FG_BACKEND", "streamline".to_owned()),
+            "off" | "ngx" => push("SCARLETT_FG_BACKEND", "ngx".to_owned()),
+            "streamline" | "on" => push("SCARLETT_FG_BACKEND", "streamline".to_owned()),
             "auto" if frame_generator == "dlss" && frame_generation != "off" => {
-                push("LARP_FG_BACKEND", "streamline".to_owned());
+                push("SCARLETT_FG_BACKEND", "streamline".to_owned());
             }
             _ => {}
         }
@@ -2238,15 +2239,15 @@ pub fn build_startup_plan(doc: &LmbDocument, bench: bool) -> LmbStartupPlan {
     match mfg.as_str() {
         "on" | "1" | "true" => {
             if !is_skodar && !frame_warp_on {
-                push("LARP_MFG_UNLOCKER", "1".to_owned());
+                push("SCARLETT_MFG_UNLOCKER", "1".to_owned());
             } else {
-                push("LARP_MFG_UNLOCKER", "0".to_owned());
+                push("SCARLETT_MFG_UNLOCKER", "0".to_owned());
             }
         }
-        "off" | "0" | "false" => push("LARP_MFG_UNLOCKER", "0".to_owned()),
+        "off" | "0" | "false" => push("SCARLETT_MFG_UNLOCKER", "0".to_owned()),
         _ => {
             if is_skodar || frame_warp_on {
-                push("LARP_MFG_UNLOCKER", "0".to_owned());
+                push("SCARLETT_MFG_UNLOCKER", "0".to_owned());
             }
         }
     }
@@ -2257,23 +2258,23 @@ pub fn build_startup_plan(doc: &LmbDocument, bench: bool) -> LmbStartupPlan {
         .trim()
         .to_ascii_lowercase();
     match xess_fg.as_str() {
-        "on" | "1" | "true" if !frame_warp_on => push("LARP_XESS_FG", "1".to_owned()),
-        "off" | "0" | "false" => push("LARP_XESS_FG", "0".to_owned()),
-        "auto" if frame_generator == "xess" && !frame_warp_on => push("LARP_XESS_FG", "1".to_owned()),
+        "on" | "1" | "true" if !frame_warp_on => push("SCARLETT_XESS_FG", "1".to_owned()),
+        "off" | "0" | "false" => push("SCARLETT_XESS_FG", "0".to_owned()),
+        "auto" if frame_generator == "xess" && !frame_warp_on => push("SCARLETT_XESS_FG", "1".to_owned()),
         _ => {}
     }
 
     if let Some(mode) = doc.get_str("graphics", "sharpen_mode").as_deref().and_then(sharpen_mode_choice) {
-        push("LARP_SHARPEN_MODE", mode.to_owned());
+        push("SCARLETT_SHARPEN_MODE", mode.to_owned());
     }
     if doc.get_bool("graphics", "rt_gi_ultra").unwrap_or(false) {
-        push("LARP_RT_GI_ULTRA", "1".to_owned());
+        push("SCARLETT_RT_GI_ULTRA", "1".to_owned());
     }
     if let Some(dof) = doc.get_bool("graphics", "depth_of_field") {
-        push("LARP_DOF", if dof { "1" } else { "0" }.to_owned());
+        push("SCARLETT_DOF", if dof { "1" } else { "0" }.to_owned());
     }
     if let Some(vig) = doc.get_bool("graphics", "vignette") {
-        push("LARP_VIGNETTE", if vig { "1" } else { "0" }.to_owned());
+        push("SCARLETT_VIGNETTE", if vig { "1" } else { "0" }.to_owned());
         if !vig {
             push("LARP_HDR_VIGNETTE", "0".to_owned());
         }
@@ -2284,19 +2285,19 @@ pub fn build_startup_plan(doc: &LmbDocument, bench: bool) -> LmbStartupPlan {
     if let Some(vd) = doc.get_str("graphics", "view_distance") {
         let t = vd.trim();
         if !t.is_empty() {
-            push("LARP_LOD_SCALE_DEFAULT", t.to_owned());
+            push("SCARLETT_LOD_SCALE_DEFAULT", t.to_owned());
         }
     }
     if let Some(movies) = doc.get_str("graphics", "movies") {
         match movies.trim().to_ascii_lowercase().as_str() {
-            "intro" => push("LARP_SKIP_INTRO", "1".to_owned()),
-            "off" => push("LARP_SKIP_BINK", "all".to_owned()),
-            "once" => push("LARP_SKIP_BINK", "1".to_owned()),
+            "intro" => push("SCARLETT_SKIP_INTRO", "1".to_owned()),
+            "off" => push("SCARLETT_SKIP_BINK", "all".to_owned()),
+            "once" => push("SCARLETT_SKIP_BINK", "1".to_owned()),
             _ => {}
         }
     }
     if let Some(hair) = doc.get_bool("graphics", "hair_tile_shadows") {
-        push("LARP_HAIR_TILE_SHADOWS", if hair { "1" } else { "0" }.to_owned());
+        push("SCARLETT_HAIR_TILE_SHADOWS", if hair { "1" } else { "0" }.to_owned());
     }
     if let Some(rr_blend) = doc.get_str("graphics", "rr_rt_blend") {
         let t = rr_blend.trim().to_ascii_lowercase();
@@ -2305,15 +2306,15 @@ pub fn build_startup_plan(doc: &LmbDocument, bench: bool) -> LmbStartupPlan {
         }
     }
     if let Some(aniso) = doc.get_bool("graphics", "aniso_16") {
-        push("LARP_ANISO_16", if aniso { "1" } else { "0" }.to_owned());
+        push("SCARLETT_ANISO_16", if aniso { "1" } else { "0" }.to_owned());
     }
     if let Some(wfix) = doc.get_bool("graphics", "weather_fix") {
-        push("LARP_WEATHER_FIX", if wfix { "1" } else { "0" }.to_owned());
+        push("SCARLETT_WEATHER_FIX", if wfix { "1" } else { "0" }.to_owned());
     }
     if let Some(ui_half) = doc.get_str("graphics", "ui_half") {
         match ui_half.trim().to_ascii_lowercase().as_str() {
-            "half" | "on" | "1" => push("LARP_UI_HALF", "1".to_owned()),
-            "off" | "0" => push("LARP_UI_HALF", "0".to_owned()),
+            "half" | "on" | "1" => push("SCARLETT_UI_HALF", "1".to_owned()),
+            "off" | "0" => push("SCARLETT_UI_HALF", "0".to_owned()),
             _ => {}
         }
     }
@@ -2327,10 +2328,10 @@ pub fn build_startup_plan(doc: &LmbDocument, bench: bool) -> LmbStartupPlan {
     }
     let prewarm = doc.get_str("graphics", "prewarm_tier").map(|pt| pt.trim().to_ascii_lowercase());
     match prewarm.as_deref() {
-        Some(tier @ ("essential" | "fast" | "off")) => push("LARP_PREWARM_TIER", tier.to_owned()),
-        Some("none") => push("LARP_PREWARM_TIER", "off".to_owned()),
-        Some("full") | None if low_memory => push("LARP_PREWARM_TIER", "essential".to_owned()),
-        Some("full") => push("LARP_PREWARM_TIER", "full".to_owned()),
+        Some(tier @ ("essential" | "fast" | "off")) => push("SCARLETT_PREWARM_TIER", tier.to_owned()),
+        Some("none") => push("SCARLETT_PREWARM_TIER", "off".to_owned()),
+        Some("full") | None if low_memory => push("SCARLETT_PREWARM_TIER", "essential".to_owned()),
+        Some("full") => push("SCARLETT_PREWARM_TIER", "full".to_owned()),
         _ => {}
     }
     if let Some(sr) = doc.get_str("graphics", "shader_replace") {
@@ -2352,45 +2353,45 @@ pub fn build_startup_plan(doc: &LmbDocument, bench: bool) -> LmbStartupPlan {
     }
 
     if let Some(mi) = doc.get_bool("controls", "mixed_input") {
-        push("LARP_MIXED_INPUT", if mi { "1" } else { "0" }.to_owned());
+        push("SCARLETT_MIXED_INPUT", if mi { "1" } else { "0" }.to_owned());
     }
     if let Some(choice) = doc.get_str("controls", "prompts").as_deref().and_then(prompt_choice)
         && !choice.is_empty()
     {
-        push("LARP_PROMPTS", choice.to_owned());
+        push("SCARLETT_PROMPTS", choice.to_owned());
     }
     if let Some(enabled) = doc.get_bool("controls", "ds_touchpad_map") {
-        push("LARP_DS_TOUCHPAD_MAP", if enabled { "1" } else { "0" }.to_owned());
+        push("SCARLETT_DS_TOUCHPAD_MAP", if enabled { "1" } else { "0" }.to_owned());
     }
     if let Some(choice) = doc.get_str("controls", "pad_first_person") {
-        push("LARP_PAD_FIRST_PERSON", choice.trim().to_ascii_lowercase());
+        push("SCARLETT_PAD_FIRST_PERSON", choice.trim().to_ascii_lowercase());
     }
     if let Some(b) = doc.get_bool("controls", "ds_haptics") {
-        push("LARP_DS_HAPTICS", if b { "1" } else { "0" }.to_owned());
+        push("SCARLETT_DS_HAPTICS", if b { "1" } else { "0" }.to_owned());
     }
     if let Some(g) = doc.get_i64("controls", "ds_haptics_gain").filter(|g| *g != 0) {
-        push("LARP_HAPTICS_GAIN_DB", g.to_string());
+        push("SCARLETT_HAPTICS_GAIN_DB", g.to_string());
     }
     if let Some(b) = doc.get_bool("controls", "ds_triggers") {
-        push("LARP_DS_TRIGGERS", if b { "1" } else { "0" }.to_owned());
+        push("SCARLETT_DS_TRIGGERS", if b { "1" } else { "0" }.to_owned());
     }
     if let Some(s) = doc.get_i64("controls", "ds_trigger_strength") {
-        push("LARP_DS_TRIGGER_STRENGTH", s.clamp(0, 100).to_string());
+        push("SCARLETT_DS_TRIGGER_STRENGTH", s.clamp(0, 100).to_string());
     }
     if doc.get_bool("controls", "ds_trigger_rumble") == Some(false) {
-        push("LARP_DS_TRIGGER_RUMBLE", "0".to_owned());
+        push("SCARLETT_DS_TRIGGER_RUMBLE", "0".to_owned());
     }
     if let Some(b) = doc.get_bool("controls", "ds_speaker") {
-        push("LARP_DS_SPEAKER", if b { "1" } else { "0" }.to_owned());
+        push("SCARLETT_DS_SPEAKER", if b { "1" } else { "0" }.to_owned());
     }
     if let Some(g) = doc.get_i64("controls", "ds_speaker_gain") {
-        push("LARP_DS_SPEAKER_GAIN_DB", g.to_string());
+        push("SCARLETT_DS_SPEAKER_GAIN_DB", g.to_string());
     }
     if let Some(b) = doc.get_bool("controls", "ds_police_radio") {
-        push("LARP_DS_POLICE_RADIO", if b { "1" } else { "0" }.to_owned());
+        push("SCARLETT_DS_POLICE_RADIO", if b { "1" } else { "0" }.to_owned());
     }
     if doc.get_bool("controls", "ds_lightbar") == Some(false) {
-        push("LARP_DS_LIGHTBAR", "off".to_owned());
+        push("SCARLETT_DS_LIGHTBAR", "off".to_owned());
     }
 
     let mut owned: Vec<String> = Vec::new();
@@ -2412,37 +2413,37 @@ pub fn build_startup_plan(doc: &LmbDocument, bench: bool) -> LmbStartupPlan {
         }
     }
     if !owned.is_empty() {
-        push("LARP_OWNED", owned.join(","));
+        push("SCARLETT_OWNED", owned.join(","));
     }
 
     if !bench {
         let menu = read_menu_values(doc);
         if let Some(mode) = menu.get("perf_overlay") {
-            push("LARP_PERF_OVERLAY", if mode == "1" { "medium".to_owned() } else { mode.clone() });
+            push("SCARLETT_PERF_OVERLAY", if mode == "1" { "medium".to_owned() } else { mode.clone() });
         }
         if let Some(chord) = menu.get("overlay_pad_chord") {
-            push("LARP_OVERLAY_PAD_CHORD", chord.clone());
+            push("SCARLETT_OVERLAY_PAD_CHORD", chord.clone());
         }
     }
     if let Some(b) = doc.get_bool("ui", "hud_specs") {
         if b {
-            push("LARP_HUD_SPECS", "1".to_owned());
+            push("SCARLETT_HUD_SPECS", "1".to_owned());
         }
     }
     if let Some(pc) = doc.get_str("ui", "panel_corner") {
         let t = pc.trim().to_ascii_lowercase();
         if matches!(t.as_str(), "top-left" | "top-right" | "bottom-left" | "bottom-right") {
-            push("LARP_PANEL_CORNER", t);
+            push("SCARLETT_PANEL_CORNER", t);
         }
     }
     if let Some(op) = doc.get_i64("ui", "panel_opacity") {
         if matches!(op, 0 | 25 | 50 | 75 | 100) {
-            push("LARP_PANEL_OPACITY", op.to_string());
+            push("SCARLETT_PANEL_OPACITY", op.to_string());
         }
     }
     if let Some(sc) = doc.get_i64("ui", "panel_scale") {
         if (50..=150).contains(&sc) {
-            push("LARP_PANEL_SCALE", sc.to_string());
+            push("SCARLETT_PANEL_SCALE", sc.to_string());
         }
     }
     if let Some(col) = doc.get_str("ui", "panel_color") {
@@ -2451,17 +2452,17 @@ pub fn build_startup_plan(doc: &LmbDocument, bench: bool) -> LmbStartupPlan {
             t.as_str(),
             "graphite" | "navy" | "plum" | "petrol" | "forest" | "wine" | "violet" | "brown" | "midnight"
         ) {
-            push("LARP_PANEL_COLOR", t);
+            push("SCARLETT_PANEL_COLOR", t);
         }
     }
     if doc.get_bool("ui", "advisor") == Some(false) {
-        push("LARP_NO_ADVISOR", "1".to_owned());
+        push("SCARLETT_NO_ADVISOR", "1".to_owned());
     }
 
     plan
 }
 
-/// Appends `hashes` to a comma-separated `LARP_SKIP_PIPELINES` string without clobbering existing entries.
+/// Appends `hashes` to a comma-separated `SCARLETT_SKIP_PIPELINES` string without clobbering existing entries.
 pub fn append_skip_pipelines(existing: Option<&str>, hashes: &[&str]) -> String {
     let mut parts: Vec<String> = existing
         .unwrap_or("")
@@ -2621,7 +2622,7 @@ mod tests {
             assert_eq!(doc.get_str("graphics", "dlss_preset").as_deref(), Some(saved));
             assert_eq!(read_menu_values(&doc)["dlss_preset"], saved);
             let plan = build_startup_plan(&doc, false);
-            let actual = plan.menu_vars.iter().find(|(key, _)| *key == "LARP_DLSS_PRESET");
+            let actual = plan.menu_vars.iter().find(|(key, _)| *key == "SCARLETT_DLSS_PRESET");
             assert_eq!(actual.map(|(_, value)| value.as_str()), env);
         }
     }
@@ -2648,10 +2649,10 @@ mod tests {
         assert_eq!(menu["display_mode"], "fullscreen");
         let plan = build_startup_plan(&doc, false);
         let vars: BTreeMap<&str, &str> = plan.menu_vars.iter().map(|(k, v)| (*k, v.as_str())).collect();
-        assert_eq!(vars.get("LARP_HDR_BRIGHTNESS"), Some(&"1.35"));
-        assert_eq!(vars.get("LARP_SHARPEN_MODE"), Some(&"cas"));
-        assert_eq!(vars.get("LARP_DS_HAPTICS"), Some(&"0"));
-        assert_eq!(vars.get("LARP_DS_TRIGGERS"), Some(&"0"));
+        assert_eq!(vars.get("SCARLETT_HDR_BRIGHTNESS"), Some(&"1.35"));
+        assert_eq!(vars.get("SCARLETT_SHARPEN_MODE"), Some(&"cas"));
+        assert_eq!(vars.get("SCARLETT_DS_HAPTICS"), Some(&"0"));
+        assert_eq!(vars.get("SCARLETT_DS_TRIGGERS"), Some(&"0"));
         assert_eq!(doc.get_str("controls", "pad_first_person").as_deref(), Some("steam_grip"));
     }
 
@@ -2827,8 +2828,8 @@ vignette = true
              [ui]\n\
              hud_specs = true\n\
              [overrides]\n\
-             LARP_CUSTOM_PIN = \"42\"\n\
-             LARP_CLEAR_ME = \"\"\n",
+             SCARLETT_CUSTOM_PIN = \"42\"\n\
+             SCARLETT_CLEAR_ME = \"\"\n",
         );
 
         let plan = build_startup_plan(&doc, false);
@@ -2837,8 +2838,8 @@ vignette = true
         assert_eq!(
             plan.overrides,
             vec![
-                ("LARP_CUSTOM_PIN".to_owned(), Some("42".to_owned())),
-                ("LARP_CLEAR_ME".to_owned(), None),
+                ("SCARLETT_CUSTOM_PIN".to_owned(), Some("42".to_owned())),
+                ("SCARLETT_CLEAR_ME".to_owned(), None),
             ]
         );
         let menu_map: BTreeMap<&str, &str> = plan
@@ -2846,14 +2847,14 @@ vignette = true
             .iter()
             .map(|(k, v)| (*k, v.as_str()))
             .collect();
-        assert_eq!(menu_map.get("LARP_DLSS_PRESET"), Some(&"m"));
-        assert_eq!(menu_map.get("LARP_MFG_UNLOCKER"), Some(&"0"));
-        assert_eq!(menu_map.get("LARP_FG_BACKEND"), None, "skodar must not export streamline");
-        assert_eq!(menu_map.get("LARP_HUD_SPECS"), Some(&"1"));
-        assert_eq!(menu_map.get("LARP_HDR"), Some(&"1"));
-        assert_eq!(menu_map.get("LARP_HDR_PEAK_NITS"), Some(&"1400"));
+        assert_eq!(menu_map.get("SCARLETT_DLSS_PRESET"), Some(&"m"));
+        assert_eq!(menu_map.get("SCARLETT_MFG_UNLOCKER"), Some(&"0"));
+        assert_eq!(menu_map.get("SCARLETT_FG_BACKEND"), None, "skodar must not export streamline");
+        assert_eq!(menu_map.get("SCARLETT_HUD_SPECS"), Some(&"1"));
+        assert_eq!(menu_map.get("SCARLETT_HDR"), Some(&"1"));
+        assert_eq!(menu_map.get("SCARLETT_HDR_PEAK_NITS"), Some(&"1400"));
         assert_eq!(
-            menu_map.get("LARP_OWNED"),
+            menu_map.get("SCARLETT_OWNED"),
             Some(&"9PN4LLBR8RCH,9PLVSSH8849X,9EXTRA")
         );
 
@@ -2897,27 +2898,27 @@ vignette = true
     #[test]
     fn auto_vrr_pacing_never_joins_an_effective_frame_rate() {
         let auto_vrr = "[display]\nframe_pacing = \"auto_vrr\"\nframe_rate = 0\n";
-        assert_eq!(set_by(&startup(auto_vrr, &[]), "LARP_FRAME_PACING").as_deref(), Some("auto"));
-        assert_eq!(set_by(&startup(auto_vrr, &["LARP_FRAME_RATE"]), "LARP_FRAME_PACING"), None);
+        assert_eq!(set_by(&startup(auto_vrr, &[]), "SCARLETT_FRAME_PACING").as_deref(), Some("auto"));
+        assert_eq!(set_by(&startup(auto_vrr, &["SCARLETT_FRAME_RATE"]), "SCARLETT_FRAME_PACING"), None);
         let pinned = format!("{auto_vrr}[overrides]\nLARP_FRAME_RATE = \"141\"\nLARP_FRAME_PACING = \"auto\"\n");
         let changes = startup(&pinned, &[]);
-        assert_eq!(set_by(&changes, "LARP_FRAME_RATE").as_deref(), Some("141"));
-        assert_eq!(set_by(&changes, "LARP_FRAME_PACING"), None);
+        assert_eq!(set_by(&changes, "SCARLETT_FRAME_RATE").as_deref(), Some("141"));
+        assert_eq!(set_by(&changes, "SCARLETT_FRAME_PACING"), None);
         let cleared = format!("{auto_vrr}[overrides]\nLARP_FRAME_RATE = \"\"\n");
-        assert_eq!(set_by(&startup(&cleared, &["LARP_FRAME_RATE"]), "LARP_FRAME_PACING").as_deref(), Some("auto"));
+        assert_eq!(set_by(&startup(&cleared, &["SCARLETT_FRAME_RATE"]), "SCARLETT_FRAME_PACING").as_deref(), Some("auto"));
     }
 
     #[test]
     fn an_empty_override_keeps_its_variable_unset_through_every_startup_export() {
-        for key in ["LARP_SHARPEN_MODE", "larp_sharpen_mode"] {
+        for key in ["SCARLETT_SHARPEN_MODE", "larp_sharpen_mode"] {
             let changes = startup(&format!("[graphics]\nsharpen_mode = \"cas\"\n[overrides]\n{key} = \"\"\n"), &[]);
             assert_eq!(changes.first(), Some(&StartupEnv::Unset(key.to_owned())));
-            assert_eq!(set_by(&changes, "LARP_SHARPEN_MODE"), None);
+            assert_eq!(set_by(&changes, "SCARLETT_SHARPEN_MODE"), None);
         }
         let low = "[graphics]\nlow_memory = \"on\"\nheatwave = false\n[overrides]\nLARP_WC_KEEP = \"\"\nLARP_SKIP_PIPELINES = \"\"\n";
         let plan = build_startup_plan(&LmbDocument::parse(low), false);
         assert!(plan.clears("larp_skip_pipelines"));
-        assert_eq!(set_by(&plan.resolve(|_| false), "LARP_WC_KEEP"), None);
+        assert_eq!(set_by(&plan.resolve(|_| false), "SCARLETT_WC_KEEP"), None);
         assert_eq!(set_by(&plan.resolve(|_| false), "LARP_SHED_DXIL").as_deref(), Some("1"));
     }
 
@@ -2925,15 +2926,15 @@ vignette = true
     fn dualsense_rows_export_what_the_pad_code_reads() {
         let vars = |doc: &str| startup(&format!("[controls]\n{doc}"), &[]);
         let custom = vars("ds_haptics_gain = -6\nds_trigger_strength = 50\nds_trigger_rumble = false\nds_lightbar = false\n");
-        assert_eq!(set_by(&custom, "LARP_HAPTICS_GAIN_DB").as_deref(), Some("-6"));
-        assert_eq!(set_by(&custom, "LARP_DS_HAPTICS_GAIN_DB"), None);
-        assert_eq!(set_by(&custom, "LARP_DS_TRIGGER_STRENGTH").as_deref(), Some("50"));
-        assert_eq!(set_by(&custom, "LARP_DS_TRIGGER_RUMBLE").as_deref(), Some("0"));
-        assert_eq!(set_by(&custom, "LARP_DS_LIGHTBAR").as_deref(), Some("off"));
+        assert_eq!(set_by(&custom, "SCARLETT_HAPTICS_GAIN_DB").as_deref(), Some("-6"));
+        assert_eq!(set_by(&custom, "SCARLETT_DS_HAPTICS_GAIN_DB"), None);
+        assert_eq!(set_by(&custom, "SCARLETT_DS_TRIGGER_STRENGTH").as_deref(), Some("50"));
+        assert_eq!(set_by(&custom, "SCARLETT_DS_TRIGGER_RUMBLE").as_deref(), Some("0"));
+        assert_eq!(set_by(&custom, "SCARLETT_DS_LIGHTBAR").as_deref(), Some("off"));
         let defaults = vars("ds_haptics_gain = 0\nds_trigger_strength = 100\nds_trigger_rumble = true\nds_lightbar = true\n");
-        assert_eq!(set_by(&defaults, "LARP_HAPTICS_GAIN_DB"), None);
-        assert_eq!(set_by(&defaults, "LARP_DS_TRIGGER_RUMBLE"), None);
-        assert_eq!(set_by(&defaults, "LARP_DS_LIGHTBAR"), None);
+        assert_eq!(set_by(&defaults, "SCARLETT_HAPTICS_GAIN_DB"), None);
+        assert_eq!(set_by(&defaults, "SCARLETT_DS_TRIGGER_RUMBLE"), None);
+        assert_eq!(set_by(&defaults, "SCARLETT_DS_LIGHTBAR"), None);
     }
 
     #[test]
@@ -2943,11 +2944,11 @@ vignette = true
             &[],
         );
         for (var, expected) in [
-            ("LARP_DLSS_NR_BUILD", "fp8"),
-            ("LARP_DLSS_NR_INTENSITY", "1.00"),
-            ("LARP_DLSS_NR_STRUCTURE", "0.50"),
-            ("LARP_DLSS_NR_TONE", "0.05"),
-            ("LARP_DLSS_NR_SKIN", "0.25"),
+            ("SCARLETT_DLSS_NR_BUILD", "fp8"),
+            ("SCARLETT_DLSS_NR_INTENSITY", "1.00"),
+            ("SCARLETT_DLSS_NR_STRUCTURE", "0.50"),
+            ("SCARLETT_DLSS_NR_TONE", "0.05"),
+            ("SCARLETT_DLSS_NR_SKIN", "0.25"),
         ] {
             assert_eq!(set_by(&changes, var).as_deref(), Some(expected), "{var}");
         }
@@ -2959,8 +2960,8 @@ vignette = true
     #[test]
     fn background_cap_uses_the_frame_clock_variable() {
         let changes = startup("[display]\nbackground_fps = 30\n", &[]);
-        assert_eq!(set_by(&changes, "LARP_UNFOCUSED_FPS").as_deref(), Some("30"));
-        assert_eq!(set_by(&changes, "LARP_BACKGROUND_FPS"), None);
+        assert_eq!(set_by(&changes, "SCARLETT_UNFOCUSED_FPS").as_deref(), Some("30"));
+        assert_eq!(set_by(&changes, "SCARLETT_BACKGROUND_FPS"), None);
         assert_eq!(
             larp_gpu::frame::parse_unfocused_fps(set_by(&changes, larp_gpu::frame::UNFOCUSED_FPS_VAR).as_deref()),
             Some(30)
@@ -2969,26 +2970,26 @@ vignette = true
 
     #[test]
     fn low_memory_applies_the_launcher_bundle_and_prewarm_off_is_kept() {
-        let low = startup("[graphics]\nlow_memory = \"on\"\nprewarm_tier = \"full\"\n", &["LARP_COPY_SLABS_MB"]);
-        for (var, value) in LOW_MEMORY_VARS.into_iter().filter(|(var, _)| *var != "LARP_COPY_SLABS_MB") {
+        let low = startup("[graphics]\nlow_memory = \"on\"\nprewarm_tier = \"full\"\n", &["SCARLETT_COPY_SLABS_MB"]);
+        for (var, value) in LOW_MEMORY_VARS.into_iter().filter(|(var, _)| *var != "SCARLETT_COPY_SLABS_MB") {
             assert_eq!(set_by(&low, var).as_deref(), Some(value), "{var}");
         }
-        assert_eq!(set_by(&low, "LARP_COPY_SLABS_MB"), None);
-        assert_eq!(set_by(&low, "LARP_PREWARM_TIER").as_deref(), Some("essential"));
+        assert_eq!(set_by(&low, "SCARLETT_COPY_SLABS_MB"), None);
+        assert_eq!(set_by(&low, "SCARLETT_PREWARM_TIER").as_deref(), Some("essential"));
         let auto = startup("[graphics]\nlow_memory = \"auto\"\nprewarm_tier = \"full\"\n", &[]);
         assert_eq!(set_by(&auto, "LARP_SHED_DXIL"), None);
-        assert_eq!(set_by(&auto, "LARP_PREWARM_TIER").as_deref(), Some("full"));
+        assert_eq!(set_by(&auto, "SCARLETT_PREWARM_TIER").as_deref(), Some("full"));
         for (tier, expected) in [("off", "off"), ("none", "off"), ("fast", "fast")] {
             let doc = format!("[graphics]\nlow_memory = \"on\"\nprewarm_tier = \"{tier}\"\n");
-            assert_eq!(set_by(&startup(&doc, &[]), "LARP_PREWARM_TIER").as_deref(), Some(expected));
+            assert_eq!(set_by(&startup(&doc, &[]), "SCARLETT_PREWARM_TIER").as_deref(), Some(expected));
         }
     }
 
     #[test]
     fn a_missing_window_mode_starts_borderless_like_the_launcher() {
-        assert_eq!(set_by(&startup("[display]\n", &[]), "LARP_DISPLAY_MODE").as_deref(), Some("borderless"));
+        assert_eq!(set_by(&startup("[display]\n", &[]), "SCARLETT_DISPLAY_MODE").as_deref(), Some("borderless"));
         assert_eq!(
-            set_by(&startup("[display]\nwindow_mode = \"windowed\"\n", &[]), "LARP_DISPLAY_MODE").as_deref(),
+            set_by(&startup("[display]\nwindow_mode = \"windowed\"\n", &[]), "SCARLETT_DISPLAY_MODE").as_deref(),
             Some("windowed")
         );
     }

@@ -65,7 +65,7 @@ fn bounds(px: &[(u32, u32)]) -> (u32, u32, u32, u32) {
 }
 
 fn save(name: &str, img: &Image) {
-    let Some(dir) = std::env::var_os("LARP_PREWARM_SHOTS").map(PathBuf::from) else {
+    let Some(dir) = std::env::var_os("SCARLETT_PREWARM_SHOTS").map(PathBuf::from) else {
         return;
     };
     std::fs::create_dir_all(&dir).unwrap();

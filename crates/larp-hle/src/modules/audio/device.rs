@@ -1,4 +1,4 @@
-//! `LARP_AUDIO_DEVICE_MS=<ms>` (at most 200; off unless set): a shared-mode
+//! `SCARLETT_AUDIO_DEVICE_MS=<ms>` (at most 200; off unless set): a shared-mode
 //! WASAPI stream the title asks with a shorter buffer is asked this long, so
 //! a frame that runs late leaves more queued sound before the device runs
 //! dry (a crackle). Adds up to `(this - title_buffer)` ms of latency when
@@ -41,14 +41,14 @@ type InitFn = unsafe extern "system" fn(Obj, u32, u32, i64, i64, *const c_void, 
 const RELEASE: usize = 2;
 const INITIALIZE: usize = 3;
 
-/// Maximum shared-mode WASAPI buffer floor (`LARP_AUDIO_DEVICE_MS`).
+/// Maximum shared-mode WASAPI buffer floor (`SCARLETT_AUDIO_DEVICE_MS`).
 const MAX_DEVICE_MS: i64 = 200;
 /// 100 ns REFERENCE_TIME units per millisecond.
 const HNS_PER_MS: i64 = 10_000;
 
 static AUDIO_CLIENT: Hook = Hook::new();
 
-/// Parses `LARP_AUDIO_DEVICE_MS` into milliseconds in `0..=200` (`0`: off).
+/// Parses `SCARLETT_AUDIO_DEVICE_MS` into milliseconds in `0..=200` (`0`: off).
 /// Accepts numeric values (`40`, `80`, `120`, ...) as well as launcher presets
 /// (`default`/`off` => 0, `low` => 40, `medium` => 80, `high` => 120).
 fn parse_device_ms(value: Option<&str>) -> i64 {
@@ -70,10 +70,10 @@ fn parse_device_ms(value: Option<&str>) -> i64 {
     raw.parse::<i64>().unwrap_or(0).clamp(0, MAX_DEVICE_MS)
 }
 
-/// `LARP_AUDIO_DEVICE_MS`, in 100 ns units (`0`: off).
+/// `SCARLETT_AUDIO_DEVICE_MS`, in 100 ns units (`0`: off).
 fn raise_to() -> i64 {
     static AT: OnceLock<i64> = OnceLock::new();
-    *AT.get_or_init(|| parse_device_ms(std::env::var("LARP_AUDIO_DEVICE_MS").ok().as_deref()) * HNS_PER_MS)
+    *AT.get_or_init(|| parse_device_ms(std::env::var("SCARLETT_AUDIO_DEVICE_MS").ok().as_deref()) * HNS_PER_MS)
 }
 
 /// The buffer duration to ask: `raise` for a shared-mode stream (`mode == 0`)

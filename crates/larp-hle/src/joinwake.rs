@@ -1,9 +1,9 @@
-//! `LARP_JOIN_WAKE=0|report|1|all` (default `1` on known build; set `0` or `off` to disable):
+//! `SCARLETT_JOIN_WAKE=0|report|1|all` (default `1` on known build; set `0` or `off` to disable):
 //! when the title's main thread enters a task-graph join (`TaskGraph_WaitAndReset` 0x145098940)
 //! whose graph is not done, sleeping job workers are woken for the work queued in their pools,
 //! instead of leaving that work stranded until Windows schedules a previously-signaled worker.
 //!
-//! Set `LARP_JOIN_WAKE_LEAN=1` to omit timing and statistics in queued and all modes.
+//! Set `SCARLETT_JOIN_WAKE_LEAN=1` to omit timing and statistics in queued and all modes.
 //!
 //! Standalone, byte-verified join-wake module (
 //! `graphnodes.rs`'s `TaskGraph_WaitAndReset` entry hook).
@@ -42,15 +42,15 @@ impl Mode {
     }
 }
 
-/// `LARP_JOIN_WAKE` (default `1` = `Queued`; `0`/`off` disables; `report` measures only; `all` wakes all).
+/// `SCARLETT_JOIN_WAKE` (default `1` = `Queued`; `0`/`off` disables; `report` measures only; `all` wakes all).
 fn requested() -> Mode {
-    match std::env::var("LARP_JOIN_WAKE").ok().as_deref().map(str::trim) {
+    match std::env::var("SCARLETT_JOIN_WAKE").ok().as_deref().map(str::trim) {
         None | Some("") | Some("1") | Some("on") | Some("true") => Mode::Queued,
         Some("0") | Some("off") | Some("false") => Mode::Off,
         Some("report") => Mode::Report,
         Some("all") => Mode::All,
         Some(other) => {
-            tracing::warn!("join wake (LARP_JOIN_WAKE={other}): not 0, report, 1 or all; nothing placed");
+            tracing::warn!("join wake (SCARLETT_JOIN_WAKE={other}): not 0, report, 1 or all; nothing placed");
             Mode::Off
         }
     }
@@ -408,14 +408,14 @@ fn identify_main() {
         return;
     }
     tracing::info!(priority = before, "join wake: title-main identified");
-    let Some(p) = main_priority(std::env::var("LARP_MAIN_PRIO").ok().as_deref(), before, mode() == Mode::Report) else {
+    let Some(p) = main_priority(std::env::var("SCARLETT_MAIN_PRIO").ok().as_deref(), before, mode() == Mode::Report) else {
         return;
     };
     if unsafe { SetThreadPriority(thread, p) } != 0 {
-        tracing::info!(from = before, to = p, "title-main priority raised (LARP_MAIN_PRIO)");
+        tracing::info!(from = before, to = p, "title-main priority raised (SCARLETT_MAIN_PRIO)");
     } else {
         let error = std::io::Error::last_os_error();
-        tracing::warn!(%error, from = before, to = p, "could not raise title-main priority (LARP_MAIN_PRIO)");
+        tracing::warn!(%error, from = before, to = p, "could not raise title-main priority (SCARLETT_MAIN_PRIO)");
     }
 }
 
@@ -568,7 +568,7 @@ pub fn descriptor_wait_installed() -> bool {
 }
 
 pub fn descriptor_wait_requested() -> bool {
-    default_on(std::env::var("LARP_JOINWAKE_5DF640").ok().as_deref())
+    default_on(std::env::var("SCARLETT_JOINWAKE_5DF640").ok().as_deref())
 }
 
 /// Descriptor wait with the existing pre-wake policy.
@@ -640,7 +640,7 @@ unsafe fn install_desc_wait(base: usize, size: usize, hook: WaitThunk) {
         return;
     }
     DESC_ACTIVE.store(true, Relaxed);
-    tracing::info!("join wake (LARP_JOINWAKE_5DF640=1): active on descriptor wait 0x1405df640 (main thread only)");
+    tracing::info!("join wake (SCARLETT_JOINWAKE_5DF640=1): active on descriptor wait 0x1405df640 (main thread only)");
 }
 
 unsafe extern "C" fn ended(regs: *mut Regs) {
@@ -718,7 +718,7 @@ pub unsafe fn install(
 ) {
     let mode = requested();
     if mode == Mode::Off {
-        tracing::info!("join wake (LARP_JOIN_WAKE=0): disabled");
+        tracing::info!("join wake (SCARLETT_JOIN_WAKE=0): disabled");
         return;
     }
     if !blake3_hex.eq_ignore_ascii_case(KNOWN_BLAKE3) {
@@ -728,9 +728,9 @@ pub unsafe fn install(
     if !unsafe { verify_pools(base) } {
         return;
     }
-    let lean = lean_requested(mode, std::env::var("LARP_JOIN_WAKE_LEAN").ok().as_deref());
+    let lean = lean_requested(mode, std::env::var("SCARLETT_JOIN_WAKE_LEAN").ok().as_deref());
     if !lean {
-        if let Some(v) = std::env::var("LARP_JOIN_WAKE_MS")
+        if let Some(v) = std::env::var("SCARLETT_JOIN_WAKE_MS")
             .ok()
             .and_then(|v| v.trim().parse::<u64>().ok())
         {
@@ -772,7 +772,7 @@ pub unsafe fn install(
     if descriptor_wait_requested() {
         unsafe { install_desc_wait(base, size, trace_descriptor.unwrap_or(desc_wait)) };
     } else {
-        tracing::info!("join wake (LARP_JOINWAKE_5DF640=0): descriptor wait hook disabled");
+        tracing::info!("join wake (SCARLETT_JOINWAKE_5DF640=0): descriptor wait hook disabled");
     }
 }
 

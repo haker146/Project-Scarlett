@@ -6,7 +6,7 @@
 //! Planning and all groups execute under a single `host.submitted` lock hold
 //! so `LINE` snapshots stay consistent across groups (`host.rs:execute_late_locked`).
 //!
-//! Default is OFF (`LARP_SENDPREP=0`). Conservative admissibility gate:
+//! Default is OFF (`SCARLETT_SENDPREP=0`). Conservative admissibility gate:
 //! refuses any split if the submission contains:
 //! - `Step::Run` or `Step::CopyMem` (arbitrary title memory write);
 //! - `Step::Host` (opaque host callback that may read/mutate unmodeled state);

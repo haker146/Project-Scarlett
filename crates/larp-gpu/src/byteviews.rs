@@ -21,7 +21,7 @@
 //! it every buffer view is made that way; where it has not (vkd3d-proton),
 //! by element as before.
 //!
-//! `LARP_BYTE_VIEWS=0` makes every buffer view by element, as on a device
+//! `SCARLETT_BYTE_VIEWS=0` makes every buffer view by element, as on a device
 //! without them, so a device removal that goes with this path can be told
 //! from one that does not (a view ending past 4 GiB is then refused again).
 
@@ -91,9 +91,9 @@ fn by_offset(device: &ID3D12Device) -> Option<&'static ByOffset> {
 fn by_offset_init(device: &ID3D12Device) -> Option<&'static ByOffset> {
     BY_OFFSET
         .get_or_init(|| {
-            if std::env::var("LARP_BYTE_VIEWS").is_ok_and(|v| matches!(v.trim(), "0" | "off")) {
+            if std::env::var("SCARLETT_BYTE_VIEWS").is_ok_and(|v| matches!(v.trim(), "0" | "off")) {
                 tracing::info!(
-                    "buffer views by byte offset: off (LARP_BYTE_VIEWS=0), every buffer view is made by element"
+                    "buffer views by byte offset: off (SCARLETT_BYTE_VIEWS=0), every buffer view is made by element"
                 );
                 return None;
             }
@@ -224,7 +224,7 @@ pub(crate) fn srv(
     at: D3D12_CPU_DESCRIPTOR_HANDLE,
 ) {
     let Some(by_offset) = by_offset(device).filter(|_| element > 0) else {
-        // Without byte-offset views (e.g. RDNA 2 or LARP_BYTE_VIEWS=0), views ending past the
+        // Without byte-offset views (e.g. RDNA 2 or SCARLETT_BYTE_VIEWS=0), views ending past the
         // buffer's first 4 GiB are rejected by Microsoft's runtime and remove the device.
         // SAFETY: the caller's view is a buffer's.
         let view = unsafe { desc.Anonymous.Buffer };

@@ -914,7 +914,7 @@ pub(crate) fn moved() -> u64 {
 pub(crate) fn buffer_seq() -> u64 {
     static ISOLATE: OnceLock<bool> = OnceLock::new();
     if *ISOLATE.get_or_init(|| {
-        !std::env::var("LARP_BUFFER_SEQ_ISOLATE").is_ok_and(|value| {
+        !std::env::var("SCARLETT_BUFFER_SEQ_ISOLATE").is_ok_and(|value| {
             matches!(value.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false")
         })
     }) {
@@ -1743,13 +1743,13 @@ fn now() -> u64 {
     crate::frame::current() + 1
 }
 
-/// `LARP_STAGE_FAST=0` disables coarsened `touch` writes and inline hints (default ON).
+/// `SCARLETT_STAGE_FAST=0` disables coarsened `touch` writes and inline hints (default ON).
 #[inline]
 fn stage_fast_on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
         !matches!(
-            std::env::var("LARP_STAGE_FAST").ok().as_deref().map(str::trim),
+            std::env::var("SCARLETT_STAGE_FAST").ok().as_deref().map(str::trim),
             Some("0" | "false" | "off" | "no")
         )
     })
@@ -2215,7 +2215,7 @@ fn make_kept(view: View, key: u64) -> Result<(Arc<Kept>, u64), Got> {
     Ok((kept, mip_stamp))
 }
 
-/// (`LARP_VIEW_SHAPES`, `super::setnames`) Whether `view`, a placed buffer
+/// (`SCARLETT_VIEW_SHAPES`, `super::setnames`) Whether `view`, a placed buffer
 /// view, lies in the title's graphics heap (per-frame memory, as [`carry`]
 /// makes its slot).
 pub(super) fn per_frame(view: &View) -> bool {
@@ -3088,12 +3088,12 @@ pub(crate) mod ways {
         tracing::debug!("  placed buffer views at the title's making per frame: {}", text(&SEEN, frames));
     }
 
-    /// Behind the report of the card's time (`LARP_CARD_TIMES`): the
+    /// Behind the report of the card's time (`SCARLETT_CARD_TIMES`): the
     /// counts since the last report, `frames` being the frames of that time.
     pub(crate) fn report(frames: f64) {
         static SEEN: Mutex<[u64; N]> = Mutex::new([0; N]);
         tracing::info!(
-            "placed buffer views at the title's making (LARP_CARD_TIMES), per frame over {frames:.0} frames: {}",
+            "placed buffer views at the title's making (SCARLETT_CARD_TIMES), per frame over {frames:.0} frames: {}",
             text(&SEEN, frames)
         );
     }
@@ -3456,7 +3456,7 @@ mod mip_change_tests {
 
     #[test]
     fn placed_mip_fill_ends_its_views_without_moving_the_shared_history() {
-        const CHILD: &str = "LARP_TEST_PLACED_MIP_FILL_CHILD";
+        const CHILD: &str = "SCARLETT_TEST_PLACED_MIP_FILL_CHILD";
         if std::env::var_os(CHILD).is_none() {
             let output = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", "descriptor::stage::mip_change_tests::placed_mip_fill_ends_its_views_without_moving_the_shared_history"])

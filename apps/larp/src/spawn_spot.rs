@@ -3,7 +3,7 @@
 //! Zero external `spawn_spot.dll` required:
 //! - Reads live `Viewports` 4x4 camera matrix + FOV/near/far (`crate::hooks::latest_camera()`).
 //! - Reads `WeatherGlobals` clock/weather/season/transition (verified `1.0.2.1` offsets, works even
-//!   when `LARP_WEATHER_FIX=0`).
+//!   when `SCARLETT_WEATHER_FIX=0`).
 //! - Installs a boot-time `larp_loader::detour` on `1.0.2.1` `PLAYER_PED_ID` (strictly gated on
 //!   the `1.0.2.1` BLAKE3 hash + 14-byte prologue check, before any title thread starts). When idle,
 //!   overhead is a single relaxed `AtomicBool` load (~1 ns) before jumping to the original handler.
@@ -263,17 +263,17 @@ fn ped_detour_allowed(deferred_mods: &crate::mods::DeferredMods) -> bool {
         std::env::vars_os()
             .filter_map(|(key, _)| key.into_string().ok().map(|key| (key, String::new()))),
     );
-    let opt_out = std::env::var("LARP_NO_SPAWN_SPOT_HOOK")
+    let opt_out = std::env::var("SCARLETT_NO_SPAWN_SPOT_HOOK")
         .is_ok_and(|value| spawn_spot_hook_disabled(&value));
-    let auto_warp = std::env::var_os("LARP_SPAWN_SPOT");
+    let auto_warp = std::env::var_os("SCARLETT_SPAWN_SPOT");
     // Title-patching mods are planned before run() and loaded after the engine's image writes.
     let standalone_mod = standalone_mod_loaded() || deferred_mods.contains_library(STANDALONE_MOD);
     let install = should_install_ped_detour(bench_mode, opt_out, auto_warp.as_deref(), standalone_mod);
     if !install {
         tracing::info!(
             bench_mode,
-            LARP_NO_SPAWN_SPOT_HOOK = opt_out,
-            LARP_SPAWN_SPOT = auto_warp.is_some_and(|value| !value.is_empty()),
+            SCARLETT_NO_SPAWN_SPOT_HOOK = opt_out,
+            SCARLETT_SPAWN_SPOT = auto_warp.is_some_and(|value| !value.is_empty()),
             spawn_spot_dll = standalone_mod,
             "spawn_spot: PLAYER_PED_ID detour yielded"
         );
@@ -387,11 +387,11 @@ fn capture_for_bundle() -> Option<(String, Option<String>)> {
     Some((json, env_line))
 }
 
-/// Exact copy-paste `LARP_SPAWN_SPOT=x,y,z,heading,cam_pitch,room_key_hex` line compatible with `spawn-spot-mod`.
+/// Exact copy-paste `SCARLETT_SPAWN_SPOT=x,y,z,heading,cam_pitch,room_key_hex` line compatible with `spawn-spot-mod`.
 pub fn format_larp_spawn_spot_env(ped: &PedSpot) -> String {
     let pitch = ped.cam_pitch.unwrap_or(0.0);
     format!(
-        "LARP_SPAWN_SPOT={:.3},{:.3},{:.3},{:.4},{:.4},0x{:08x}",
+        "SCARLETT_SPAWN_SPOT={:.3},{:.3},{:.3},{:.4},{:.4},0x{:08x}",
         ped.x, ped.y, ped.z, ped.heading, pitch, ped.room_key
     )
 }
@@ -529,14 +529,14 @@ mod tests {
             clock_hms: Some([17, 45, 12]),
         };
         let env_line = format_larp_spawn_spot_env(&ped);
-        assert_eq!(env_line, "LARP_SPAWN_SPOT=123.456,-456.789,18.250,1.5708,-0.1250,0xdeadbeef");
+        assert_eq!(env_line, "SCARLETT_SPAWN_SPOT=123.456,-456.789,18.250,1.5708,-0.1250,0xdeadbeef");
         let json = format_spawn_spot_json(Some(&ped), Some(&cam), Some(&weather), Some(&env_line));
         assert!(json.contains("\"source\": \"native\""));
         assert!(json.contains("\"room_key_hex\": \"0xdeadbeef\""));
         assert!(json.contains("\"fov_degrees\": 55.0000"));
         assert!(json.contains("\"formatted\": \"17:45:12\""));
         assert!(json.contains("\"transition_frac\": 0.3500"));
-        assert!(json.contains("\"larp_spawn_spot\": \"LARP_SPAWN_SPOT=123.456,-456.789,18.250,1.5708,-0.1250,0xdeadbeef\"\n}\n"));
+        assert!(json.contains("\"larp_spawn_spot\": \"SCARLETT_SPAWN_SPOT=123.456,-456.789,18.250,1.5708,-0.1250,0xdeadbeef\"\n}\n"));
         for private in ["harness_a", "harness_b", "tooling/", "python", "--build"] {
             assert!(!json.contains(private), "{private} leaked into spawn_spot.json");
         }
@@ -553,7 +553,7 @@ mod tests {
 
     #[test]
     fn ped_detour_yields_for_bench_mode() {
-        for key in ["LARP_BENCH_SCENE", "LARP_BENCH_CUSTOM", "LARP_INPUT_SCRIPT"] {
+        for key in ["SCARLETT_BENCH_SCENE", "SCARLETT_BENCH_CUSTOM", "SCARLETT_INPUT_SCRIPT"] {
             let bench_mode = larp_gpu::overlay::ingame::bench_mode([(key.to_owned(), String::new())]);
             assert!(!should_install_ped_detour(bench_mode, false, None, false), "{key}");
         }

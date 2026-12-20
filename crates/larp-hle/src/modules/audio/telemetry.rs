@@ -66,7 +66,7 @@ pub(super) fn install() {
         if let Err(error) = std::thread::Builder::new()
             .name("larp audio diagnostics".into())
             .spawn(|| {
-                let periodic = ["LARP_AUDIO_TIMING", "LARP_AUDIO_TELEMETRY"]
+                let periodic = ["SCARLETT_AUDIO_TIMING", "SCARLETT_AUDIO_TELEMETRY"]
                     .iter()
                     .any(|key| std::env::var(key).is_ok_and(|value| value.trim() == "1"));
                 loop {

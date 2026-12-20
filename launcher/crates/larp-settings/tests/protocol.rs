@@ -85,7 +85,7 @@ fn dead_and_sparse() {
         "desired_fps",
         "max_refresh",
         "frame_pacing",
-        "LARP_FRAME_PACING_FPS",
+        "SCARLETT_FRAME_PACING_FPS",
     ] {
         let mut p = l.preset.clone();
         p.set.insert(k.into(), "auto".into());

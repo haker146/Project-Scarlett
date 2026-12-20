@@ -1,4 +1,4 @@
-//! Render targets placed alone at offset 0 of a dedicated heap instead of committed (`LARP_PLACED_RT`).
+//! Render targets placed alone at offset 0 of a dedicated heap instead of committed (`SCARLETT_PLACED_RT`).
 //! Each is zero-filled on a private direct queue before it is handed out, as committed memory would be.
 
 use std::ffi::OsStr;
@@ -92,7 +92,7 @@ pub(crate) fn counts() -> Counts {
 
 fn mode(value: Option<&OsStr>) -> Mode {
     const WORDS: [&str; 9] = ["auto", "1", "on", "true", "yes", "0", "off", "false", "no"];
-    match larp_core::switch::word_in("LARP_PLACED_RT", value, &WORDS) {
+    match larp_core::switch::word_in("SCARLETT_PLACED_RT", value, &WORDS) {
         Some("1" | "on" | "true" | "yes") => Mode::On,
         Some("0" | "off" | "false" | "no") => Mode::Off,
         _ => Mode::Auto,
@@ -107,7 +107,7 @@ fn decide(mode: Mode, adapter: Adapter) -> bool {
     }
 }
 
-/// Resolves `LARP_PLACED_RT` for this adapter and logs the mode, once per run.
+/// Resolves `SCARLETT_PLACED_RT` for this adapter and logs the mode, once per run.
 pub(crate) fn announce(host: &crate::host::Host) {
     active(host);
 }
@@ -115,7 +115,7 @@ pub(crate) fn announce(host: &crate::host::Host) {
 fn active(host: &crate::host::Host) -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        let mode = mode(std::env::var_os("LARP_PLACED_RT").as_deref());
+        let mode = mode(std::env::var_os("SCARLETT_PLACED_RT").as_deref());
         let adapter =
             Adapter { discrete_nvidia: host.is_discrete_nvidia(), uma: host.is_uma(), wine: crate::host::on_wine() };
         let on = decide(mode, adapter);
@@ -125,7 +125,7 @@ fn active(host: &crate::host::Host) -> bool {
             discrete_nvidia = adapter.discrete_nvidia,
             uma = adapter.uma,
             wine = adapter.wine,
-            "placed render targets (LARP_PLACED_RT): {}",
+            "placed render targets (SCARLETT_PLACED_RT): {}",
             if on { "on" } else { "off" }
         );
         on
@@ -617,7 +617,7 @@ mod tests {
 
     const RT: D3D12_RESOURCE_FLAGS = D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET;
     const COMMON: u32 = D3D12_BARRIER_LAYOUT_COMMON.0 as u32;
-    const CHILD: &str = "LARP_TEST_PLACEDRT_CHILD";
+    const CHILD: &str = "SCARLETT_TEST_PLACEDRT_CHILD";
 
     thread_local! {
         static WATCHING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
@@ -935,7 +935,7 @@ mod tests {
     #[test]
     fn a_title_render_target_is_placed_and_its_heap_counted_once() {
         let name = "placedrt::tests::a_title_render_target_is_placed_and_its_heap_counted_once";
-        if in_child(name, false, &[("LARP_PLACED_RT", "1")]) {
+        if in_child(name, false, &[("SCARLETT_PLACED_RT", "1")]) {
             return;
         }
         larp_core::logging::init();
@@ -1292,7 +1292,7 @@ mod hw_tests {
     #[ignore = "requires D3D12 hardware"]
     fn placed_rt_clears_all_mips_and_slices_to_zero_and_releases_heap() {
         let name = "placedrt::hw_tests::placed_rt_clears_all_mips_and_slices_to_zero_and_releases_heap";
-        if in_child(name, true, &[("LARP_D3D12_DEBUG", "0"), ("LARP_PLACED_RT", "1")]) {
+        if in_child(name, true, &[("LARP_D3D12_DEBUG", "0"), ("SCARLETT_PLACED_RT", "1")]) {
             return;
         }
         check(false);
@@ -1302,7 +1302,7 @@ mod hw_tests {
     #[ignore = "requires D3D12 hardware and the debug layer"]
     fn placed_rt_clears_all_mips_and_slices_to_zero_under_gpu_based_validation() {
         let name = "placedrt::hw_tests::placed_rt_clears_all_mips_and_slices_to_zero_under_gpu_based_validation";
-        if in_child(name, true, &[("LARP_D3D12_DEBUG", "1"), ("LARP_D3D12_GBV", "1"), ("LARP_PLACED_RT", "1")]) {
+        if in_child(name, true, &[("LARP_D3D12_DEBUG", "1"), ("SCARLETT_D3D12_GBV", "1"), ("SCARLETT_PLACED_RT", "1")]) {
             return;
         }
         check(true);

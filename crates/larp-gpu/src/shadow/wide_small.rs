@@ -1,4 +1,4 @@
-//! `LARP_WIDE_SMALL` (on by default, `0` turns it off): a call of
+//! `SCARLETT_WIDE_SMALL` (on by default, `0` turns it off): a call of
 //! [`super::wide`] priced by its work.
 //!
 //! Each caller gives an estimate of its work ([`Work`]: its items and its
@@ -89,11 +89,11 @@ pub(crate) fn plan(small: bool, work: Work, jobs: usize, threads: usize) -> Plan
     }
 }
 
-/// Whether the switch is on (`LARP_WIDE_SMALL`, default ON; `0` turns it off): read once.
+/// Whether the switch is on (`SCARLETT_WIDE_SMALL`, default ON; `0` turns it off): read once.
 pub(crate) fn on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| {
-        let on = !std::env::var("LARP_WIDE_SMALL")
+        let on = !std::env::var("SCARLETT_WIDE_SMALL")
             .is_ok_and(|v| matches!(v.trim(), "0" | "off" | "false" | "no"));
         tracing::info!(
             on,
@@ -101,7 +101,7 @@ pub(crate) fn on() -> bool {
             share_us = SHARE_NS / 1000,
             helpers = super::wide_threads(),
             "work spread over threads priced by its estimate: small work runs on the calling thread, a helper is woken \
-             for each share (LARP_WIDE_SMALL=0 wakes every helper for every call)"
+             for each share (SCARLETT_WIDE_SMALL=0 wakes every helper for every call)"
         );
         on
     })

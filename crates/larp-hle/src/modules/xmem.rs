@@ -843,7 +843,7 @@ fn physical() -> MutexGuard<'static, Physical> {
 fn lazy_commit_on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| {
-        !std::env::var("LARP_XMEM_LAZY_COMMIT").ok().is_some_and(|value| {
+        !std::env::var("SCARLETT_XMEM_LAZY_COMMIT").ok().is_some_and(|value| {
             matches!(value.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false" | "no")
         })
     })
@@ -893,7 +893,7 @@ pub extern "system" fn XMemAllocatePhysicalPages(
     if !pool && !used_sec_commit {
         static LOG_POLICY: std::sync::Once = std::sync::Once::new();
         LOG_POLICY.call_once(|| {
-            tracing::info!("xmem: physical sections use lazy commit-on-map (LARP_XMEM_LAZY_COMMIT=1)");
+            tracing::info!("xmem: physical sections use lazy commit-on-map (SCARLETT_XMEM_LAZY_COMMIT=1)");
         });
     }
     let mut handle = make(if used_sec_commit { SEC_COMMIT } else { SEC_RESERVE });
@@ -1810,7 +1810,7 @@ mod guest_page_tests {
         }
         XMemFreeDefault(block, 0);
         assert!(!GUEST_SLABS.lock().unwrap().contains(&(block as usize)));
-        if std::env::var("LARP_GUEST_LARGE_PAGES").as_deref() == Ok("0") {
+        if std::env::var("SCARLETT_GUEST_LARGE_PAGES").as_deref() == Ok("0") {
             assert!(!large);
         }
     }

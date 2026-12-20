@@ -88,7 +88,7 @@ fn clean_small_heavy_and_grouped_watch_ranges_match_the_legacy_scan() {
         a.0 + CLOSE_REFRESH_MIN_STEPS * STRIDE,
         CLOSE_REFRESH_MIN_STEPS * 2,
     );
-    crate::perf_flags::with_forced("LARP_HOST_OFFLOCK_PREP", true, || {
+    crate::perf_flags::with_forced("SCARLETT_HOST_OFFLOCK_PREP", true, || {
         for list in &lists {
             list.close();
         }

@@ -1,13 +1,13 @@
-//! `LARP_BUFFER_AHEAD=0|report|1` (default `1` ON; `0`/`off` disables).
+//! `SCARLETT_BUFFER_AHEAD=0|report|1` (default `1` ON; `0`/`off` disables).
 //!
 //! A buffer's host copy is normally created lazily on its first draw-time
 //! fetch (`crate::shadow::find` / `found`), which can stall recording threads.
 //! The title writes the buffer view's record before drawing with it
-//! (`descriptor::host::HostHeap::make_from`, `By::Write`). When `LARP_BUFFER_AHEAD=1`,
+//! (`descriptor::host::HostHeap::make_from`, `By::Write`). When `SCARLETT_BUFFER_AHEAD=1`,
 //! the written buffer range is handed to a below-normal-priority background
 //! worker (`larp-bufahead`) that pre-creates the host copy via
-//! `crate::shadow::find` ahead of the draw, bounded per-frame (`LARP_BUFFER_AHEAD_FRAME_MB`,
-//! `LARP_BUFFER_AHEAD_FRAME_N`) and by idle budget (`LARP_BUFFER_AHEAD_IDLE_MB`).
+//! `crate::shadow::find` ahead of the draw, bounded per-frame (`SCARLETT_BUFFER_AHEAD_FRAME_MB`,
+//! `SCARLETT_BUFFER_AHEAD_FRAME_N`) and by idle budget (`SCARLETT_BUFFER_AHEAD_IDLE_MB`).
 
 use std::cell::Cell;
 use std::collections::{BTreeMap, HashMap, VecDeque};
@@ -21,19 +21,19 @@ use crate::shadow::Shadow;
 fn mode() -> u8 {
     static M: OnceLock<u8> = OnceLock::new();
     *M.get_or_init(|| {
-        let v = std::env::var("LARP_BUFFER_AHEAD").unwrap_or_default();
+        let v = std::env::var("SCARLETT_BUFFER_AHEAD").unwrap_or_default();
         let m = match v.trim() {
             "0" | "off" => 0,
             "report" => 1,
             "" | "1" | "on" => 2,
             other => {
-                tracing::warn!(value = other, "LARP_BUFFER_AHEAD: 0, report, or 1; anything else is off");
+                tracing::warn!(value = other, "SCARLETT_BUFFER_AHEAD: 0, report, or 1; anything else is off");
                 0
             }
         };
         if m != 0 {
             tracing::info!(
-                "LARP_BUFFER_AHEAD={}: buffer view writes pre-create host copies on background worker (frame cap {} MB / {}, idle cap {} MB)",
+                "SCARLETT_BUFFER_AHEAD={}: buffer view writes pre-create host copies on background worker (frame cap {} MB / {}, idle cap {} MB)",
                 if m == 2 { "1" } else { "report" },
                 frame_mb(),
                 frame_n(),
@@ -54,19 +54,19 @@ fn env_u64(var: &str, default: u64) -> u64 {
 }
 fn lead_ms() -> u64 {
     static V: OnceLock<u64> = OnceLock::new();
-    *V.get_or_init(|| env_u64("LARP_BUFFER_AHEAD_LEAD_MS", 5))
+    *V.get_or_init(|| env_u64("SCARLETT_BUFFER_AHEAD_LEAD_MS", 5))
 }
 fn frame_mb() -> u64 {
     static V: OnceLock<u64> = OnceLock::new();
-    *V.get_or_init(|| env_u64("LARP_BUFFER_AHEAD_FRAME_MB", 32))
+    *V.get_or_init(|| env_u64("SCARLETT_BUFFER_AHEAD_FRAME_MB", 32))
 }
 fn frame_n() -> u64 {
     static V: OnceLock<u64> = OnceLock::new();
-    *V.get_or_init(|| env_u64("LARP_BUFFER_AHEAD_FRAME_N", 32))
+    *V.get_or_init(|| env_u64("SCARLETT_BUFFER_AHEAD_FRAME_N", 32))
 }
 fn idle_mb() -> u64 {
     static V: OnceLock<u64> = OnceLock::new();
-    *V.get_or_init(|| env_u64("LARP_BUFFER_AHEAD_IDLE_MB", 128))
+    *V.get_or_init(|| env_u64("SCARLETT_BUFFER_AHEAD_IDLE_MB", 128))
 }
 
 const REHAND_MS: u64 = 2_000;
@@ -214,7 +214,7 @@ fn start_worker() {
     ONCE.get_or_init(|| {
         let spawned = std::thread::Builder::new().name("larp-bufahead".into()).spawn(worker);
         if let Err(e) = spawned {
-            tracing::warn!(error = %e, "LARP_BUFFER_AHEAD: worker failed to start");
+            tracing::warn!(error = %e, "SCARLETT_BUFFER_AHEAD: worker failed to start");
         }
     });
 }

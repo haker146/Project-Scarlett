@@ -1,9 +1,9 @@
-//! Lock-free 64-frame pre-submit & frame-gap flight recorder (`LARP_FLIGHT_RECORDER`)
+//! Lock-free 64-frame pre-submit & frame-gap flight recorder (`SCARLETT_FLIGHT_RECORDER`)
 //! plus always-on lightweight hitch and Bink duration counters.
 //!
 //! Zero heap allocation on the hot path: per-frame timestamps and durations are
 //! accumulated in lock-free atomics and published into a fixed-size 64-slot
-//! atomic ring buffer at `present_end`. When `LARP_FLIGHT_RECORDER=1` (or a file
+//! atomic ring buffer at `present_end`. When `SCARLETT_FLIGHT_RECORDER=1` (or a file
 //! path) is set and `frame_gap_ms > 33.3` or `pre_submit_gap_ms > 20.0`, a
 //! snapshot of up to 64 recent frames is handed off via a lock-free 2-slot
 //! mailbox to a dedicated background thread (`larp-flight-rec`) that formats and
@@ -433,7 +433,7 @@ static SUPPRESSED_DUMPS: AtomicU64 = AtomicU64::new(0);
 static DROPPED_DUMPS: AtomicU64 = AtomicU64::new(0);
 static COMPLETED_DUMPS: AtomicU64 = AtomicU64::new(0);
 
-/// Parsed `LARP_FLIGHT_RECORDER` mode.
+/// Parsed `SCARLETT_FLIGHT_RECORDER` mode.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RecorderMode {
     Off,
@@ -459,13 +459,13 @@ pub fn parse_mode(raw: Option<&str>) -> RecorderMode {
     if v.contains('/') || v.contains('\\') || v.contains('.') {
         return RecorderMode::File(PathBuf::from(v));
     }
-    tracing::warn!(value = v, "LARP_FLIGHT_RECORDER: expected 0, 1, or a file path; disabled");
+    tracing::warn!(value = v, "SCARLETT_FLIGHT_RECORDER: expected 0, 1, or a file path; disabled");
     RecorderMode::Off
 }
 
-/// Initializes the flight recorder from `LARP_FLIGHT_RECORDER` (call once at startup).
+/// Initializes the flight recorder from `SCARLETT_FLIGHT_RECORDER` (call once at startup).
 pub fn init() {
-    let mode = parse_mode(std::env::var("LARP_FLIGHT_RECORDER").ok().as_deref());
+    let mode = parse_mode(std::env::var("SCARLETT_FLIGHT_RECORDER").ok().as_deref());
     if mode == RecorderMode::Off {
         return;
     }
@@ -489,7 +489,7 @@ pub fn init() {
     });
 }
 
-/// Whether asynchronous flight-recorder ring dumps are enabled (`LARP_FLIGHT_RECORDER=1|<path>`).
+/// Whether asynchronous flight-recorder ring dumps are enabled (`SCARLETT_FLIGHT_RECORDER=1|<path>`).
 #[inline]
 pub fn enabled() -> bool {
     DUMP_ENABLED.load(Ordering::Relaxed)
@@ -798,7 +798,7 @@ pub fn add_bink_us(us: u64) {
 
 /// Finalizes the frame at `present_end`, updates lightweight hitch counters,
 /// pushes into the lock-free 64-frame ring buffer, and triggers an async dump
-/// when `LARP_FLIGHT_RECORDER` is enabled and either threshold trips.
+/// when `SCARLETT_FLIGHT_RECORDER` is enabled and either threshold trips.
 pub fn on_present_end(now: u64, draws: u64, pso_wait_us: u64, rt_compact_count: u32, fg_state: u32) {
     let freq = qpc_freq();
     let present_id = ACTIVE.present_id.fetch_add(1, Ordering::Relaxed) + 1;

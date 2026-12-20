@@ -122,7 +122,7 @@ fn sleep_precise(dur: Duration) {
 }
 
 /// Sleeps without a busy spin tail when the window is unfocused under an
-/// explicit `LARP_UNFOCUSED_FPS` cap, yielding CPU time instead of spinning.
+/// explicit `SCARLETT_UNFOCUSED_FPS` cap, yielding CPU time instead of spinning.
 fn sleep_unfocused(dur: Duration) {
     if dur.is_zero() {
         return;
@@ -156,26 +156,26 @@ struct Clock {
 
 static CLOCK: Mutex<Option<Clock>> = Mutex::new(None);
 static FRAME: AtomicU64 = AtomicU64::new(0);
-/// Persistent user FPS cap from startup (`LARP_FRAME_RATE` / settings file) or a live
+/// Persistent user FPS cap from startup (`SCARLETT_FRAME_RATE` / settings file) or a live
 /// settings menu change, in microseconds (`0` = inactive). Persists across subsequent
 /// title `SetFrameIntervalX` calls until cleared via `apply_live_fps(None)` or `apply_startup_fps(None)`.
 static STARTUP_OVERRIDE_US: AtomicU64 = AtomicU64::new(0);
 static STARTUP_OVERRIDE_INIT: std::sync::Once = std::sync::Once::new();
 /// Foreground focus state of the presentation window (`true` by default so
-/// headless / automated runs never throttle unless `LARP_UNFOCUSED_FPS > 0`).
+/// headless / automated runs never throttle unless `SCARLETT_UNFOCUSED_FPS > 0`).
 static WINDOW_FOCUSED: AtomicBool = AtomicBool::new(true);
-/// Optional FPS cap in microseconds while unfocused (`LARP_UNFOCUSED_FPS`;
+/// Optional FPS cap in microseconds while unfocused (`SCARLETT_UNFOCUSED_FPS`;
 /// `0` = disabled by default).
 static UNFOCUSED_CAP_US: AtomicU64 = AtomicU64::new(0);
 static UNFOCUSED_CAP_INIT: std::sync::Once = std::sync::Once::new();
 static PACING_OVERRIDE_NS: AtomicU64 = AtomicU64::new(0);
 static VBLANK_HOLD_NS: AtomicU64 = AtomicU64::new(0);
 
-/// Frame pacing mode (`LARP_FRAME_PACING`, #72):
+/// Frame pacing mode (`SCARLETT_FRAME_PACING`, #72):
 /// - `Cap` (default): preserve existing fixed-tick frame cap behavior.
 /// - `Smooth`: EMA-smoothed dynamic frame interval with bounded slew so
 ///   oscillating scenes stay even while respecting active frame & focus caps.
-/// - `Static`: steady phase-locked interval (`LARP_FRAME_PACING_FPS` or active cap),
+/// - `Static`: steady phase-locked interval (`SCARLETT_FRAME_PACING_FPS` or active cap),
 ///   re-anchoring on late frames to prevent catch-up bursts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
@@ -196,7 +196,7 @@ impl PacingMode {
 }
 
 static PACING_MODE: AtomicU8 = AtomicU8::new(PacingMode::Cap as u8);
-/// Explicit target interval in microseconds from `LARP_FRAME_PACING_FPS` (`0` = `auto`).
+/// Explicit target interval in microseconds from `SCARLETT_FRAME_PACING_FPS` (`0` = `auto`).
 static PACING_TARGET_US: AtomicU64 = AtomicU64::new(0);
 static PACING_INIT: std::sync::Once = std::sync::Once::new();
 
@@ -208,7 +208,7 @@ fn parse_pacing_mode(raw: Option<&str>) -> PacingMode {
     }
 }
 
-/// Parses `LARP_FRAME_PACING_FPS`: `"auto"` / unset / `"0"` / invalid -> `None`;
+/// Parses `SCARLETT_FRAME_PACING_FPS`: `"auto"` / unset / `"0"` / invalid -> `None`;
 /// finite positive FPS in `1.0..=1000.0` -> `Some(interval_us)`.
 fn parse_pacing_fps_us(raw: Option<&str>) -> Option<u64> {
     let s = raw?.trim();
@@ -224,15 +224,15 @@ fn parse_pacing_fps_us(raw: Option<&str>) -> Option<u64> {
 
 fn ensure_pacing_initialized() {
     PACING_INIT.call_once(|| {
-        let mode = parse_pacing_mode(std::env::var("LARP_FRAME_PACING").ok().as_deref());
-        let target_us = parse_pacing_fps_us(std::env::var("LARP_FRAME_PACING_FPS").ok().as_deref()).unwrap_or(0);
+        let mode = parse_pacing_mode(std::env::var("SCARLETT_FRAME_PACING").ok().as_deref());
+        let target_us = parse_pacing_fps_us(std::env::var("SCARLETT_FRAME_PACING_FPS").ok().as_deref()).unwrap_or(0);
         PACING_MODE.store(mode as u8, Ordering::Release);
         PACING_TARGET_US.store(target_us, Ordering::Release);
         if mode != PacingMode::Cap || target_us != 0 {
             tracing::info!(
                 ?mode,
                 target_us,
-                "frame pacing: configured (LARP_FRAME_PACING / LARP_FRAME_PACING_FPS)"
+                "frame pacing: configured (SCARLETT_FRAME_PACING / SCARLETT_FRAME_PACING_FPS)"
             );
         }
     });
@@ -399,7 +399,7 @@ fn fps_to_interval_us(fps: u32) -> u64 {
     (1_000_000u64 + u64::from(clamped) / 2) / u64::from(clamped)
 }
 
-/// Parses `LARP_FRAME_RATE` from an env string: `"0"` / `"unlimited"` -> `1000` fps,
+/// Parses `SCARLETT_FRAME_RATE` from an env string: `"0"` / `"unlimited"` -> `1000` fps,
 /// `1..=1000` -> `Some(v)`, out-of-range (`> 1000`) / unset / invalid -> `None`
 /// (matching `larp_game::settings` / `larp_hle::settings` validation).
 fn parse_env_fps(raw: Option<&str>) -> Option<u32> {
@@ -414,9 +414,9 @@ fn parse_env_fps(raw: Option<&str>) -> Option<u32> {
 }
 
 /// The variable that caps the frame rate while the window is in the background.
-pub const UNFOCUSED_FPS_VAR: &str = "LARP_UNFOCUSED_FPS";
+pub const UNFOCUSED_FPS_VAR: &str = "SCARLETT_UNFOCUSED_FPS";
 
-/// Parses `LARP_UNFOCUSED_FPS`: unset / `"0"` / `"off"` / `"false"` / `"no"` -> `None`
+/// Parses `SCARLETT_UNFOCUSED_FPS`: unset / `"0"` / `"off"` / `"false"` / `"no"` -> `None`
 /// (cap disabled by default so unfocused benchmarks never throttle); `1..=1000` -> `Some(fps)`.
 pub fn parse_unfocused_fps(raw: Option<&str>) -> Option<u32> {
     let s = raw?.trim();
@@ -440,7 +440,7 @@ fn ensure_unfocused_cap_initialized() {
             tracing::info!(
                 fps,
                 ?interval,
-                "frame interval: unfocused FPS cap armed (LARP_UNFOCUSED_FPS)"
+                "frame interval: unfocused FPS cap armed (SCARLETT_UNFOCUSED_FPS)"
             );
         }
     });
@@ -624,14 +624,14 @@ pub fn heal_window_focus() {
 
 fn ensure_startup_override_initialized() {
     STARTUP_OVERRIDE_INIT.call_once(|| {
-        if let Some(fps) = parse_env_fps(std::env::var("LARP_FRAME_RATE").ok().as_deref()) {
+        if let Some(fps) = parse_env_fps(std::env::var("SCARLETT_FRAME_RATE").ok().as_deref()) {
             let us = fps_to_interval_us(fps);
             STARTUP_OVERRIDE_US.store(us, Ordering::Release);
             let interval = Duration::from_micros(us);
             tracing::info!(
                 fps,
                 ?interval,
-                "frame interval: armed startup LARP_FRAME_RATE env override"
+                "frame interval: armed startup SCARLETT_FRAME_RATE env override"
             );
         }
     });
@@ -654,7 +654,7 @@ pub fn apply_startup_fps(fps: Option<u32>) {
     tracing::info!(
         fps,
         ?interval,
-        "frame interval: applied startup LARP_FRAME_RATE setting"
+        "frame interval: applied startup SCARLETT_FRAME_RATE setting"
     );
 }
 
@@ -721,7 +721,7 @@ pub(crate) extern "system" fn set_interval(
     S_OK
 }
 
-/// The clock's interval now (startup `LARP_FRAME_RATE` override or a sixtieth before the title set one).
+/// The clock's interval now (startup `SCARLETT_FRAME_RATE` override or a sixtieth before the title set one).
 #[cfg(test)]
 pub(crate) fn clock_interval() -> Duration {
     ensure_inputs_initialized();

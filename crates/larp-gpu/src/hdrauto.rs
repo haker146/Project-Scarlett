@@ -1,6 +1,6 @@
-//! Windows HDR switched on for the game (`LARP_HDR=1`, the launcher's HDR on) on the monitor it shows on
-//! (`LARP_MONITOR`, else the primary), when that monitor can show HDR and Windows has it off; switched off
-//! again when the game ends ([`restore`]), only if this run turned it on. `LARP_HDR_AUTO=0`: left as it is.
+//! Windows HDR switched on for the game (`SCARLETT_HDR=1`, the launcher's HDR on) on the monitor it shows on
+//! (`SCARLETT_MONITOR`, else the primary), when that monitor can show HDR and Windows has it off; switched off
+//! again when the game ends ([`restore`]), only if this run turned it on. `SCARLETT_HDR_AUTO=0`: left as it is.
 //! After RHI's HDR Auto-Toggle (RankFTW/RHI, GPL-3.0; its `HdrAutoToggle`); written here against Windows'
 //! display-config calls.
 
@@ -123,8 +123,8 @@ fn set(t: (Luid, u32), on: bool) -> bool {
 /// At the start, before the swap chain is made: Windows HDR on for the game's monitor if the game is to
 /// show HDR, the monitor can, and it is off.
 pub fn start() {
-    let hdr = std::env::var("LARP_HDR").is_ok_and(|v| matches!(v.trim(), "1" | "on" | "true"));
-    if !hdr || std::env::var("LARP_HDR_AUTO").is_ok_and(|v| v.trim() == "0") {
+    let hdr = std::env::var("SCARLETT_HDR").is_ok_and(|v| matches!(v.trim(), "1" | "on" | "true"));
+    if !hdr || std::env::var("SCARLETT_HDR_AUTO").is_ok_and(|v| v.trim() == "0") {
         return;
     }
     let device = crate::monitor::device_for_hdr();
@@ -136,7 +136,7 @@ pub fn start() {
         Some((true, false)) => {
             if set(t, true) {
                 *TURNED_ON.lock().unwrap_or_else(|e| e.into_inner()) = Some(t);
-                tracing::info!(device, "HDR auto-toggle: Windows HDR switched on for the game (off again when it ends; LARP_HDR_AUTO=0 leaves it)");
+                tracing::info!(device, "HDR auto-toggle: Windows HDR switched on for the game (off again when it ends; SCARLETT_HDR_AUTO=0 leaves it)");
                 // The display takes a moment to change mode.
                 std::thread::sleep(std::time::Duration::from_millis(1500));
             } else {

@@ -57,7 +57,7 @@ static COMMIT: OnceLock<&'static str> = OnceLock::new();
 static SAVE_GUARD: OnceLock<fn(&mut dyn FnMut())> = OnceLock::new();
 static LMB_CONFIG_FILE: Mutex<Option<PathBuf>> = Mutex::new(None);
 static LMB_VARS: Mutex<Vec<String>> = Mutex::new(Vec::new());
-/// Provider returning `(spawn_spot_json, optional LARP_SPAWN_SPOT=... line)`.
+/// Provider returning `(spawn_spot_json, optional SCARLETT_SPAWN_SPOT=... line)`.
 static SPAWN_SPOT_PROVIDER: OnceLock<fn() -> Option<(String, Option<String>)>> = OnceLock::new();
 static RUNTIME_META_PROVIDER: OnceLock<fn() -> HostRuntimeMeta> = OnceLock::new();
 
@@ -1215,7 +1215,7 @@ fn detect_summary_anomalies(
     if lock(&NOTES)
         .iter()
         .any(|n| n.to_ascii_lowercase().contains("tree_tess"))
-        || vars.iter().any(|(k, v)| k.eq_ignore_ascii_case("LARP_TREE_TESS") && v.trim() == "1")
+        || vars.iter().any(|(k, v)| k.eq_ignore_ascii_case("SCARLETT_TREE_TESS") && v.trim() == "1")
     {
         out.push("STALE_TREE_TESS: tree_tessellation override active".to_owned());
     }
@@ -1457,11 +1457,11 @@ impl Places {
         let root = exe_dir.parent().map_or_else(|| exe_dir.clone(), Path::to_path_buf);
         let settings = lock(&SETTINGS_FILE).clone().or_else(|| {
             let configured = larp_core::Config::load().ok().map(|c| c.data_dir);
-            let explicit = env("LARP_DATA_DIR").filter(|v| !v.trim().is_empty()).map(PathBuf::from);
+            let explicit = env("SCARLETT_DATA_DIR").filter(|v| !v.trim().is_empty()).map(PathBuf::from);
             let dirs: Vec<PathBuf> = [explicit, configured, Some(root.join("data"))].into_iter().flatten().collect();
             newest_title_settings(&dirs, look)
         });
-        let out = out_dir(env("LARP_BUG_REPORTS"), &root);
+        let out = out_dir(env("SCARLETT_BUG_REPORTS"), &root);
         Self {
             default_out: out == root.join(FOLDER),
             exe_dir,
@@ -1469,14 +1469,14 @@ impl Places {
             out,
             std_err: redirected(STD_ERROR),
             std_out: redirected(STD_OUTPUT),
-            log_file: log_file(env("LARP_LOG_FILE")),
-            spawn_spot: env("LARP_SPAWN_SPOT_FILE").map(PathBuf::from),
+            log_file: log_file(env("SCARLETT_LOG_FILE")),
+            spawn_spot: env("SCARLETT_SPAWN_SPOT_FILE").map(PathBuf::from),
             root,
         }
     }
 
     /// Each log's files to try in turn, the first read taken: standard error where it is a file, its
-    /// `LARP_LOG_FILE` copy, a play log found; then standard output where it is a file, a play log found;
+    /// `SCARLETT_LOG_FILE` copy, a play log found; then standard output where it is a file, a play log found;
     /// then the system log in the install root's `logs` folder and the executable's, each one that is there.
     fn logs(&self, look: &Look) -> [(&'static str, Vec<PathBuf>); 3] {
         let err = [self.std_err.clone(), self.log_file.clone(), self.log("play.log.err", look)];
@@ -1501,7 +1501,7 @@ impl Places {
     }
 }
 
-/// `LARP_LOG_FILE` as the log copies it: an absolute path, no `..`, outside the source tree.
+/// `SCARLETT_LOG_FILE` as the log copies it: an absolute path, no `..`, outside the source tree.
 fn log_file(value: Option<String>) -> Option<PathBuf> {
     value
         .filter(|v| !v.trim().is_empty())
@@ -1547,7 +1547,7 @@ fn redirected(_: u32) -> Option<PathBuf> {
     None
 }
 
-/// `LARP_BUG_REPORTS` when set, else `<install root>/bug-reports`.
+/// `SCARLETT_BUG_REPORTS` when set, else `<install root>/bug-reports`.
 fn out_dir(explicit: Option<String>, root: &Path) -> PathBuf {
     explicit
         .filter(|v| !v.trim().is_empty())
@@ -1652,7 +1652,7 @@ fn newest_title_settings(dirs: &[PathBuf], look: &Look) -> Option<PathBuf> {
     best.map(|(_, p)| p)
 }
 
-/// The spawn spot's file: `LARP_SPAWN_SPOT_FILE`, else `mods/spawn_spot.json` under the install root or
+/// The spawn spot's file: `SCARLETT_SPAWN_SPOT_FILE`, else `mods/spawn_spot.json` under the install root or
 /// beside the executable.
 fn spawn_spot_file(explicit: Option<PathBuf>, root: &Path, exe_dir: &Path, look: &Look) -> Option<PathBuf> {
     explicit
@@ -1687,7 +1687,7 @@ fn looks_like_path(value: &str) -> bool {
 
 fn larp_vars(all: impl Iterator<Item = (String, String)>) -> Vec<(String, String)> {
     let mut vars: Vec<(String, String)> = all
-        .filter(|(k, _)| k.starts_with("LARP_"))
+        .filter(|(k, _)| k.starts_with("SCARLETT_") || k.starts_with("LARP_"))
         .map(|(k, v)| if looks_like_path(v.trim()) { (k, "<PATH>".to_owned()) } else { (k, v) })
         .collect();
     vars.sort();
@@ -2189,7 +2189,8 @@ fn bench_assignment(prefix: &str) -> bool {
     let Some(key) = prefix.strip_suffix(['=', ':']) else { return false };
     let key = key.trim_end_matches([' ', '\t', '"', '\'']);
     let key = key.rsplit(|c: char| !(c.is_ascii_alphanumeric() || c == '_')).next().unwrap_or("");
-    key.as_bytes().get(..11).is_some_and(|p| p.eq_ignore_ascii_case(b"LARP_BENCH_"))
+    key.as_bytes().get(..15).is_some_and(|p| p.eq_ignore_ascii_case(b"SCARLETT_BENCH_"))
+        || key.as_bytes().get(..11).is_some_and(|p| p.eq_ignore_ascii_case(b"LARP_BENCH_"))
 }
 
 fn scrub_bench_paths(s: &str) -> String {
@@ -2731,8 +2732,8 @@ mod tests {
         for (raw, expected) in [
             (r"path=D:\test-BENCH\wave\logs build=1", "path=<bench-dir> build=1"),
             (r#"{"path":"E:\\qa-bench\\build with spaces\\logs"}"#, r#"{"path":"<bench-dir>"}"#),
-            (r#"LARP_BENCH_LOG="F:/captures/x y/log" fps=60"#, r#"LARP_BENCH_LOG="<bench-dir>" fps=60"#),
-            (r#"{"LARP_BENCH_TRACE": "D:\\trace dir\\x", "ok":1}"#, r#"{"LARP_BENCH_TRACE": "<bench-dir>", "ok":1}"#),
+            (r#"SCARLETT_BENCH_LOG="F:/captures/x y/log" fps=60"#, r#"SCARLETT_BENCH_LOG="<bench-dir>" fps=60"#),
+            (r#"{"SCARLETT_BENCH_TRACE": "D:\\trace dir\\x", "ok":1}"#, r#"{"SCARLETT_BENCH_TRACE": "<bench-dir>", "ok":1}"#),
             (r"normal=C:\Games\x", r"normal=C:\Games\x"),
         ] {
             assert_eq!(scrub.text(raw), expected);
@@ -3128,8 +3129,8 @@ mod tests {
             "    \"source\": \"run {here}\",\n",
             "    \"argv\": [\"--x\", \"]\"]\n",
             "  },\n",
-            "  \"larp_spawn_spot\": \"LARP_SPAWN_SPOT=1.000,2.000,3.000,0.5000,-0.1250,0xdeadbeef\",\n",
-            "  \"launch_cmd\": \"python3 private/runner.py --env LARP_SPAWN_SPOT=1,2,3\"\n",
+            "  \"larp_spawn_spot\": \"SCARLETT_SPAWN_SPOT=1.000,2.000,3.000,0.5000,-0.1250,0xdeadbeef\",\n",
+            "  \"launch_cmd\": \"python3 private/runner.py --env SCARLETT_SPAWN_SPOT=1,2,3\"\n",
             "}\n",
         );
         let shown = public_spawn_spot(modded);
@@ -3143,7 +3144,7 @@ mod tests {
                 "    \"heading\": 0.50000,\n",
                 "    \"cam_pitch\": -0.12500, \"room_key_hex\": \"0xdeadbeef\"\n",
                 "  },\n",
-                "  \"larp_spawn_spot\": \"LARP_SPAWN_SPOT=1.000,2.000,3.000,0.5000,-0.1250,0xdeadbeef\"\n",
+                "  \"larp_spawn_spot\": \"SCARLETT_SPAWN_SPOT=1.000,2.000,3.000,0.5000,-0.1250,0xdeadbeef\"\n",
                 "}\n",
             )
         );
@@ -3235,10 +3236,10 @@ mod tests {
         let mut gate = Gate::new();
         let none: [(String, String); 0] = [];
         let bench_var = |k: &str| [(k.to_owned(), "1".to_owned())];
-        assert!(!admitted(&mut gate, 10.0, false, bench_var("LARP_BENCH_SCENE"), false));
-        assert!(!admitted(&mut gate, 20.0, false, bench_var("LARP_INPUT_SCRIPT"), false));
+        assert!(!admitted(&mut gate, 10.0, false, bench_var("SCARLETT_BENCH_SCENE"), false));
+        assert!(!admitted(&mut gate, 20.0, false, bench_var("SCARLETT_INPUT_SCRIPT"), false));
         assert!(!admitted(&mut gate, 30.0, true, none.clone(), false));
-        assert!(admitted(&mut gate, 40.0, false, bench_var("LARP_HDR"), false));
+        assert!(admitted(&mut gate, 40.0, false, bench_var("SCARLETT_HDR"), false));
         assert!(!admitted(&mut gate, 41.0, false, none.clone(), false));
         assert!(!admitted(&mut gate, 50.0, false, none.clone(), true));
         assert!(admitted(&mut gate, 60.0, false, none, false));
@@ -3324,12 +3325,12 @@ mod tests {
         let mut zip = Zip::new(MAX_ZIP);
         zip.add("logs/play.log", b"x");
         zip.note("save: skipped (privacy filter)".into());
-        let vars = vec![("LARP_DATA_DIR".to_owned(), r"C:\Users\Quintessa\larp\data".to_owned())];
+        let vars = vec![("SCARLETT_DATA_DIR".to_owned(), r"C:\Users\Quintessa\larp\data".to_owned())];
         let text = summary(1_765_826_700, &Err("no frame was presented in 5 s".into()), &vars, vars.len(), &s, &zip);
         for want in [
             "Saved (UTC): 2025-12-15 19:25:00",
             "Screenshot: none (no frame was presented in 5 s)",
-            r"LARP_DATA_DIR=<HOME>\larp\data",
+            r"SCARLETT_DATA_DIR=<HOME>\larp\data",
             "  logs/play.log",
             "  save: skipped (privacy filter)",
             "Build: commit ",
@@ -3640,7 +3641,7 @@ mod tests {
     fn the_whole_summary_is_scrubbed_keys_included() {
         let s = player();
         let zip = Zip::new(MAX_ZIP);
-        let vars = vec![("LARP_QUINTESSA_SLOT".to_owned(), "1".to_owned())];
+        let vars = vec![("SCARLETT_QUINTESSA_SLOT".to_owned(), "1".to_owned())];
         let text = summary(0, &Err("none".into()), &vars, vars.len(), &s, &zip);
         assert!(text.contains("LARP_<USER>_SLOT=1"), "{text}");
         assert!(!text.to_ascii_lowercase().contains("quintessa"));
@@ -3654,9 +3655,9 @@ mod tests {
         std::fs::write(places.root.join("logs").join("play.log.err"), "INFO an older run\n").unwrap();
         let mirror = dir.join("run.log");
         std::fs::write(&mirror, "INFO this run\n").unwrap();
-        let pairs = [("LARP_LOG_FILE", mirror.to_str().unwrap())];
+        let pairs = [("SCARLETT_LOG_FILE", mirror.to_str().unwrap())];
         let env = env_of(&pairs);
-        places.log_file = log_file(env("LARP_LOG_FILE"));
+        places.log_file = log_file(env("SCARLETT_LOG_FILE"));
         assert_eq!(places.log_file, Some(mirror.clone()));
         for bad in ["", "  ", "relative.log"] {
             assert_eq!(log_file(Some(bad.into())), None, "{bad:?}");
@@ -3855,15 +3856,15 @@ mod tests {
                 "hdr_peak_nits = 1500\n",
             )
         );
-        assert_eq!(redact_config_paths("LARP_DLSS_NR_DIR=F:\\nr\nLARP_FRAME_RATE=60"), "LARP_DLSS_NR_DIR=<PATH>\nLARP_FRAME_RATE=60");
+        assert_eq!(redact_config_paths("SCARLETT_DLSS_NR_DIR=F:\\nr\nLARP_FRAME_RATE=60"), "SCARLETT_DLSS_NR_DIR=<PATH>\nLARP_FRAME_RATE=60");
         let exported = larp_vars(
-            [("LARP_FRAME_RATE", "60"), ("PATH", r"C:\x"), ("LARP_DLSS_NR_DIR", r"D:\PrivateProject\nr"), ("LARP_CACHE", "/mnt/x")]
+            [("SCARLETT_FRAME_RATE", "60"), ("PATH", r"C:\x"), ("SCARLETT_DLSS_NR_DIR", r"D:\PrivateProject\nr"), ("SCARLETT_CACHE", "/mnt/x")]
                 .into_iter()
                 .map(|(k, v)| (k.to_owned(), v.to_owned())),
         );
         assert_eq!(
             exported,
-            [("LARP_CACHE", "<PATH>"), ("LARP_DLSS_NR_DIR", "<PATH>"), ("LARP_FRAME_RATE", "60")].map(|(k, v)| (k.to_owned(), v.to_owned()))
+            [("SCARLETT_CACHE", "<PATH>"), ("SCARLETT_DLSS_NR_DIR", "<PATH>"), ("SCARLETT_FRAME_RATE", "60")].map(|(k, v)| (k.to_owned(), v.to_owned()))
         );
 
         let dir = scratch("config_paths");
@@ -3951,7 +3952,7 @@ mod tests {
         let vars: Vec<(String, String)> = table
             .chunks(512)
             .enumerate()
-            .map(|(i, c)| (format!("LARP_TABLE_{i:04}"), c.iter().map(|b| format!("{b:02x}")).collect()))
+            .map(|(i, c)| (format!("SCARLETT_TABLE_{i:04}"), c.iter().map(|b| format!("{b:02x}")).collect()))
             .collect();
         let entry = fitted_summary(&zip, vars.len(), |kept| summary(0, &shot, &vars[..kept], vars.len(), &s, &zip));
         zip.put_first(entry);
@@ -3967,7 +3968,7 @@ mod tests {
         assert_eq!(read[0].name, "summary.txt");
         assert!(text.contains("Screenshot: left out, the bundle would pass 24 MiB (the frame was 3840 x 2160)"), "{text}");
         assert!(!text.contains("Screenshot: 1920 x 1080"));
-        let shown = text.lines().filter(|l| l.starts_with("  LARP_TABLE_")).count();
+        let shown = text.lines().filter(|l| l.starts_with("  SCARLETT_TABLE_")).count();
         assert!(shown > 0 && shown < vars.len(), "{shown}");
         assert!(text.contains(&format!("  {} more left out, the bundle would pass 24 MiB", vars.len() - shown)));
         let _ = std::fs::remove_dir_all(&dir);
@@ -4083,14 +4084,14 @@ mod tests {
             &[],
             Some("test"),
             None,
-            Some("LARP_SPAWN_SPOT=1.0,2.0,3.0,0.5,-0.1,0x0"),
+            Some("SCARLETT_SPAWN_SPOT=1.0,2.0,3.0,0.5,-0.1,0x0"),
             &anomalies,
             &[],
             0,
             &scrub,
             &zip,
         );
-        assert!(text.contains("Repro warp: LARP_SPAWN_SPOT=1.0,2.0,3.0,0.5,-0.1,0x0"));
+        assert!(text.contains("Repro warp: SCARLETT_SPAWN_SPOT=1.0,2.0,3.0,0.5,-0.1,0x0"));
         assert!(text.contains("Auto-Detected Anomalies"));
         assert!(text.contains("OUTDATED_DRIVER"));
         let _ = std::fs::remove_dir_all(&dir);

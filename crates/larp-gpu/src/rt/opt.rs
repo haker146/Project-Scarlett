@@ -1,18 +1,18 @@
 //! Ray-tracing CPU and VRAM optimizations (on by default; each individually
-//! disableable via `LARP_OPT_RT_*=0`):
+//! disableable via `SCARLETT_OPT_RT_*=0`):
 //!
-//! - `LARP_OPT_RT_PREBUILD_MEMO`: caches `GetRaytracingAccelerationStructurePrebuildInfo`
+//! - `SCARLETT_OPT_RT_PREBUILD_MEMO`: caches `GetRaytracingAccelerationStructurePrebuildInfo`
 //!   by input geometry shape.
-//! - `LARP_OPT_RT_KEPT_PLACE`: reuses a standing acceleration structure's buffer/span
+//! - `SCARLETT_OPT_RT_KEPT_PLACE`: reuses a standing acceleration structure's buffer/span
 //!   when rebuilding or updating at the same address and size, avoiding the title's
 //!   arena lock and duplicate span reservation.
-//! - `LARP_OPT_RT_LIVE_LEAN`: builds `rt::Live` in one pass, deduplicating host
+//! - `SCARLETT_OPT_RT_LIVE_LEAN`: builds `rt::Live` in one pass, deduplicating host
 //!   buffers before cloning COM pointers (eliminating redundant `AddRef`/`Release` ops).
-//! - `LARP_OPT_RT_NO_POSITIONS`: when `LARP_SHADER_REPLACE=0` (and no shader binds
+//! - `SCARLETT_OPT_RT_NO_POSITIONS`: when `LARP_SHADER_REPLACE=0` (and no shader binds
 //!   the positions pool), skips copying BLAS triangle positions into the pool.
-//! - `LARP_OPT_RT_ONE_READ`: reads the 24-byte RT header and 56-byte geometry desc
+//! - `SCARLETT_OPT_RT_ONE_READ`: reads the 24-byte RT header and 56-byte geometry desc
 //!   from title memory in a single contiguous read instead of per-field reads.
-//! - `LARP_OPT_RT_SAID_LOCAL`: per-thread cache ahead of `walks_bound` / `walks_unbuilt`
+//! - `SCARLETT_OPT_RT_SAID_LOCAL`: per-thread cache ahead of `walks_bound` / `walks_unbuilt`
 //!   so repeated binds skip even the shared `RwLock`.
 
 use std::collections::{HashMap, HashSet};
@@ -53,12 +53,12 @@ fn switches() -> &'static Switches {
 fn switches_init() -> &'static Switches {
     SWITCHES.get_or_init(|| {
         let s = Switches {
-            memo: enabled("LARP_OPT_RT_PREBUILD_MEMO"),
-            kept: enabled("LARP_OPT_RT_KEPT_PLACE"),
-            lean: enabled("LARP_OPT_RT_LIVE_LEAN"),
-            no_positions: enabled("LARP_OPT_RT_NO_POSITIONS"),
-            one_read: enabled("LARP_OPT_RT_ONE_READ"),
-            said_local: enabled("LARP_OPT_RT_SAID_LOCAL"),
+            memo: enabled("SCARLETT_OPT_RT_PREBUILD_MEMO"),
+            kept: enabled("SCARLETT_OPT_RT_KEPT_PLACE"),
+            lean: enabled("SCARLETT_OPT_RT_LIVE_LEAN"),
+            no_positions: enabled("SCARLETT_OPT_RT_NO_POSITIONS"),
+            one_read: enabled("SCARLETT_OPT_RT_ONE_READ"),
+            said_local: enabled("SCARLETT_OPT_RT_SAID_LOCAL"),
             replace_off: crate::shader_replace::switched_off(),
         };
         tracing::info!(
@@ -68,7 +68,7 @@ fn switches_init() -> &'static Switches {
             no_positions = s.no_positions && s.replace_off,
             one_read = s.one_read,
             said_local = s.said_local,
-            "ray tracing CPU optimizations (LARP_OPT_RT_*)"
+            "ray tracing CPU optimizations (SCARLETT_OPT_RT_*)"
         );
         s
     })

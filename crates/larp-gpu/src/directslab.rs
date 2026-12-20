@@ -1,9 +1,9 @@
 //! Sub-allocator for small CPU-visible VRAM (`GPU_UPLOAD` or verified NVAPI CVV) buffers.
 //!
-//! `LARP_FED_DIRECT=under16g` (and `auto`, the default) enables packing on
+//! `SCARLETT_FED_DIRECT=under16g` (and `auto`, the default) enables packing on
 //! adapters with less than 16 GiB of dedicated memory that advertise D3D12
 //! `GPU_UPLOAD` or have verified local-VRAM NVAPI CVV (`nvapi_cvv = on` /
-//! `LARP_CVV=1` on Win10 / pre-24H2 Win11 ReBAR RTX 30/40/50). Use `1` or `all`
+//! `SCARLETT_CVV=1` on Win10 / pre-24H2 Win11 ReBAR RTX 30/40/50). Use `1` or `all`
 //! to enable it on every eligible adapter, or `0` to disable packing.
 //!
 //! D3D12 committed buffers are rounded up to 64 KiB by the runtime. In dense
@@ -362,7 +362,7 @@ enum Policy {
 impl Policy {
     fn parse(value: Option<&OsStr>) -> Self {
         match larp_core::switch::word_in(
-            "LARP_FED_DIRECT",
+            "SCARLETT_FED_DIRECT",
             value,
             &["0", "off", "false", "no", "under16g", "auto", "1", "on", "true", "yes", "all"],
         ) {
@@ -385,7 +385,7 @@ impl Policy {
 fn enabled(host: &crate::host::Host) -> bool {
     static ENABLED: OnceLock<bool> = OnceLock::new();
     *ENABLED.get_or_init(|| {
-        let policy = Policy::parse(std::env::var_os("LARP_FED_DIRECT").as_deref());
+        let policy = Policy::parse(std::env::var_os("SCARLETT_FED_DIRECT").as_deref());
         let dedicated = (policy == Policy::Under16Gib).then(|| host.dedicated_video_memory()).flatten();
         policy.enabled_for(dedicated, || gpu_upload(host))
     })
@@ -698,11 +698,11 @@ mod tests {
             crate::cardmem::isolated_gpu_test_env(
                 concat!(module_path!(), "::policy_matrix_ignores_alias_sharing_and_requires_gpu_upload"),
                 None,
-                &[("LARP_ALIAS_SHARE", Some(value))],
+                &[("SCARLETT_ALIAS_SHARE", Some(value))],
                 || {
                     // Both the parent and its child enter the loop. The child
                     // runs the matrix for the share setting inherited at launch.
-                    if std::env::var("LARP_ALIAS_SHARE").as_deref() != Ok(value) {
+                    if std::env::var("SCARLETT_ALIAS_SHARE").as_deref() != Ok(value) {
                         return;
                     }
                     assert_eq!(crate::cardmem::share_pool(), share);
@@ -774,7 +774,7 @@ mod tests {
                 "{gib} GiB unverified CVV must not unlock directslab"
             );
         }
-        // >= 16 GiB stays off under default Under16Gib policy even with verified CVV, unless LARP_FED_DIRECT=1.
+        // >= 16 GiB stays off under default Under16Gib policy even with verified CVV, unless SCARLETT_FED_DIRECT=1.
         assert!(!under16.enabled_for(Some(16 << 30), || card_mapped_supported(false, true)));
         assert!(Policy::All.enabled_for(Some(16 << 30), || card_mapped_supported(false, true)));
     }
@@ -784,7 +784,7 @@ mod tests {
         crate::cardmem::isolated_gpu_test_env(
             concat!(module_path!(), "::unsupported_adapter_leaves_eligible_copies_to_the_caller"),
             Some("32768"),
-            &[("LARP_FED_DIRECT", Some("1")), ("LARP_ALIAS_SHARE", Some("1"))],
+            &[("SCARLETT_FED_DIRECT", Some("1")), ("SCARLETT_ALIAS_SHARE", Some("1"))],
             || {
                 let Some(host) = crate::host::host() else { return };
                 if gpu_upload(host) {
@@ -828,7 +828,7 @@ mod tests {
         crate::cardmem::isolated_gpu_test_env(
             concat!(module_path!(), "::d3d12_directslab_gpu_upload_zero_and_reclaim"),
             Some("24576"),
-            &[("LARP_FED_DIRECT", Some("1")), ("LARP_ALIAS_SHARE", Some("0"))],
+            &[("SCARLETT_FED_DIRECT", Some("1")), ("SCARLETT_ALIAS_SHARE", Some("0"))],
             || {
                 let host = crate::host::host().expect("D3D12 host");
                 assert!(gpu_upload(host));

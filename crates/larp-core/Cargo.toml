@@ -24,7 +24,7 @@ windows-sys = { workspace = true, features = [
 ] }
 
 [features]
-# Lets `LARP_LOG` enable debug and trace output.
+# Lets `SCARLETT_LOG` enable debug and trace output.
 diagnostics = []
 
 [lints]

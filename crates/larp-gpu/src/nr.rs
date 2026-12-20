@@ -1,4 +1,4 @@
-//! Experimental DLSS 5 neural rendering over DLSS's upscaled picture, off unless `LARP_DLSS_NR` opts in.
+//! Experimental DLSS 5 neural rendering over DLSS's upscaled picture, off unless `SCARLETT_DLSS_NR` opts in.
 //! A missing `nvngx_dlssnr.dll`, an unsupported GPU or an old driver turns it off for the run with a warning.
 
 use std::ffi::c_void;
@@ -106,24 +106,24 @@ fn number<T: std::str::FromStr>(name: &str, default: T) -> T {
 fn settings() -> Option<&'static Settings> {
     static S: OnceLock<Option<Settings>> = OnceLock::new();
     S.get_or_init(|| {
-        if !parse_enabled(std::env::var("LARP_DLSS_NR").ok().as_deref()) {
+        if !parse_enabled(std::env::var("SCARLETT_DLSS_NR").ok().as_deref()) {
             return None;
         }
-        let preset_raw = std::env::var("LARP_DLSS_NR_PRESET")
+        let preset_raw = std::env::var("SCARLETT_DLSS_NR_PRESET")
             .ok()
             .filter(|v| !v.trim().is_empty())
-            .or_else(|| std::env::var("LARP_DLSS_NR_NETWORK").ok());
+            .or_else(|| std::env::var("SCARLETT_DLSS_NR_NETWORK").ok());
         let s = Settings {
-            intensity: number("LARP_DLSS_NR_INTENSITY", 0.09f32).clamp(0.0, 1.0),
-            structure: number("LARP_DLSS_NR_STRUCTURE", 0.26f32).clamp(0.0, 1.0),
-            tone: number("LARP_DLSS_NR_TONE", 0.16f32).clamp(0.0, 1.0),
-            skin: number("LARP_DLSS_NR_SKIN", 0.18f32).clamp(0.0, 1.0),
-            model: parse_model(std::env::var("LARP_DLSS_NR_MODEL").ok().as_deref()),
+            intensity: number("SCARLETT_DLSS_NR_INTENSITY", 0.09f32).clamp(0.0, 1.0),
+            structure: number("SCARLETT_DLSS_NR_STRUCTURE", 0.26f32).clamp(0.0, 1.0),
+            tone: number("SCARLETT_DLSS_NR_TONE", 0.16f32).clamp(0.0, 1.0),
+            skin: number("SCARLETT_DLSS_NR_SKIN", 0.18f32).clamp(0.0, 1.0),
+            model: parse_model(std::env::var("SCARLETT_DLSS_NR_MODEL").ok().as_deref()),
             preset: parse_preset(preset_raw.as_deref()),
-            auto_mask: parse_auto_mask(std::env::var("LARP_DLSS_NR_AUTOMASK").ok().as_deref()),
-            build: parse_build(std::env::var("LARP_DLSS_NR_BUILD").ok().as_deref()),
-            build_named: build_named(std::env::var("LARP_DLSS_NR_BUILD").ok().as_deref()),
-            feature: std::env::var("LARP_DLSS_NR_FEATURE").ok().and_then(|v| v.trim().parse().ok()),
+            auto_mask: parse_auto_mask(std::env::var("SCARLETT_DLSS_NR_AUTOMASK").ok().as_deref()),
+            build: parse_build(std::env::var("SCARLETT_DLSS_NR_BUILD").ok().as_deref()),
+            build_named: build_named(std::env::var("SCARLETT_DLSS_NR_BUILD").ok().as_deref()),
+            feature: std::env::var("SCARLETT_DLSS_NR_FEATURE").ok().and_then(|v| v.trim().parse().ok()),
         };
         tracing::info!(
             intensity = s.intensity,
@@ -134,7 +134,7 @@ fn settings() -> Option<&'static Settings> {
             preset = if s.preset == 1 { "A" } else { "B" },
             auto_mask = s.auto_mask,
             build = %s.build,
-            "DLSS 5 neural rendering (experimental): enabled (LARP_DLSS_NR); initialized on first DLSS frame"
+            "DLSS 5 neural rendering (experimental): enabled (SCARLETT_DLSS_NR); initialized on first DLSS frame"
         );
         Some(s)
     })
@@ -193,8 +193,8 @@ pub(crate) fn ngx_dir() -> Option<&'static PathBuf> {
     static DIR: OnceLock<Option<PathBuf>> = OnceLock::new();
     let s = settings()?;
     DIR.get_or_init(|| {
-        let explicit = explicit_dir(std::env::var_os("LARP_DLSS_NR_PATH"), std::env::var_os("LARP_DLSS_NR_DIR"));
-        let dlss_path = std::env::var("LARP_DLSS_PATH").ok().map(PathBuf::from);
+        let explicit = explicit_dir(std::env::var_os("SCARLETT_DLSS_NR_PATH"), std::env::var_os("SCARLETT_DLSS_NR_DIR"));
+        let dlss_path = std::env::var("SCARLETT_DLSS_PATH").ok().map(PathBuf::from);
         let exe_dir = std::env::current_exe().ok().and_then(|p| p.parent().map(Path::to_path_buf));
         let found = find_dll_dir(explicit.as_deref(), dlss_path.as_deref(), exe_dir.as_deref(), &probed_builds(s));
         if let Some(dir) = &found {
@@ -320,7 +320,7 @@ fn capability_block_reason(caps: Capabilities, explicit_feature: bool) -> Option
     }
     if caps.available.is_none() && !explicit_feature {
         return Some(
-            "NGX does not report DLSS 5 neural rendering support on this GPU/driver (LARP_DLSS_NR_FEATURE names a feature to try)"
+            "NGX does not report DLSS 5 neural rendering support on this GPU/driver (SCARLETT_DLSS_NR_FEATURE names a feature to try)"
                 .to_owned(),
         );
     }
@@ -438,7 +438,7 @@ pub(crate) fn record(list: &HostList, state: &mut crate::draw::State, ngx: &Ngx,
     }
     if ngx_dir().is_none() {
         give_up(format!(
-            "{DLL_NAME} not found (expected in LARP_DLSS_NR_PATH, LARP_DLSS_NR_DIR, bin\\dlssnr\\{}, bin\\dlssnr, LARP_DLSS_PATH or bin\\dlss)",
+            "{DLL_NAME} not found (expected in SCARLETT_DLSS_NR_PATH, SCARLETT_DLSS_NR_DIR, bin\\dlssnr\\{}, bin\\dlssnr, SCARLETT_DLSS_PATH or bin\\dlss)",
             probed_builds(s).join(", bin\\dlssnr\\")
         ));
         return;

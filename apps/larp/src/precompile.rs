@@ -488,7 +488,7 @@ fn parent(args: &Args, pipelines: &Path, shaders: &Path) -> Result<()> {
         return Ok(());
     }
     if !larp_pipeline::packfile_cache_enabled() {
-        bail!("precompile hands workers the shader packfile, so LARP_PACKFILE_CACHE must stay on");
+        bail!("precompile hands workers the shader packfile, so SCARLETT_PACKFILE_CACHE must stay on");
     }
     larp_gpu::shader_cache::require_writable_packfile().map_err(anyhow::Error::msg)?;
 

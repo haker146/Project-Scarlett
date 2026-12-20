@@ -985,7 +985,7 @@ fn simd_rotations(n: usize) -> Option<&'static SimdRotations> {
         _ => return None,
     };
     let tables = SIMD.get_or_init(|| {
-        (std::env::var("LARP_XMA_SIMD").as_deref() != Ok("0")
+        (std::env::var("SCARLETT_XMA_SIMD").as_deref() != Ok("0")
             && std::is_x86_feature_detected!("avx2")
             && std::is_x86_feature_detected!("fma"))
             .then(|| rotations().each_ref().map(SimdRotations::from))
@@ -1920,7 +1920,7 @@ enum PcmKernel {
 
 fn pcm_kernel() -> PcmKernel {
     static KERNEL: OnceLock<PcmKernel> = OnceLock::new();
-    *KERNEL.get_or_init(|| PcmKernel::select(std::env::var("LARP_XMA_SIMD").ok().as_deref()))
+    *KERNEL.get_or_init(|| PcmKernel::select(std::env::var("SCARLETT_XMA_SIMD").ok().as_deref()))
 }
 
 impl PcmKernel {
@@ -2859,14 +2859,14 @@ mod tests {
         }
     }
 
-    /// Walks and decodes saved input buffers (`LARP_XMA_STREAMS=<dir>` of
+    /// Walks and decodes saved input buffers (`SCARLETT_XMA_STREAMS=<dir>` of
     /// `*.xma` files with their `*.ctx` context words, made outside the
     /// repository): the frames walked from the first packet must be the
     /// frames the packet headers count, and every frame must decode.
     #[test]
     #[ignore = "needs streams outside the repository"]
     fn walks_saved_streams() {
-        let dir = std::env::var("LARP_XMA_STREAMS").unwrap();
+        let dir = std::env::var("SCARLETT_XMA_STREAMS").unwrap();
         let mut bad = 0;
         let mut streams = 0;
         for entry in std::fs::read_dir(dir).unwrap() {
@@ -2900,18 +2900,18 @@ mod tests {
             );
             bad += u32::from(walked != counted || errors > 0);
         }
-        assert!(streams > 0, "LARP_XMA_STREAMS contains no .xma files");
+        assert!(streams > 0, "SCARLETT_XMA_STREAMS contains no .xma files");
         assert_eq!(bad, 0);
     }
 
     /// Decodes a stream's packets and compares with a reference decode of
-    /// the same file (16-bit PCM): `LARP_XMA_REFERENCE=<dir>` holding
+    /// the same file (16-bit PCM): `SCARLETT_XMA_REFERENCE=<dir>` holding
     /// `mono.xmadata`/`mono.ref` and `stereo.xmadata`/`stereo.ref` (made
     /// outside the repository).
     #[test]
     #[ignore = "needs reference files outside the repository"]
     fn matches_a_reference_decoder() {
-        let dir = std::path::PathBuf::from(std::env::var("LARP_XMA_REFERENCE").unwrap());
+        let dir = std::path::PathBuf::from(std::env::var("SCARLETT_XMA_REFERENCE").unwrap());
         for (name, channels) in [("mono", 1), ("stereo", 2)] {
             let data = std::fs::read(dir.join(format!("{name}.xmadata"))).unwrap();
             let reference: Vec<i16> = std::fs::read(dir.join(format!("{name}.ref")))

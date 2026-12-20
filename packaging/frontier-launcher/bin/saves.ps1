@@ -4,7 +4,7 @@
 # Older builds / forks (including older installations) may also hold legacy un-hashed containers (<container>\.display + blobs),
 # which larp migrates automatically on load. Known places:
 #   %LOCALAPPDATA%\larp\data           larp's default data directory
-#   %LOCALAPPDATA%\larp-launcher\launcher.ini   custom launcher custom data_dir, if set (or LARP_LAUNCHER_DIR)
+#   %LOCALAPPDATA%\larp-launcher\launcher.ini   custom launcher custom data_dir, if set (or SCARLETT_LAUNCHER_DIR)
 #   %LOCALAPPDATA%\<other>\data        any other fork that keeps larp's layout under its own name
 #   <install>\data                     packages that keep data beside themselves (portable packages), looked for near this install, on the Desktop, in
 #                                      Downloads and Documents, and beside the game's folder
@@ -145,7 +145,7 @@ function Find-LarpSaves([string]$root, [string]$gameDir) {
     }
     $local = $env:LOCALAPPDATA
     # External launchers may keep data outside the install and default search roots.
-    $customLauncherDir = if ($env:LARP_LAUNCHER_DIR) { $env:LARP_LAUNCHER_DIR }
+    $customLauncherDir = if ($env:SCARLETT_LAUNCHER_DIR) { $env:SCARLETT_LAUNCHER_DIR }
         elseif ($local) { Join-Path $local 'larp-launcher' }
     if ($customLauncherDir) {
         try {

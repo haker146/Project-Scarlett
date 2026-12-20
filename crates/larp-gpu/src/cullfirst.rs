@@ -1,5 +1,5 @@
 //! The title's culling on the card never runs without its pipelines
-//! (`LARP_CULL_FIRST`, on; `=0` as before).
+//! (`SCARLETT_CULL_FIRST`, on; `=0` as before).
 //!
 //! Each frame the title builds a depth pyramid (`CS_InitDepthPyramid3x3`,
 //! `CS_DepthPyramid2`/`4`, `PS_DownsampleMinDepth`), resets its counts
@@ -11,7 +11,7 @@
 //! dispatches read. One of them dropped leaves those draws with another
 //! frame's counts: trees and objects flicker in and out. So a pipeline with
 //! one of these programs is always waited for (treated as lasting) and
-//! `LARP_SKIP_PIPELINES` never skips it.
+//! `SCARLETT_SKIP_PIPELINES` never skips it.
 
 use std::sync::OnceLock;
 
@@ -69,13 +69,13 @@ pub(crate) fn shadow_container(container: &[u8]) -> bool {
     program_name(container).is_some_and(|n| n.contains("Shadow"))
 }
 
-/// `LARP_SHADOW_WAIT` (on by default; `0`/`off` disables): a draw of the title's shadows whose
-/// pipeline is still being made waits for it instead of being skipped (`LARP_COMPILE_ASYNC`).
+/// `SCARLETT_SHADOW_WAIT` (on by default; `0`/`off` disables): a draw of the title's shadows whose
+/// pipeline is still being made waits for it instead of being skipped (`SCARLETT_COMPILE_ASYNC`).
 /// Cached far cascades keep a skipped caster missing until redrawn, causing shadow flicker.
 pub(crate) fn shadow_wait() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        let on = !std::env::var("LARP_SHADOW_WAIT").is_ok_and(|v| {
+        let on = !std::env::var("SCARLETT_SHADOW_WAIT").is_ok_and(|v| {
             matches!(
                 v.trim().to_ascii_lowercase().as_str(),
                 "0" | "off" | "false" | "no"
@@ -83,17 +83,17 @@ pub(crate) fn shadow_wait() -> bool {
         });
         tracing::info!(
             on,
-            "pipelines: shadow draws wait for their pipeline, never skipped while it is made (LARP_SHADOW_WAIT)"
+            "pipelines: shadow draws wait for their pipeline, never skipped while it is made (SCARLETT_SHADOW_WAIT)"
         );
         on
     })
 }
 
-/// `LARP_CULL_FIRST` (on by default; `0`/`off` disables).
+/// `SCARLETT_CULL_FIRST` (on by default; `0`/`off` disables).
 pub(crate) fn on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        let on = !std::env::var("LARP_CULL_FIRST").is_ok_and(|v| {
+        let on = !std::env::var("SCARLETT_CULL_FIRST").is_ok_and(|v| {
             matches!(
                 v.trim().to_ascii_lowercase().as_str(),
                 "0" | "off" | "false" | "no"
@@ -101,7 +101,7 @@ pub(crate) fn on() -> bool {
         });
         tracing::info!(
             on,
-            "culling: the title's culling chain waits for its pipelines and is never skipped (LARP_CULL_FIRST)"
+            "culling: the title's culling chain waits for its pipelines and is never skipped (SCARLETT_CULL_FIRST)"
         );
         on
     })

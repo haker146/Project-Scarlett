@@ -4,7 +4,7 @@
 //! while none is connected, the keyboard drives one
 //! stand-in gamepad (`FALLBACK_BUTTONS`). The keyboard is a device of its own
 //! too. A poll thread turns host state into readings (a new one per change)
-//! and runs device callbacks on connect and disconnect. `LARP_INPUT_SCRIPT`
+//! and runs device callbacks on connect and disconnect. `SCARLETT_INPUT_SCRIPT`
 //! plays a script of presses on host slot 0 (`script`).
 #![allow(non_snake_case)]
 // Title code calls these through the objects, passing pointers the real API
@@ -230,7 +230,7 @@ impl PadState {
 }
 
 /// Active input device kind for mixed-input auto-switching and button prompt
-/// glyph updates (`LARP_MIXED_INPUT=1|0`, #66).
+/// glyph updates (`SCARLETT_MIXED_INPUT=1|0`, #66).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LastInput {
     /// Keyboard key, mouse button/wheel, or deliberate raw mouse motion.
@@ -280,7 +280,7 @@ pub(crate) fn parse_mixed_input_env(raw: Option<&str>, mode: mouse::ControlsMode
 fn ensure_mixed_input_init() {
     if !MIXED_INPUT_INIT.load(Ordering::Acquire) {
         let on = parse_mixed_input_env(
-            std::env::var("LARP_MIXED_INPUT").ok().as_deref(),
+            std::env::var("SCARLETT_MIXED_INPUT").ok().as_deref(),
             mouse::controls_mode(),
         );
         MIXED_INPUT_ENABLED.store(on, Ordering::Relaxed);
@@ -289,7 +289,7 @@ fn ensure_mixed_input_init() {
 }
 
 /// Whether mixed-input auto-switching between controller and KB+M is enabled
-/// (`LARP_MIXED_INPUT=1|0` or F10 toggle, #66).
+/// (`SCARLETT_MIXED_INPUT=1|0` or F10 toggle, #66).
 pub fn mixed_input_enabled() -> bool {
     ensure_mixed_input_init();
     MIXED_INPUT_ENABLED.load(Ordering::Relaxed)
@@ -638,7 +638,7 @@ fn with_keys(pad: PadState, keys: &PadState) -> PadState {
     }
 }
 
-/// The screenshot key, F11 (`larp_gpu::hdrshot`): active in both SDR and HDR unless `LARP_F11_SCREENSHOT=0`.
+/// The screenshot key, F11 (`larp_gpu::hdrshot`): active in both SDR and HDR unless `SCARLETT_F11_SCREENSHOT=0`.
 fn hdr_shot_key(mut keys: Vec<KeyState>) -> Vec<KeyState> {
     if !larp_gpu::hdrshot::hotkey_enabled() {
         return keys;
@@ -1130,7 +1130,7 @@ impl Hub {
                 connections[slot] = Some(source.connection(slot));
                 Some(pad)
             });
-            // `LARP_TRAINER=1`: publish host pad buttons to the trainer shared page and hold menu buttons while open.
+            // `SCARLETT_TRAINER=1`: publish host pad buttons to the trainer shared page and hold menu buttons while open.
             let all_buttons = pads.iter().flatten().fold(0u32, |b, p| b | p.buttons);
             let held_by_trainer = menu_share::exchange(all_buttons);
             if held_by_trainer != 0 {
@@ -2386,7 +2386,7 @@ mod host {
 
 }
 
-/// `LARP_TRAINER=1` (off by default): a page shared with a mod menu running inside the title
+/// `SCARLETT_TRAINER=1` (off by default): a page shared with a mod menu running inside the title
 /// (external trainer menu). We publish the host pads' buttons there, and while the menu says it is
 /// open, the buttons that drive it (D-pad, A, B, LB, RB) are held back from the title, so they
 /// move the menu and not the game. The menu writes a heartbeat; one that stops (the menu gone)
@@ -2430,7 +2430,7 @@ mod menu_share {
         let page = unsafe { &*(at as *const Page) };
         page.version.store(1, Ordering::Relaxed);
         page.magic.store(MAGIC, Ordering::Release);
-        tracing::info!("trainer menu page mapped (LARP_TRAINER=1)");
+        tracing::info!("trainer menu page mapped (SCARLETT_TRAINER=1)");
         Some(page)
     }
 
@@ -2837,7 +2837,7 @@ mod bench_lock_tests {
     fn mixed_input_env_deadzone_and_auto_switching_contract() {
         use mouse::ControlsMode::{Auto, Mnk, Pad};
 
-        // LARP_MIXED_INPUT contract with launcher (#66).
+        // SCARLETT_MIXED_INPUT contract with launcher (#66).
         assert!(parse_mixed_input_env(Some("1"), Pad));
         assert!(parse_mixed_input_env(Some("on"), Pad));
         assert!(!parse_mixed_input_env(Some("0"), Mnk));

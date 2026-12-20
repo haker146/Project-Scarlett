@@ -9,7 +9,7 @@ pub(crate) fn enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     crate::perf_flags::env_bool_default_off(
         &ON,
-        "LARP_T4_P78_BUILDS",
+        "SCARLETT_T4_P78_BUILDS",
         "P78 builds on dedicated compute",
     )
 }
@@ -341,18 +341,18 @@ mod tests {
         use windows::Win32::Graphics::Dxgi::Common::{DXGI_FORMAT_R32G32B32_FLOAT, DXGI_SAMPLE_DESC};
         use crate::hostmem::Pool;
 
-        const CHILD: &str = "LARP_TEST_T4_DXR_CHILD";
+        const CHILD: &str = "SCARLETT_TEST_T4_DXR_CHILD";
         if std::env::var_os(CHILD).is_none() {
             let status = std::process::Command::new(std::env::current_exe().expect("test executable"))
                 .args(["--exact", "t4::tests::compute_packet_records_and_executes_with_its_own_allocator_and_scratch",
                     "--test-threads=1", "--nocapture"])
                 .env(CHILD, "1")
-                .env("LARP_T4_P78_BUILDS", "1")
+                .env("SCARLETT_T4_P78_BUILDS", "1")
                 .status().expect("DXR test child");
             assert!(status.success());
             return;
         }
-        let require = std::env::var("LARP_TEST_REQUIRE_DXR").as_deref() == Ok("1");
+        let require = std::env::var("SCARLETT_TEST_REQUIRE_DXR").as_deref() == Ok("1");
         let Some(host) = crate::host::host() else {
             assert!(!require, "no D3D12 adapter");
             eprintln!("skip: no D3D12 adapter available");

@@ -60,7 +60,7 @@ static HEAP: larp_gpu::Counting<mimalloc::MiMalloc> = larp_gpu::Counting(mimallo
 /// Note on mimalloc large OS pages: on MSVC, mimalloc initializes inside its
 /// PE TLS callback (`.CRT$XLB`) before C/C++ initializers run, so enabling
 /// mimalloc OS large pages requires `MIMALLOC_ALLOW_LARGE_OS_PAGES=1` in the
-/// launcher environment (with `SeLockMemoryPrivilege` granted). `LARP_LARGE_PAGES`
+/// launcher environment (with `SeLockMemoryPrivilege` granted). `SCARLETT_LARGE_PAGES`
 /// independently controls explicit `VirtualAlloc(MEM_LARGE_PAGES)` buffers in
 /// `larp-core::large_pages` and `larp-hle::modules::xmem`.
 #[cfg(test)]
@@ -72,7 +72,7 @@ mod mimalloc_allocator_tests {
             buf.push(i.wrapping_mul(0x9E37_79B9_7F4A_7C15));
         }
         assert_eq!(buf[4095], 4095u64.wrapping_mul(0x9E37_79B9_7F4A_7C15));
-        if std::env::var_os("LARP_LARGE_PAGES").is_none()
+        if std::env::var_os("SCARLETT_LARGE_PAGES").is_none()
             && std::env::var_os("LARP_OPT_ACTIVE").is_none()
         {
             assert!(!larp_core::large_pages::is_active());
@@ -294,7 +294,7 @@ enum Command {
     },
     /// Aggregate the imports of every PE image under the given paths and
     /// show which ones our runtime covers. Defaults to the game directory
-    /// (`LARP_GAME_DIR`).
+    /// (`SCARLETT_GAME_DIR`).
     Census {
         paths: Vec<PathBuf>,
         /// Do not count host pass-through as covered.
@@ -401,10 +401,10 @@ enum Command {
         /// programs share, or to run as a smaller card.
         #[arg(long, value_name = "MB", value_parser = parse_budget_mb)]
         card_budget: Option<u64>,
-        /// Unified v0.7.0 `lmb.toml` config file path (fallback: `LARP_CONFIG`).
+        /// Unified v0.7.0 `lmb.toml` config file path (fallback: `SCARLETT_CONFIG`).
         #[arg(long, value_name = "PATH")]
         config: Option<PathBuf>,
-        /// Atomic JSON startup/prewarm progress file path (fallback: `LARP_PROGRESS_FILE`).
+        /// Atomic JSON startup/prewarm progress file path (fallback: `SCARLETT_PROGRESS_FILE`).
         #[arg(long, value_name = "PATH")]
         progress_file: Option<PathBuf>,
         /// Arguments for the title, after `--` (it reads the whole command
@@ -412,8 +412,8 @@ enum Command {
         #[arg(last = true)]
         title_args: Vec<String>,
     },
-    /// Show the paths the environment gives (`LARP_GAME_DIR`,
-    /// `LARP_CACHE_DIR`, `LARP_DATA_DIR`) and check them.
+    /// Show the paths the environment gives (`SCARLETT_GAME_DIR`,
+    /// `SCARLETT_CACHE_DIR`, `SCARLETT_DATA_DIR`) and check them.
     Config,
     /// Bundle the latest logs and settings into a `.zip` with the Windows
     /// username stripped out for safe bug reports.
@@ -433,7 +433,7 @@ enum Command {
         /// Remove the "Larp (shader heap)" profile (requires Administrator).
         #[arg(long)]
         remove: bool,
-        /// Remove the profile even while `LARP_CACHE_DIR` names a preset cache.
+        /// Remove the profile even while `SCARLETT_CACHE_DIR` names a preset cache.
         #[arg(long, requires = "remove")]
         force: bool,
         /// Extra executable names to include alongside `larp.exe`.
@@ -530,7 +530,7 @@ fn main() -> Result<()> {
     larp_core::ram_hooks::register_post_warmup(post_warmup_mimalloc_collect);
     agility::choose();
     larp_core::logging::init();
-    larp_gpu::bug_bundle::set_commit(env!("LARP_SOURCE_COMMIT"));
+    larp_gpu::bug_bundle::set_commit(env!("SCARLETT_SOURCE_COMMIT"));
     tracing::info!(
         allocator = if cfg!(feature = "diagnostics") {
             "Counting<mimalloc-v3>"
@@ -569,9 +569,9 @@ fn main() -> Result<()> {
             list,
             jobs,
         } => {
-            // `LARP_VIEW_LIMIT=<null slot>`: translate as on a host whose view heap is capped
+            // `SCARLETT_VIEW_LIMIT=<null slot>`: translate as on a host whose view heap is capped
             // there, with the end of the title's slots that follows from it.
-            if let Some(n) = view_limit_from_env(std::env::var("LARP_VIEW_LIMIT").ok().as_deref()) {
+            if let Some(n) = view_limit_from_env(std::env::var("SCARLETT_VIEW_LIMIT").ok().as_deref()) {
                 larp_hle::translate_as_host(n);
             }
             translate::run(paths, validate, pipelines, list, jobs.map(std::num::NonZeroUsize::get))
@@ -586,7 +586,7 @@ fn main() -> Result<()> {
                 // The finder and validator work on the translated program.
                 std::env::set_var("LARP_SHADER_REPLACE", "0");
                 if let Some(only) = only.as_deref().or(dump.as_deref()) {
-                    std::env::set_var("LARP_TRANSLATE_ONLY", only);
+                    std::env::set_var("SCARLETT_TRANSLATE_ONLY", only);
                 }
                 if check {
                     std::env::remove_var("LARP_SITES_DERIVE");
@@ -632,7 +632,7 @@ fn main() -> Result<()> {
             if let Some(pf) = progress_file.as_deref() {
                 if !pf.as_os_str().is_empty() {
                     // SAFETY: startup single-threaded before worker threads spawn.
-                    unsafe { std::env::set_var("LARP_PROGRESS_FILE", pf) };
+                    unsafe { std::env::set_var("SCARLETT_PROGRESS_FILE", pf) };
                 }
             }
             larp_gpu::progress::init_from_env();
@@ -819,12 +819,12 @@ fn translate_requires_a_positive_worker_count() {
     assert!(Cli::try_parse_from(["larp", "translate"]).is_ok());
 }
 
-/// Paths given on the command line, or the game directory (`LARP_GAME_DIR`).
+/// Paths given on the command line, or the game directory (`SCARLETT_GAME_DIR`).
 pub(crate) fn default_paths(paths: Vec<PathBuf>) -> Result<Vec<PathBuf>> {
     use anyhow::Context;
 
     let paths = if paths.is_empty() {
-        vec![larp_core::Config::load()?.game_dir.context("no paths given and LARP_GAME_DIR is not set")?]
+        vec![larp_core::Config::load()?.game_dir.context("no paths given and SCARLETT_GAME_DIR is not set")?]
     } else {
         paths
     };

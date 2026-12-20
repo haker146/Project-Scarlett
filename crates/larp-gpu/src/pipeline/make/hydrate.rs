@@ -45,7 +45,7 @@ pub(super) struct Pass {
 
 impl Pass {
     pub(super) fn new() -> Option<Self> {
-        if !enabled(total_ram_gib(), std::env::var("LARP_PSO_IDLE_HYDRATE").ok().as_deref())
+        if !enabled(total_ram_gib(), std::env::var("SCARLETT_PSO_IDLE_HYDRATE").ok().as_deref())
             // The optional specialized bank can translate another shader
             // or create an uncached twin. Leave those pipelines to demand.
             || crate::uber_guard::enabled()
@@ -100,7 +100,7 @@ impl Pass {
         if pending.len() > MAX_ATTEMPTS {
             pending.drain(..pending.len() - MAX_ATTEMPTS);
         }
-        tracing::info!(candidates = pending.len(), "pipelines: idle cached graphics pass (LARP_PSO_IDLE_HYDRATE)");
+        tracing::info!(candidates = pending.len(), "pipelines: idle cached graphics pass (SCARLETT_PSO_IDLE_HYDRATE)");
         self.pending = Some(pending);
         false // Recheck demand and memory after taking the snapshot.
     }

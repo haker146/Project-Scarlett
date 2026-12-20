@@ -1,4 +1,4 @@
-//! Atomic JSON startup & shader-prewarm progress writer (`--progress-file` / `LARP_PROGRESS_FILE`).
+//! Atomic JSON startup & shader-prewarm progress writer (`--progress-file` / `SCARLETT_PROGRESS_FILE`).
 //!
 //! Polled by `larp-launcher.exe` on the Launching screen until `phase == "window_ready"`.
 //! Zero external dependencies; writes atomically via sibling temp file + `sync_all` + replace,
@@ -22,9 +22,9 @@ static STATE: Mutex<Option<ProgressState>> = Mutex::new(None);
 static WINDOW_READY_EMITTED: AtomicBool = AtomicBool::new(false);
 static NONCE: AtomicU64 = AtomicU64::new(1);
 
-/// Initializes the progress writer from `LARP_PROGRESS_FILE` if set and non-empty.
+/// Initializes the progress writer from `SCARLETT_PROGRESS_FILE` if set and non-empty.
 pub fn init_from_env() {
-    let path = std::env::var_os("LARP_PROGRESS_FILE")
+    let path = std::env::var_os("SCARLETT_PROGRESS_FILE")
         .map(PathBuf::from)
         .filter(|p| !p.as_os_str().is_empty());
     set_path(path);

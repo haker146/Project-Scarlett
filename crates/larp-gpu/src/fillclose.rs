@@ -54,8 +54,8 @@ fn parse_fill_at_close(value: Option<&str>) -> bool {
 fn fill_at_close_enabled() -> bool {
     static FILL_AT_CLOSE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *FILL_AT_CLOSE.get_or_init(|| {
-        let on = parse_fill_at_close(std::env::var("LARP_FILL_AT_CLOSE").ok().as_deref());
-        tracing::info!(on, "perf: fills of table constant views at the list's close (LARP_FILL_AT_CLOSE, default off)");
+        let on = parse_fill_at_close(std::env::var("SCARLETT_FILL_AT_CLOSE").ok().as_deref());
+        tracing::info!(on, "perf: fills of table constant views at the list's close (SCARLETT_FILL_AT_CLOSE, default off)");
         on
     })
 }
@@ -281,7 +281,7 @@ mod tests {
     #[test]
     fn fill_at_close_hold_follows_the_environment() {
         let src = transient_pool();
-        let enabled = parse_fill_at_close(std::env::var("LARP_FILL_AT_CLOSE").ok().as_deref());
+        let enabled = parse_fill_at_close(std::env::var("SCARLETT_FILL_AT_CLOSE").ok().as_deref());
         let mut at_close = AtClose::default();
         assert_eq!(at_close.hold(DST, src, LEN, StepFrom::FillTable), enabled);
         assert_eq!(at_close.is_empty(), !enabled);

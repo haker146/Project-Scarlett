@@ -1,4 +1,4 @@
-//! SMT-aware thread priority and soft CPU-set policy (`LARP_SMT_POLICY`).
+//! SMT-aware thread priority and soft CPU-set policy (`SCARLETT_SMT_POLICY`).
 //!
 //! Reduces critical-path `READY` wait and SMT sibling IPC loss during the render
 //! half by separating serial frame-critical threads (`PHASES`, `RENDER`) from
@@ -18,7 +18,7 @@
 //!   existing explicit/process-default CPU sets, and unparked non-reserved CPU-set
 //!   availability where required, and saves/restores any prior explicit thread CPU-set selection.
 //! - The render and background policy defaults to `Prio` (priority tiering only).
-//!   Use `LARP_SMT_POLICY=0` to disable that policy.
+//!   Use `SCARLETT_SMT_POLICY=0` to disable that policy.
 
 use std::cmp::Reverse;
 use std::marker::PhantomData;
@@ -65,7 +65,7 @@ const _: () = {
     assert!(size_of::<SYSTEM_CPU_SET_INFORMATION>() == CPUSET_INFO_MIN_SIZE);
 };
 
-/// Runtime mode controlled by `LARP_SMT_POLICY`.
+/// Runtime mode controlled by `SCARLETT_SMT_POLICY`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SmtPolicyMode {
     /// Disabled: zero priority or CPU-set changes.
@@ -92,7 +92,7 @@ impl SmtPolicyMode {
     }
 }
 
-/// Parse `LARP_SMT_POLICY`. Returns `(mode, unrecognized)`.
+/// Parse `SCARLETT_SMT_POLICY`. Returns `(mode, unrecognized)`.
 ///
 /// Unset selects [`SmtPolicyMode::Prio`]. Empty selects [`SmtPolicyMode::Off`].
 /// Unrecognized values fall back to [`SmtPolicyMode::Off`] with `unrecognized = true`.
@@ -134,16 +134,16 @@ pub fn resolve_effective_mode(configured: SmtPolicyMode, plan: Option<&SmtPlan>)
     }
 }
 
-/// Active `LARP_SMT_POLICY` mode, cached on first query.
+/// Active `SCARLETT_SMT_POLICY` mode, cached on first query.
 pub fn mode() -> SmtPolicyMode {
     static MODE: OnceLock<SmtPolicyMode> = OnceLock::new();
     *MODE.get_or_init(|| {
-        let raw = std::env::var("LARP_SMT_POLICY").ok();
+        let raw = std::env::var("SCARLETT_SMT_POLICY").ok();
         let (parsed, invalid) = parse_smt_policy_mode(raw.as_deref());
         if invalid {
             tracing::warn!(
                 value = raw.as_deref().unwrap_or(""),
-                "thread policy: unrecognized LARP_SMT_POLICY (expected 0/off, prio, hybrid-auto, 1/on); defaulting to off"
+                "thread policy: unrecognized SCARLETT_SMT_POLICY (expected 0/off, prio, hybrid-auto, 1/on); defaulting to off"
             );
         }
         parsed
@@ -610,7 +610,7 @@ pub fn log_startup_cpu_topology(placement_mode: &str, subrender_workers: usize) 
     });
 }
 
-/// Scheduling role for a thread governed by `LARP_SMT_POLICY`.
+/// Scheduling role for a thread governed by `SCARLETT_SMT_POLICY`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ThreadRole {
     /// Serial render-phase driver (`PHASES`: `run_phases`, `enqueueing_lists`).
@@ -1614,7 +1614,7 @@ pub fn apply_ring_e_thread(name: &str) -> PlacementOutcome {
 /// enabled, under the same gating as [`apply_ring_e_thread`].
 pub fn apply_hybrid_tier_thread(name: &str, tier: HybridTier) -> PlacementOutcome {
     if !matches!(mode(), SmtPolicyMode::HybridAuto | SmtPolicyMode::Full)
-        || std::env::var("LARP_CORES").as_deref().map(str::trim) == Ok("free")
+        || std::env::var("SCARLETT_CORES").as_deref().map(str::trim) == Ok("free")
     {
         return PlacementOutcome::Unsupported;
     }
@@ -1658,13 +1658,13 @@ pub fn init() {
         }
         match (configured, eff) {
             (_, SmtPolicyMode::Off) if configured == SmtPolicyMode::Off => {
-                tracing::debug!("thread policy: LARP_SMT_POLICY=off");
+                tracing::debug!("thread policy: SCARLETT_SMT_POLICY=off");
             }
             (_, SmtPolicyMode::Prio) => {
                 tracing::info!(
                     mode = configured.as_str(),
                     effective = eff.as_str(),
-                    "thread policy: LARP_SMT_POLICY=prio active (priority tiering only; CPU sets untouched)"
+                    "thread policy: SCARLETT_SMT_POLICY=prio active (priority tiering only; CPU sets untouched)"
                 );
             }
             (SmtPolicyMode::HybridAuto, SmtPolicyMode::Full) => {
@@ -1678,7 +1678,7 @@ pub fn init() {
                         lpe_lps = ?h.map(|t| &t.lpe_lps),
                         frame_lps = ?h.map(|t| t.tier_lps(HybridTier::TierA)),
                         background_lps = ?p.background_lps,
-                        "thread policy: LARP_SMT_POLICY=hybrid-auto active on hybrid CPU (SetThreadSelectedCpuSets + priority tiering; LP-E excluded)"
+                        "thread policy: SCARLETT_SMT_POLICY=hybrid-auto active on hybrid CPU (SetThreadSelectedCpuSets + priority tiering; LP-E excluded)"
                     );
                 }
             }
@@ -1692,20 +1692,20 @@ pub fn init() {
                         phases_lps = ?p.critical_phases_lps,
                         render_lps = ?p.critical_render_lps,
                         background_lps = ?p.background_lps,
-                        "thread policy: LARP_SMT_POLICY=on active (SetThreadSelectedCpuSets + priority tiering)"
+                        "thread policy: SCARLETT_SMT_POLICY=on active (SetThreadSelectedCpuSets + priority tiering)"
                     );
                 }
                 None => {
                     tracing::info!(
                         mode = configured.as_str(),
-                        "thread policy: LARP_SMT_POLICY=on unavailable on this topology or Windows runtime"
+                        "thread policy: SCARLETT_SMT_POLICY=on unavailable on this topology or Windows runtime"
                     );
                 }
             },
             (_, SmtPolicyMode::Off) | (_, SmtPolicyMode::HybridAuto) => {
                 tracing::info!(
                     mode = configured.as_str(),
-                    "thread policy: LARP_SMT_POLICY=on unavailable on this topology or Windows runtime"
+                    "thread policy: SCARLETT_SMT_POLICY=on unavailable on this topology or Windows runtime"
                 );
             }
         }

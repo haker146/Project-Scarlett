@@ -91,7 +91,7 @@ pub(crate) fn for_kind(kind: u32) -> usize {
     if kind == 2 && !one() { COMPUTE } else { GRAPHICS }
 }
 
-/// `LARP_ONE_QUEUE=1`: the title's compute queues' submissions run on
+/// `SCARLETT_ONE_QUEUE=1`: the title's compute queues' submissions run on
 /// the graphics host queue too, in the order they are submitted, to tell
 /// whether a fault needs the two queues.
 fn parse_one_queue(value: Option<&str>) -> bool {
@@ -101,9 +101,9 @@ fn parse_one_queue(value: Option<&str>) -> bool {
 fn one() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| {
-        let on = parse_one_queue(std::env::var("LARP_ONE_QUEUE").ok().as_deref());
+        let on = parse_one_queue(std::env::var("SCARLETT_ONE_QUEUE").ok().as_deref());
         if on {
-            tracing::info!("host queues: one (LARP_ONE_QUEUE=1); the title's compute queues' submissions run on the graphics host queue");
+            tracing::info!("host queues: one (SCARLETT_ONE_QUEUE=1); the title's compute queues' submissions run on the graphics host queue");
         }
         on
     })
@@ -243,8 +243,8 @@ fn parse_prelude_split(value: Option<&str>) -> bool {
 fn prelude_split_enabled() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| {
-        let on = !one() && parse_prelude_split(std::env::var("LARP_ASYNC_PRELUDE_SPLIT").ok().as_deref());
-        tracing::info!(on, "host queues: graphics prelude signalled apart from the title lists while compute runs (LARP_ASYNC_PRELUDE_SPLIT)");
+        let on = !one() && parse_prelude_split(std::env::var("SCARLETT_ASYNC_PRELUDE_SPLIT").ok().as_deref());
+        tracing::info!(on, "host queues: graphics prelude signalled apart from the title lists while compute runs (SCARLETT_ASYNC_PRELUDE_SPLIT)");
         on
     })
 }

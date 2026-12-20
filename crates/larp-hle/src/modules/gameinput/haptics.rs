@@ -1,4 +1,4 @@
-//! DualSense haptics (`LARP_DS_HAPTICS`, default on when a PlayStation
+//! DualSense haptics (`SCARLETT_DS_HAPTICS`, default on when a PlayStation
 //! controller is detected; `0` disables): the PS5 build's haptic sounds,
 //! played on the controller's actuators. Windows HID haptics output (GPL-3.0-or-later).
 //!
@@ -24,7 +24,7 @@
 //! audio to the controller) and +20 dB on the PS5 (`Haptics_PS5_Gain`); the
 //! Xbox build applies neither. The default is +8 dB: in play the group peaks
 //! around -5 dBFS, so +14 clips the loudest events, and +8 felt right on a
-//! wired pad. `LARP_HAPTICS_GAIN_DB` overrides it. `LARP_HAPTICS_LOG=1`
+//! wired pad. `SCARLETT_HAPTICS_GAIN_DB` overrides it. `SCARLETT_HAPTICS_LOG=1`
 //! logs the group's state once and the levels and frame counts every few
 //! seconds.
 
@@ -111,7 +111,7 @@ const RING: usize = 4096;
 /// Most frames kept waiting for the player (~43 ms).
 const BACKLOG: usize = 2048;
 const DEFAULT_GAIN_DB: f32 = 8.0;
-/// Safe clamp range for `LARP_HAPTICS_GAIN_DB` (dB).
+/// Safe clamp range for `SCARLETT_HAPTICS_GAIN_DB` (dB).
 const GAIN_DB_RANGE: std::ops::RangeInclusive<f32> = -24.0..=24.0;
 
 static IMAGE: AtomicUsize = AtomicUsize::new(0);
@@ -302,12 +302,12 @@ fn speaker_gain_from_text(raw: Option<&str>) -> f32 {
 }
 
 fn gain_from_env() -> f32 {
-    gain_from_text(std::env::var("LARP_HAPTICS_GAIN_DB").ok().as_deref())
+    gain_from_text(std::env::var("SCARLETT_HAPTICS_GAIN_DB").ok().as_deref())
 }
 
 #[cfg(windows)]
 fn speaker_gain_from_env() -> f32 {
-    speaker_gain_from_text(std::env::var("LARP_DS_SPEAKER_GAIN_DB").ok().as_deref())
+    speaker_gain_from_text(std::env::var("SCARLETT_DS_SPEAKER_GAIN_DB").ok().as_deref())
 }
 
 /// Drops queued `PadHaptics` audio when the title's Vibration & Haptics Strength
@@ -628,7 +628,7 @@ fn branch_to(at: usize, target: usize) -> Option<[u8; 6]> {
 }
 
 /// Starts the WASAPI player thread and enables ring capture once (at startup
-/// when a PlayStation pad is present or `LARP_DS_HAPTICS=1`, or later when a
+/// when a PlayStation pad is present or `SCARLETT_DS_HAPTICS=1`, or later when a
 /// PlayStation pad connects after launch).
 #[cfg(windows)]
 fn start_player() {
@@ -655,7 +655,7 @@ fn start_player() {
         speaker = SPEAKER.load(Ordering::Relaxed),
         police_radio = RADIO.load(Ordering::Relaxed),
         log = LOG.load(Ordering::Relaxed),
-        "haptics: PadHaptics goes to the DualSense's actuators, the Pad group (route 6) to its speaker (LARP_DS_HAPTICS, LARP_DS_SPEAKER, LARP_DS_POLICE_RADIO, LARP_HAPTICS_GAIN_DB, LARP_DS_SPEAKER_GAIN_DB, LARP_HAPTICS_LOG)"
+        "haptics: PadHaptics goes to the DualSense's actuators, the Pad group (route 6) to its speaker (SCARLETT_DS_HAPTICS, SCARLETT_DS_SPEAKER, SCARLETT_DS_POLICE_RADIO, SCARLETT_HAPTICS_GAIN_DB, SCARLETT_DS_SPEAKER_GAIN_DB, SCARLETT_HAPTICS_LOG)"
     );
 }
 
@@ -739,7 +739,7 @@ pub(super) fn reset_for_test() {
 
 /// Puts the hook in front of the mixer's output step and starts the player
 /// when enabled (on by default when a PlayStation controller is detected or
-/// connects later; `LARP_DS_HAPTICS=0` disables it).
+/// connects later; `SCARLETT_DS_HAPTICS=0` disables it).
 ///
 /// # Safety
 /// The image of `size` bytes at `base` stays mapped and nothing of it runs yet.
@@ -748,12 +748,12 @@ pub(super) unsafe fn apply_asked(base: usize, size: usize) {
     use windows_sys::Win32::System::Memory::{
         MEM_COMMIT, MEM_RESERVE, PAGE_EXECUTE_READWRITE, VirtualAlloc, VirtualProtect,
     };
-    let setting = parse_haptics_setting(std::env::var("LARP_DS_HAPTICS").ok().as_deref());
+    let setting = parse_haptics_setting(std::env::var("SCARLETT_DS_HAPTICS").ok().as_deref());
     ENABLED.store(setting != HapticsSetting::Off, Ordering::Release);
     if setting != HapticsSetting::ForceOn && super::playstation::mode() == super::playstation::Mode::Off {
         return;
     }
-    LOG.store(super::playstation::env_flag("LARP_HAPTICS_LOG"), Ordering::Relaxed);
+    LOG.store(super::playstation::env_flag("SCARLETT_HAPTICS_LOG"), Ordering::Relaxed);
     if OUTPUT_STEP + OUTPUT_PROLOGUE.len() > size {
         return;
     }
@@ -795,10 +795,10 @@ pub(super) unsafe fn apply_asked(base: usize, size: usize) {
         );
     }
     GAIN.store(gain_from_env().to_bits(), Ordering::Relaxed);
-    let speaker = parse_haptics_setting(std::env::var("LARP_DS_SPEAKER").ok().as_deref());
+    let speaker = parse_haptics_setting(std::env::var("SCARLETT_DS_SPEAKER").ok().as_deref());
     SPEAKER.store(speaker != HapticsSetting::Off, Ordering::Relaxed);
     SPEAKER_GAIN.store(speaker_gain_from_env().to_bits(), Ordering::Relaxed);
-    let radio = parse_haptics_setting(std::env::var("LARP_DS_POLICE_RADIO").ok().as_deref());
+    let radio = parse_haptics_setting(std::env::var("SCARLETT_DS_POLICE_RADIO").ok().as_deref());
     RADIO.store(radio != HapticsSetting::Off, Ordering::Relaxed);
     TRAMPOLINE.store(trampoline as usize, Ordering::Relaxed);
     IMAGE.store(base, Ordering::Relaxed);
@@ -832,7 +832,7 @@ pub(super) unsafe fn apply_asked(base: usize, size: usize) {
         start_player();
     } else {
         tracing::info!(
-            "haptics: mixer hook ready in standby (will start automatically when a PlayStation pad connects; LARP_DS_HAPTICS=0 disables)"
+            "haptics: mixer hook ready in standby (will start automatically when a PlayStation pad connects; SCARLETT_DS_HAPTICS=0 disables)"
         );
     }
 }
@@ -1349,7 +1349,7 @@ mod player {
     }
 }
 
-/// Hooks the mixer when `LARP_DS_HAPTICS` is on (default on when a PlayStation
+/// Hooks the mixer when `SCARLETT_DS_HAPTICS` is on (default on when a PlayStation
 /// controller is detected; `0` disables), once, in the main image.
 #[cfg(windows)]
 pub(super) fn install() {
@@ -1374,7 +1374,7 @@ mod tests {
         let exported = |gain: i64| {
             let doc = LmbDocument::parse(&format!("[controls]\nds_haptics_gain = {gain}\n"));
             build_startup_plan(&doc, false).resolve(|_| false).into_iter().find_map(|change| match change {
-                StartupEnv::Menu("LARP_HAPTICS_GAIN_DB", value) => Some(value),
+                StartupEnv::Menu("SCARLETT_HAPTICS_GAIN_DB", value) => Some(value),
                 _ => None,
             })
         };
@@ -1493,7 +1493,7 @@ mod tests {
         assert_eq!(parse_haptics_setting(Some("")), HapticsSetting::Auto);
         assert_eq!(parse_haptics_setting(Some("   ")), HapticsSetting::Auto);
         assert_eq!(parse_haptics_setting(Some("0")), HapticsSetting::Off);
-        // Windows cmd `set LARP_DS_HAPTICS=0 && ...` leaves a trailing space.
+        // Windows cmd `set SCARLETT_DS_HAPTICS=0 && ...` leaves a trailing space.
         assert_eq!(parse_haptics_setting(Some("0 ")), HapticsSetting::Off);
         assert_eq!(parse_haptics_setting(Some(" off ")), HapticsSetting::Off);
         assert_eq!(parse_haptics_setting(Some("FALSE")), HapticsSetting::Off);
@@ -1522,12 +1522,12 @@ mod tests {
 
         // Run in an isolated child process so global feedback generation, ring,
         // and trigger state never race parallel tests (#17).
-        const CHILD: &str = "LARP_TEST_CONTROLLER_FEEDBACK";
+        const CHILD: &str = "SCARLETT_TEST_CONTROLLER_FEEDBACK";
         if std::env::var_os(CHILD).is_none() {
             let output = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", std::thread::current().name().unwrap(), "--nocapture"])
                 .env(CHILD, "1")
-                .env("LARP_DS_TRIGGERS", "1")
+                .env("SCARLETT_DS_TRIGGERS", "1")
                 .output()
                 .unwrap();
             let stdout = String::from_utf8_lossy(&output.stdout);
@@ -1823,7 +1823,7 @@ mod tests {
 
     #[test]
     fn pad_route_starts_unset_and_follows_the_pad_group() {
-        const CHILD: &str = "LARP_TEST_PAD_ROUTE";
+        const CHILD: &str = "SCARLETT_TEST_PAD_ROUTE";
         if std::env::var_os(CHILD).is_none() {
             let output = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", std::thread::current().name().unwrap(), "--nocapture"])

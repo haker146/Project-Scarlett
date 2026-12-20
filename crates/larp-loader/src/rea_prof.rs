@@ -1,6 +1,6 @@
-//! Opt-in `--release` REA profiler (`LARP_REA_PROFILE=<output_path>`).
+//! Opt-in `--release` REA profiler (`SCARLETT_REA_PROFILE=<output_path>`).
 //!
-//! Zero overhead when `LARP_REA_PROFILE` is unset (one relaxed atomic check per
+//! Zero overhead when `SCARLETT_REA_PROFILE` is unset (one relaxed atomic check per
 //! `Present`, no background thread). When set, runs a high-priority sampler and
 //! frame-stall watchdog that captures:
 //! - Exact active-CPU RVAs (self + inclusive) inside the guest title image,
@@ -212,9 +212,9 @@ pub fn rea_profiler_frame(interval_us: u32, total_draws: u64) {
     }
 }
 
-/// Starts the REA profiler thread if `LARP_REA_PROFILE` is set.
+/// Starts the REA profiler thread if `SCARLETT_REA_PROFILE` is set.
 pub fn start_rea_profiler(title_base: usize, title_size: usize) {
-    let Ok(path) = std::env::var("LARP_REA_PROFILE") else {
+    let Ok(path) = std::env::var("SCARLETT_REA_PROFILE") else {
         return;
     };
     let path = path.trim();

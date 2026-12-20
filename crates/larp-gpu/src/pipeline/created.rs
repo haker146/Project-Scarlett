@@ -630,7 +630,7 @@ pub(super) fn container_catalog() -> Arc<Catalog> {
 }
 
 pub(super) fn guest_shader_mmap() -> bool {
-    super::catalog::parse_mmap(std::env::var("LARP_GUEST_SHADER_MMAP").ok().as_deref())
+    super::catalog::parse_mmap(std::env::var("SCARLETT_GUEST_SHADER_MMAP").ok().as_deref())
 }
 
 /// The listed thread owns this index. Many recipes name the same shader: a
@@ -704,7 +704,7 @@ struct Seed {
 static SEED: std::sync::OnceLock<Seed> = std::sync::OnceLock::new();
 
 /// Adds the build's shipped drawn and quad mask variant keys, one per line,
-/// to those the cache lists, unless `LARP_SEED_PIPELINES=0`. Only the
+/// to those the cache lists, unless `SCARLETT_SEED_PIPELINES=0`. Only the
 /// cache's own keys are written back.
 pub fn seed_pipelines(drawn: &'static str, quads: &'static str) {
     if SEED.set(Seed { drawn, quads }).is_ok() {
@@ -712,14 +712,14 @@ pub fn seed_pipelines(drawn: &'static str, quads: &'static str) {
             drawn = drawn.lines().count(),
             quads = quads.lines().count(),
             on = seeding(),
-            "pipelines: the build's seed of drawn pipelines (LARP_SEED_PIPELINES=0 to disable)"
+            "pipelines: the build's seed of drawn pipelines (SCARLETT_SEED_PIPELINES=0 to disable)"
         );
     }
 }
 
 fn seeding() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| parse_seeding(std::env::var("LARP_SEED_PIPELINES").ok().as_deref()))
+    *ON.get_or_init(|| parse_seeding(std::env::var("SCARLETT_SEED_PIPELINES").ok().as_deref()))
 }
 
 fn parse_seeding(value: Option<&str>) -> bool {
@@ -1142,9 +1142,9 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "offline timing: LARP_LIST_BENCH_DIR is a private, populated pipeline cache"]
+    #[ignore = "offline timing: SCARLETT_LIST_BENCH_DIR is a private, populated pipeline cache"]
     fn compare_catalog_peak() {
-        let Some(dir) = std::env::var_os("LARP_LIST_BENCH_DIR").map(std::path::PathBuf::from) else { return };
+        let Some(dir) = std::env::var_os("SCARLETT_LIST_BENCH_DIR").map(std::path::PathBuf::from) else { return };
         let bytes = std::fs::read(dir.join(FILE)).unwrap();
         let capacity = |record: &Listed| {
             record.shaders.capacity() * std::mem::size_of::<(&str, String)>()
@@ -1282,10 +1282,10 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "offline timing: LARP_LIST_BENCH_DIR is a private, populated pipeline cache"]
+    #[ignore = "offline timing: SCARLETT_LIST_BENCH_DIR is a private, populated pipeline cache"]
     fn compare_listed_shader_resolution() {
         use std::time::Instant;
-        let Some(dir) = std::env::var_os("LARP_LIST_BENCH_DIR").map(std::path::PathBuf::from) else { return };
+        let Some(dir) = std::env::var_os("SCARLETT_LIST_BENCH_DIR").map(std::path::PathBuf::from) else { return };
         let recipes = parse(&std::fs::read(dir.join(FILE)).unwrap()).0;
         let bytes = std::fs::read(dir.join(SHADERS_FILE)).unwrap();
         let mut expected = None;

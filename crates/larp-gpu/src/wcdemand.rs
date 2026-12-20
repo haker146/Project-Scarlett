@@ -107,7 +107,7 @@ pub fn on_demand(kind: u32, flags: u64, protect: u32) -> bool {
 /// The heap was reserved at `[base, base + len)`, its pages to be
 /// committed with the host protection `protect`.
 pub fn reserved(base: usize, len: usize, protect: u32) {
-    crate::perf_flags::env_bool_default_on(&FAST, "LARP_WCDEMAND_FAST", "off-lock WC eager commit");
+    crate::perf_flags::env_bool_default_on(&FAST, "SCARLETT_WCDEMAND_FAST", "off-lock WC eager commit");
     PROTECT.store(protect as usize, Relaxed);
     RANGE[1].store(base + len, Relaxed);
     RANGE[0].store(base, Release);
@@ -135,7 +135,7 @@ pub fn allocated(allocator: usize, at: usize, len: usize) {
     let active = state.as_mut().expect("live lock acquired");
     let generation = active.add(at, len, &COUNTS);
     let fast = FAST.get().copied().unwrap_or(false);
-    // `LARP_WC_KEEP`: pages a free kept committed serve it with no host call.
+    // `SCARLETT_WC_KEEP`: pages a free kept committed serve it with no host call.
     let keep = keep_budget_bytes() != 0;
     if keep {
         let all = with_kept(fast, &mut active.kept, |kept| {
@@ -172,7 +172,7 @@ pub fn allocated(allocator: usize, at: usize, len: usize) {
 
 /// The allocator object `allocator` is about to free the allocation at
 /// `at`: the pages no live neighbour shares are kept up to the LRU budget
-/// (or given back when `LARP_WC_KEEP=0`).
+/// (or given back when `SCARLETT_WC_KEEP=0`).
 pub fn freeing(allocator: usize, at: usize) {
     if at == 0 || allocator != ALLOCATOR.load(Relaxed) || !in_range(at) {
         return;
@@ -236,17 +236,17 @@ fn parse_keep_budget(raw: Option<&str>) -> usize {
     (mib as usize) << 20
 }
 
-/// Bytes of freed pages kept committed at most (`LARP_WC_KEEP`).
+/// Bytes of freed pages kept committed at most (`SCARLETT_WC_KEEP`).
 fn keep_budget_bytes() -> usize {
     static BUDGET: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     *BUDGET.get_or_init(|| {
-        let raw = std::env::var("LARP_WC_KEEP")
+        let raw = std::env::var("SCARLETT_WC_KEEP")
             .ok();
         let budget = parse_keep_budget(raw.as_deref());
         tracing::info!(
             on = budget != 0,
             budget_mb = budget >> 20,
-            "write-combined heap: freed pages kept committed up to LRU budget to avoid VirtualAlloc/VirtualFree churn (LARP_WC_KEEP)"
+            "write-combined heap: freed pages kept committed up to LRU budget to avoid VirtualAlloc/VirtualFree churn (SCARLETT_WC_KEEP)"
         );
         budget
     })

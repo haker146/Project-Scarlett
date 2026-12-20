@@ -162,7 +162,7 @@ const OWNER_MODE_DEFAULT: u8 = 0;
 const OWNER_MODE_LOG_HANDOFF: u8 = 1;
 const OWNER_MODE_STRICT: u8 = 2;
 
-/// Cached `LARP_LIST_OWNER_CELL` mode (`0` = uninit, `1` = default fast,
+/// Cached `SCARLETT_LIST_OWNER_CELL` mode (`0` = uninit, `1` = default fast,
 /// `2` = log-once handoff (`=1`), `3` = strict panic (`=strict`)).
 static OWNER_MODE_CACHE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
 
@@ -178,7 +178,7 @@ fn recorder_owner_mode() -> u8 {
 #[cold]
 #[inline(never)]
 fn init_recorder_owner_mode() -> u8 {
-    let mode = match std::env::var("LARP_LIST_OWNER_CELL").as_deref() {
+    let mode = match std::env::var("SCARLETT_LIST_OWNER_CELL").as_deref() {
         Ok("strict") => OWNER_MODE_STRICT,
         Ok("1") => OWNER_MODE_LOG_HANDOFF,
         _ => OWNER_MODE_DEFAULT,
@@ -2663,7 +2663,7 @@ fn plan_resolve(dst: ResolveSide, src: ResolveSide, strict: bool) -> Result<Reso
     Ok(ResolveOp::Region(right, bottom))
 }
 
-const STRICT_MSAA_RESOLVE_ENV: &str = "LARP_STRICT_MSAA_RESOLVE";
+const STRICT_MSAA_RESOLVE_ENV: &str = "SCARLETT_STRICT_MSAA_RESOLVE";
 
 fn strict_msaa_resolve() -> bool {
     static STRICT: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
@@ -2813,7 +2813,7 @@ mod msaa_resolve_tests {
 
     #[test]
     fn strict_msaa_resolve_env_switch_restores_legacy_planning() {
-        const CHILD: &str = "LARP_TEST_STRICT_MSAA_RESOLVE";
+        const CHILD: &str = "SCARLETT_TEST_STRICT_MSAA_RESOLVE";
         if let Some(expected) = std::env::var_os(CHILD) {
             let strict = strict_msaa_resolve();
             assert_eq!(strict, expected == "1");
@@ -3334,7 +3334,7 @@ mod state {
     /// this thread (`crate::rootsize::bound`; 0: none, and always 0 on a
     /// build without the hooks): it goes with the view to the draws that
     /// use it. Diagnostics: the bind is counted, and with
-    /// `LARP_WRITERS=1` its binder noted, apart if the hooks are in and
+    /// `SCARLETT_WRITERS=1` its binder noted, apart if the hooks are in and
     /// gave no size.
     fn root_size(compute: bool, uav: bool, slot: u32, address: u64) -> u64 {
         let size = crate::rootsize::bound(compute, uav, slot, address);

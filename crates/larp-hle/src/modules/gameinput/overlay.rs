@@ -323,7 +323,7 @@ pub(super) fn frame(
         let bench = ingame::bench_mode(std::env::vars());
         let saved = crate::settings::overlay_boot();
         if !ingame::install(Box::new(crate::settings::OverlaySettings), saved, bench) {
-            println!("settings       overlay: the previous menu is used (LARP_OVERLAY_LEGACY=1)");
+            println!("settings       overlay: the previous menu is used (SCARLETT_OVERLAY_LEGACY=1)");
         }
     });
     let pause = crate::mousehook::pause_state();

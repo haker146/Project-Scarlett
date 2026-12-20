@@ -797,7 +797,7 @@ fn controller_polish_rows_edit_and_save() -> Result<()> {
     assert_eq!(s.controls.prompts, "steam");
     assert!(s.controls.first_person && !s.controls.ds_touchpad_map && !s.ui.pad_chord);
     assert_eq!(s.controls.pad_first_person, "steam_grip");
-    let text = fs::read_to_string(d.path().join("lmb.toml"))?;
+    let text = fs::read_to_string(d.path().join("scarlett.toml"))?;
     for line in [
         "prompts = \"steam\"",
         "first_person = true",
@@ -1226,7 +1226,7 @@ fn update_banner_offers_preserving_update_or_download() -> Result<()> {
     );
     a.update.as_mut().unwrap().asset_url = Some("https://example.invalid/lmb.zip".into());
     frame(&mut a)?;
-    assert!(a.banners().iter().any(|b| b.buttons == vec![(UPDATE_APPLY, "Update & preserve saves/lmb.toml")]));
+    assert!(a.banners().iter().any(|b| b.buttons == vec![(UPDATE_APPLY, "Update & preserve saves/scarlett.toml")]));
     Ok(())
 }
 
@@ -1258,9 +1258,9 @@ fn tools_open_files_and_folders() -> Result<()> {
     click(&mut a, NAV + 4)?;
     frame(&mut a)?;
     let Action::Open(path) = click(&mut a, LMB_FILE)? else {
-        bail!("lmb.toml not opened")
+        bail!("scarlett.toml not opened")
     };
-    assert!(path.ends_with("lmb.toml") && path.is_file());
+    assert!(path.ends_with("scarlett.toml") && path.is_file());
     assert!(matches!(click(&mut a, LOGS)?, Action::Open(p) if p.ends_with("logs")));
     click(&mut a, SHADERS)?;
     frame(&mut a)?;
@@ -1326,7 +1326,7 @@ fn disabled_row_click_only_focuses_and_stale_frame_is_rejected() -> Result<()> {
         .context("dimmed row label")?
         .rect;
     let (x, y) = (r.x + r.w / 2., r.y + r.h / 2.);
-    let bytes = fs::read(d.path().join("lmb.toml"))?;
+    let bytes = fs::read(d.path().join("scarlett.toml"))?;
     let snapshots = store::snapshots(d.path())?;
     let value = (ROWS[key(name)].get)(&a.cfg);
     a.input(Input::Down(x, y))?;
@@ -1334,7 +1334,7 @@ fn disabled_row_click_only_focuses_and_stale_frame_is_rejected() -> Result<()> {
     assert_eq!(a.focus, id);
     assert_eq!((ROWS[key(name)].get)(&a.cfg), value);
     assert!(a.pending.is_none());
-    assert_eq!(fs::read(d.path().join("lmb.toml"))?, bytes);
+    assert_eq!(fs::read(d.path().join("scarlett.toml"))?, bytes);
     assert_eq!(store::snapshots(d.path())?, snapshots);
     a.focus = NAV;
     a.hits.restamp(Default::default());
@@ -1393,7 +1393,7 @@ fn fork_without_release_is_read_only() -> Result<()> {
     assert!(!a.writable());
     assert!(!a.hits.iter().any(|h| (PRESET..NAV).contains(&h.node)));
     assert!(a.preset(3).is_err());
-    assert!(!d.path().join("lmb.toml").exists());
+    assert!(!d.path().join("scarlett.toml").exists());
     Ok(())
 }
 
@@ -1401,7 +1401,7 @@ fn fork_without_release_is_read_only() -> Result<()> {
 fn coalesced_edits_write_one_snapshot_and_undo_restores_it() -> Result<()> {
     let d = tempfile::tempdir()?;
     let mut a = on_graphics(d.path())?;
-    let before = fs::read(d.path().join("lmb.toml"))?;
+    let before = fs::read(d.path().join("scarlett.toml"))?;
     let count = store::snapshots(d.path())?.len();
     let (id, _) = first_row_rect(&a)?;
     for _ in 0..3 {
@@ -1412,7 +1412,7 @@ fn coalesced_edits_write_one_snapshot_and_undo_restores_it() -> Result<()> {
     a.pending = Some(Instant::now());
     a.poll()?;
     assert_eq!(store::snapshots(d.path())?.len(), count + 1);
-    assert_ne!(fs::read(d.path().join("lmb.toml"))?, before);
+    assert_ne!(fs::read(d.path().join("scarlett.toml"))?, before);
     a.activate(UNDO, 1, None)?;
     assert_eq!(saved(&a)?, LmbConfig::parse(std::str::from_utf8(&before)?)?);
     Ok(())
@@ -1479,8 +1479,8 @@ fn open_lmb_rejects_links() -> Result<()> {
     let d = tempfile::tempdir()?;
     let mut a = app(d.path())?;
     let real = d.path().join("elsewhere.toml");
-    fs::rename(d.path().join("lmb.toml"), &real)?;
-    std::os::unix::fs::symlink(&real, d.path().join("lmb.toml"))?;
+    fs::rename(d.path().join("scarlett.toml"), &real)?;
+    std::os::unix::fs::symlink(&real, d.path().join("scarlett.toml"))?;
     a.goto(Page::Tools);
     assert!(a.activate(LMB_FILE, 1, None).is_err());
     Ok(())
@@ -1495,11 +1495,11 @@ fn developer_mode_probe_is_read_only() {
 }
 
 #[test]
-#[ignore = "requires verified runtime in LARP_V06_ROOT"]
+#[ignore = "requires verified runtime in SCARLETT_V06_ROOT"]
 fn verified_runtime_edits_and_preflight() -> Result<()> {
     let d = tempfile::tempdir()?;
     let root = d.path();
-    let source = PathBuf::from(std::env::var_os("LARP_V06_ROOT").context("v0.6.0 root")?);
+    let source = PathBuf::from(std::env::var_os("SCARLETT_V06_ROOT").context("v0.6.0 root")?);
     drop(fixture(root, Some(&source), root.join("art"))?);
     let mut a = AppState::open(root, root.join("art"), false)?;
     assert!(a.writable() && !a.smoke);

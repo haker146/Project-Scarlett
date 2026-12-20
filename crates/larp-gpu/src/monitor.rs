@@ -1,4 +1,4 @@
-//! The monitor the game is shown on (`LARP_MONITOR`, the launcher's
+//! The monitor the game is shown on (`SCARLETT_MONITOR`, the launcher's
 //! *Monitor*): Windows' device name of a display (`\\.\DISPLAY2`), or its
 //! number in Windows' order (1, 2, ...); unset or `primary`: the primary
 //! monitor. The window opens in its middle (borderless then covers it), and
@@ -44,13 +44,13 @@ fn all() -> Vec<Monitor> {
     list
 }
 
-/// The monitor asked for ([`LARP_MONITOR`]); `None`: the primary one (or
+/// The monitor asked for ([`SCARLETT_MONITOR`]); `None`: the primary one (or
 /// one asked for that is not there, said once).
 pub(crate) fn chosen() -> Option<&'static Monitor> {
     static CHOSEN: OnceLock<Option<Monitor>> = OnceLock::new();
     CHOSEN
         .get_or_init(|| {
-            let asked = std::env::var("LARP_MONITOR").unwrap_or_default();
+            let asked = std::env::var("SCARLETT_MONITOR").unwrap_or_default();
             let asked = asked.trim();
             if asked.is_empty() || asked.eq_ignore_ascii_case("primary") {
                 return None;
@@ -66,12 +66,12 @@ pub(crate) fn chosen() -> Option<&'static Monitor> {
                     device = %m.device,
                     area = format_args!("{}x{} at {},{}", m.area.right - m.area.left, m.area.bottom - m.area.top, m.area.left, m.area.top),
                     primary = m.primary,
-                    "monitor: the game is shown on this one (LARP_MONITOR)"
+                    "monitor: the game is shown on this one (SCARLETT_MONITOR)"
                 ),
                 None => tracing::warn!(
                     asked,
                     there = ?monitors.iter().map(|m| m.device.as_str()).collect::<Vec<_>>(),
-                    "monitor: no such monitor (LARP_MONITOR); the primary one is used"
+                    "monitor: no such monitor (SCARLETT_MONITOR); the primary one is used"
                 ),
             }
             found

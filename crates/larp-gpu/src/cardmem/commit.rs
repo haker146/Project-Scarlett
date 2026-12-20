@@ -1,5 +1,5 @@
 //! OS / D3D12 commit-refusal & `E_OUTOFMEMORY` emergency reclaim + single retry
-//! (`LARP_COMMIT_GIVE_BACK`, default ON).
+//! (`SCARLETT_COMMIT_GIVE_BACK`, default ON).
 //!
 //! When D3D12 refuses a heap or committed resource allocation due to VRAM or
 //! Windows process commit exhaustion (`E_OUTOFMEMORY` / commitment limit),
@@ -26,7 +26,7 @@ const HR_COMMITMENT_LIMIT: i32 = 0x8007_05AF_u32 as i32;
 pub(crate) fn parse_give_back_enabled(value: Option<&OsStr>) -> bool {
     !matches!(
         larp_core::switch::word_in(
-            "LARP_COMMIT_GIVE_BACK",
+            "SCARLETT_COMMIT_GIVE_BACK",
             value,
             &["0", "off", "false", "no", "1", "on", "true", "yes"],
         ),
@@ -35,14 +35,14 @@ pub(crate) fn parse_give_back_enabled(value: Option<&OsStr>) -> bool {
 }
 
 /// Whether D3D12/OS commit-refusal trim + single retry is enabled
-/// (`LARP_COMMIT_GIVE_BACK`, default ON; `0|off|false|no` disables).
+/// (`SCARLETT_COMMIT_GIVE_BACK`, default ON; `0|off|false|no` disables).
 pub(crate) fn give_back_on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        let on = parse_give_back_enabled(std::env::var_os("LARP_COMMIT_GIVE_BACK").as_deref());
+        let on = parse_give_back_enabled(std::env::var_os("SCARLETT_COMMIT_GIVE_BACK").as_deref());
         tracing::info!(
             on,
-            "card memory: OS/D3D12 commit-refusal reclaim + single retry {} (LARP_COMMIT_GIVE_BACK)",
+            "card memory: OS/D3D12 commit-refusal reclaim + single retry {} (SCARLETT_COMMIT_GIVE_BACK)",
             if on { "on" } else { "off" }
         );
         on
@@ -145,7 +145,7 @@ pub(crate) fn reclaim_emergency() -> u64 {
 /// `reclaim` once and retries `attempt` strictly **once**.
 ///
 /// Exported as a pure generic seam so unit & mutation tests can verify exact
-/// single-retry semantics, counter increments, and `LARP_COMMIT_GIVE_BACK=0`
+/// single-retry semantics, counter increments, and `SCARLETT_COMMIT_GIVE_BACK=0`
 /// bypass deterministically.
 pub(crate) fn retry_once_with<T, E>(
     enabled: bool,
@@ -220,7 +220,7 @@ pub(crate) fn retry_d3d12_oom<T>(
 pub(crate) fn summary_line() -> String {
     let s = stats();
     format!(
-        "; commit give-back (LARP_COMMIT_GIVE_BACK={}): {} refused, {} recovered ({} MB reclaimed), {} refused again",
+        "; commit give-back (SCARLETT_COMMIT_GIVE_BACK={}): {} refused, {} recovered ({} MB reclaimed), {} refused again",
         if give_back_on() { "on" } else { "off" },
         s.refused,
         s.recovered,

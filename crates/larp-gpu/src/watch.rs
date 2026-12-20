@@ -652,7 +652,7 @@ struct Guards {
 }
 
 /// How long a block the title writes again soon after it was guarded is
-/// left open (`LARP_GUARD_HOT=<ms>`; 20 under Wine unless set, off
+/// left open (`SCARLETT_GUARD_HOT=<ms>`; 20 under Wine unless set, off
 /// elsewhere; `0`: off). Hot-guard cooldown: a write fault that opens a block within that time of
 /// its guarding makes it rest that long unguarded. Meanwhile every
 /// guarding of a range holding it reports it written (it is not clean), so
@@ -666,7 +666,7 @@ struct Guards {
 fn hot() -> Option<std::time::Duration> {
     static HOT: std::sync::OnceLock<Option<std::time::Duration>> = std::sync::OnceLock::new();
     *HOT.get_or_init(|| {
-        let given = std::env::var("LARP_GUARD_HOT").ok().and_then(|v| v.trim().parse::<f64>().ok());
+        let given = std::env::var("SCARLETT_GUARD_HOT").ok().and_then(|v| v.trim().parse::<f64>().ok());
         let ms = match given {
             Some(ms) => ms,
             None if crate::host::on_wine() => 20.0,
@@ -1446,7 +1446,7 @@ pub fn kernel_wrote(at: usize, len: usize) {
 /// before completion, for example an overlapped ReadFile.
 pub fn storage_wrote(at: usize, len: usize) {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    let background = crate::perf_flags::env_bool(&ON, "LARP_TEXEVENTS_OURS_ASYNC", "prepare storage texture writes");
+    let background = crate::perf_flags::env_bool(&ON, "SCARLETT_TEXEVENTS_OURS_ASYNC", "prepare storage texture writes");
     write_told(at, len, background);
 }
 

@@ -881,6 +881,7 @@ fn refuse(reason: &'static str, shaders: &[Arc<Shader>]) -> Option<HostPipeline>
 pub(crate) const MAX_ROOT_SIGNATURE_DWORDS: u32 = 64;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[allow(dead_code)]
 pub(crate) enum RootDataStatic {
     Off,
     Safe,
@@ -963,7 +964,7 @@ fn w42_ps_uldc_preserve() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     crate::perf_flags::env_bool_default_off(
         &ON,
-        "LARP_W42_PS_ULDC_PRESERVE",
+        "SCARLETT_W42_PS_ULDC_PRESERVE",
         "preserve pixel flat tables on >64 DWORD graphics roots",
     )
 }
@@ -2661,7 +2662,7 @@ mod tests {
             };
             let mut with_promo = params.to_vec();
             with_promo.push(promoted);
-            let preserve_on = crate::perf_flags::with_forced("LARP_W42_PS_ULDC_PRESERVE", true, w42_ps_uldc_preserve);
+            let preserve_on = crate::perf_flags::with_forced("SCARLETT_W42_PS_ULDC_PRESERVE", true, w42_ps_uldc_preserve);
             assert!(preserve_on);
             assert_eq!(
                 RootBudgetRetry::next(&with_promo, root_signature_dwords(&with_promo), None, preserve_on),
@@ -2834,7 +2835,7 @@ mod tests {
                 ShaderVisibility: visibility,
             }
         }
-        let preserve_off = crate::perf_flags::with_forced("LARP_W42_PS_ULDC_PRESERVE", false, w42_ps_uldc_preserve);
+        let preserve_off = crate::perf_flags::with_forced("SCARLETT_W42_PS_ULDC_PRESERVE", false, w42_ps_uldc_preserve);
         assert!(!preserve_off);
         for pre_raster in [D3D12_SHADER_VISIBILITY_VERTEX, D3D12_SHADER_VISIBILITY_MESH] {
             let params = [
@@ -3161,7 +3162,7 @@ mod native_rt_hardware {
         assert!(larp_shader::emit::sites::nvapi_op98(), "candidate and committed boot readbacks must match");
         eprintln!("NVAPI u0 space99 op97/op98 boot readback passed");
         let dir = std::path::PathBuf::from(std::env::var_os("LARP_RT_TEST_CORPUS").unwrap());
-        let views: u32 = std::env::var("LARP_RT_TEST_VIEWS").unwrap().parse().unwrap();
+        let views: u32 = std::env::var("SCARLETT_RT_TEST_VIEWS").unwrap().parse().unwrap();
         crate::descriptor::host::probe_view_limit();
         larp_shader::emit::set_view_heap_limit(views - 1);
         larp_shader::emit::set_view_title_limit(views - (2 + (1 << 17) + (1 << 18)));
@@ -3189,14 +3190,14 @@ mod rr_strip_hardware {
     use windows::core::Interface;
 
     #[test]
-    #[ignore = "requires native NVIDIA D3D12 and LARP_RR_TEST_CORPUS"]
+    #[ignore = "requires native NVIDIA D3D12 and SCARLETT_RR_TEST_CORPUS"]
     fn rr_strip_sibling_psos_and_live_binding() {
         crate::shader_replace::open().unwrap();
         let host = host().expect("D3D12 host");
-        let dir = std::path::PathBuf::from(std::env::var_os("LARP_RR_TEST_CORPUS").unwrap());
+        let dir = std::path::PathBuf::from(std::env::var_os("SCARLETT_RR_TEST_CORPUS").unwrap());
         let blend = larp_shader::emit::rr_rt_blend();
         let expect_siblings = blend != RrRtBlend::Off;
-        let views: u32 = std::env::var("LARP_RT_TEST_VIEWS")
+        let views: u32 = std::env::var("SCARLETT_RT_TEST_VIEWS")
             .ok()
             .and_then(|v| v.parse().ok())
             .unwrap_or(1_000_000);

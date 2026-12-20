@@ -95,7 +95,7 @@ impl Mfg {
             "off" => Some("0".into()),
             _ => host
                 .inherited
-                .get("LARP_MFG_UNLOCKER")
+                .get("SCARLETT_MFG_UNLOCKER")
                 .filter(|s| !s.is_empty())
                 .cloned()
                 .or_else(|| {
@@ -104,8 +104,8 @@ impl Mfg {
                 }),
         };
         let explicit = env
-            .get("LARP_MFG_UNLOCKER_DLL")
-            .or_else(|| host.inherited.get("LARP_MFG_UNLOCKER_DLL"))
+            .get("SCARLETT_MFG_UNLOCKER_DLL")
+            .or_else(|| host.inherited.get("SCARLETT_MFG_UNLOCKER_DLL"))
             .filter(|v| !v.is_empty());
         let selected = match explicit {
             Some(path) => find_mfg(root, local, Some(path)),
@@ -113,7 +113,7 @@ impl Mfg {
         };
         let requested = explicit.is_some()
             || env
-                .get("LARP_MFG_UNLOCKER")
+                .get("SCARLETT_MFG_UNLOCKER")
                 .or(flag.as_ref())
                 .filter(|v| !v.is_empty())
                 .map_or(installed && menu == Some(true) && !skodar && !frame_warp, |s| {
@@ -135,11 +135,11 @@ impl Mfg {
 }
 
 pub(super) fn streamline(root: &Path, out: &Map<String>) -> bool {
-    let dirs = if let Some(dir) = out.get("LARP_STREAMLINE_DIR") {
+    let dirs = if let Some(dir) = out.get("SCARLETT_STREAMLINE_DIR") {
         vec![PathBuf::from(dir)]
     } else {
         let mut paths = vec![root.join("bin/streamline"), root.join("bin/dlss")];
-        paths.extend(out.get("LARP_DLSS_PATH").map(PathBuf::from));
+        paths.extend(out.get("SCARLETT_DLSS_PATH").map(PathBuf::from));
         paths
     };
     dirs.into_iter()
@@ -159,14 +159,14 @@ pub(super) fn streamline(root: &Path, out: &Map<String>) -> bool {
 
 pub(super) fn options(o: &Map<String>, out: &mut Map<String>, mfg: &Mfg) {
     if let Some(flag) = &mfg.flag {
-        out.insert("LARP_MFG_UNLOCKER".into(), flag.clone());
+        out.insert("SCARLETT_MFG_UNLOCKER".into(), flag.clone());
     }
     if o["hdr"] == "on" {
-        out.entry("LARP_HDR".into()).or_insert_with(|| "1".into());
+        out.entry("SCARLETT_HDR".into()).or_insert_with(|| "1".into());
     }
-    if out.get("LARP_HDR").is_some_and(|s| enabled(s)) {
+    if out.get("SCARLETT_HDR").is_some_and(|s| enabled(s)) {
         if o["hdr_auto"] == "off" {
-            out.entry("LARP_HDR_AUTO".into())
+            out.entry("SCARLETT_HDR_AUTO".into())
                 .or_insert_with(|| "0".into());
         }
         for key in ["hdr_paper_white", "hdr_tonemap", "hdr_max_nits"] {
@@ -177,15 +177,15 @@ pub(super) fn options(o: &Map<String>, out: &mut Map<String>, mfg: &Mfg) {
         }
     }
     if o.get("ds_speaker").is_some_and(|v| v == "off") {
-        out.entry("LARP_DS_SPEAKER".into())
+        out.entry("SCARLETT_DS_SPEAKER".into())
             .or_insert_with(|| "0".into());
     }
     if let Some(gain) = o.get("ds_speaker_gain").filter(|v| v.as_str() != "0") {
-        out.entry("LARP_DS_SPEAKER_GAIN_DB".into())
+        out.entry("SCARLETT_DS_SPEAKER_GAIN_DB".into())
             .or_insert_with(|| gain.clone());
     }
     if o.get("ds_police_radio").is_some_and(|v| v == "off") {
-        out.entry("LARP_DS_POLICE_RADIO".into())
+        out.entry("SCARLETT_DS_POLICE_RADIO".into())
             .or_insert_with(|| "0".into());
     }
 }
@@ -227,9 +227,9 @@ pub(super) fn find_dlss_nr_dir(
 
 pub(super) fn dlss_nr(root: &Path, o: &Map<String>, gpu: &discover::Hardware, out: &mut Map<String>) {
     if o.get("dlss_nr").is_some_and(|v| v.eq_ignore_ascii_case("on")) {
-        out.entry("LARP_DLSS_NR".into()).or_insert_with(|| "1".into());
+        out.entry("SCARLETT_DLSS_NR".into()).or_insert_with(|| "1".into());
     }
-    if !out.get("LARP_DLSS_NR").is_some_and(|v| enabled(v)) {
+    if !out.get("SCARLETT_DLSS_NR").is_some_and(|v| enabled(v)) {
         return;
     }
     let build = match o.get("dlss_nr_build").map(String::as_str) {
@@ -238,13 +238,13 @@ pub(super) fn dlss_nr(root: &Path, o: &Map<String>, gpu: &discover::Hardware, ou
         Some("auto") => resolve_dlss_nr_build("auto", gpu),
         _ => "standard",
     };
-    out.entry("LARP_DLSS_NR_BUILD".into())
+    out.entry("SCARLETT_DLSS_NR_BUILD".into())
         .or_insert_with(|| build.into());
     for (opt_key, env_key) in [
-        ("dlss_nr_intensity", "LARP_DLSS_NR_INTENSITY"),
-        ("dlss_nr_structure", "LARP_DLSS_NR_STRUCTURE"),
-        ("dlss_nr_tone", "LARP_DLSS_NR_TONE"),
-        ("dlss_nr_skin", "LARP_DLSS_NR_SKIN"),
+        ("dlss_nr_intensity", "SCARLETT_DLSS_NR_INTENSITY"),
+        ("dlss_nr_structure", "SCARLETT_DLSS_NR_STRUCTURE"),
+        ("dlss_nr_tone", "SCARLETT_DLSS_NR_TONE"),
+        ("dlss_nr_skin", "SCARLETT_DLSS_NR_SKIN"),
     ] {
         if let Some(v) = o.get(opt_key).filter(|s| !s.is_empty()) {
             out.entry(env_key.into()).or_insert_with(|| v.clone());
@@ -256,19 +256,19 @@ pub(super) fn dlss_nr(root: &Path, o: &Map<String>, gpu: &discover::Hardware, ou
             "b" => "1",
             _ => "2",
         };
-        out.entry("LARP_DLSS_NR_MODEL".into())
+        out.entry("SCARLETT_DLSS_NR_MODEL".into())
             .or_insert_with(|| code.into());
     }
     if let Some(net) = o.get("dlss_nr_network").filter(|s| !s.is_empty()) {
-        out.entry("LARP_DLSS_NR_PRESET".into())
+        out.entry("SCARLETT_DLSS_NR_PRESET".into())
             .or_insert_with(|| net.clone());
     }
     if let Some(mask) = o.get("dlss_nr_automask").map(String::as_str) {
         let val = if mask == "off" { "0" } else { "1" };
-        out.entry("LARP_DLSS_NR_AUTOMASK".into())
+        out.entry("SCARLETT_DLSS_NR_AUTOMASK".into())
             .or_insert_with(|| val.into());
     }
-    if !out.contains_key("LARP_DLSS_NR_PATH") {
+    if !out.contains_key("SCARLETT_DLSS_NR_PATH") {
         let candidates = [
             root.join("bin/dlssnr").join(build),
             root.join("bin/dlssnr"),
@@ -279,7 +279,7 @@ pub(super) fn dlss_nr(root: &Path, o: &Map<String>, gpu: &discover::Hardware, ou
             .find(|d| d.join("nvngx_dlssnr.dll").is_file())
         {
             out.insert(
-                "LARP_DLSS_NR_PATH".into(),
+                "SCARLETT_DLSS_NR_PATH".into(),
                 dir.to_string_lossy().into_owned(),
             );
         }
@@ -292,7 +292,7 @@ pub(super) fn adapter_defaults(gpu: &discover::Hardware, out: &mut Map<String>) 
     static OTHER: LazyLock<regex::Regex> =
         LazyLock::new(|| regex::Regex::new(r"(?i)\b(NVIDIA|Intel)\b").unwrap());
     let name = gpu.gpu.as_deref().unwrap_or_default();
-    let key = "LARP_RT_OWN_COMPACTION";
+    let key = "SCARLETT_RT_OWN_COMPACTION";
     if gpu.vendor == Some(0x1002) || AMD.is_match(name) {
         out.insert(key.into(), "0".into());
     } else if !matches!(gpu.vendor, Some(0..=0xffff)) && !OTHER.is_match(name) {
@@ -358,39 +358,39 @@ pub(super) fn finish(
     xess: bool,
 ) {
     let (o, mfg) = settings;
-    if !out.contains_key("LARP_RECORDER_WORKERS")
-        && !out.contains_key("LARP_SUBRENDER_WORKERS")
-        && !env.contains_key("LARP_SUBRENDER_WORKERS")
+    if !out.contains_key("SCARLETT_RECORDER_WORKERS")
+        && !out.contains_key("SCARLETT_SUBRENDER_WORKERS")
+        && !env.contains_key("SCARLETT_SUBRENDER_WORKERS")
     {
         out.insert(
-            "LARP_SUBRENDER_WORKERS".into(),
+            "SCARLETT_SUBRENDER_WORKERS".into(),
             workers(h, &o["threads_auto"]).to_string(),
         );
     }
-    if !env.contains_key("LARP_CACHE_DIR")
+    if !env.contains_key("SCARLETT_CACHE_DIR")
         && !h
             .inherited
-            .get("LARP_CACHE_DIR")
+            .get("SCARLETT_CACHE_DIR")
             .is_some_and(|s| !s.is_empty())
         && let Some(local) = h.local.as_deref().filter(|d| d.is_absolute())
         && let Ok(shared) = shared_cache(local)
         && (!has_pack(&root.join("cache-v06"), true) || has_pack(&shared, true))
     {
         out.insert(
-            "LARP_CACHE_DIR".into(),
+            "SCARLETT_CACHE_DIR".into(),
             shared.to_string_lossy().into_owned(),
         );
     }
     if out
-        .get("LARP_JOIN_WAKE")
+        .get("SCARLETT_JOIN_WAKE")
         .is_some_and(|s| s.trim() == "report")
         && !h
             .inherited
-            .get("LARP_MAIN_PRIO")
+            .get("SCARLETT_MAIN_PRIO")
             .is_some_and(|s| !s.is_empty())
-        && !env.contains_key("LARP_MAIN_PRIO")
+        && !env.contains_key("SCARLETT_MAIN_PRIO")
     {
-        out.remove("LARP_MAIN_PRIO");
+        out.remove("SCARLETT_MAIN_PRIO");
     }
     let setting = |key: &str| {
         game.get(key)
@@ -398,19 +398,19 @@ pub(super) fn finish(
             .unwrap_or_default()
     };
     let generator = setting("frame_generator");
-    let multiplier = if let Some(value) = out.get("LARP_FRAME_GENERATION") {
+    let multiplier = if let Some(value) = out.get("SCARLETT_FRAME_GENERATION") {
         value.trim().to_ascii_lowercase()
     } else {
         setting("frame_generation")
     };
     let multi = matches!(multiplier.as_str(), "3x" | "4x" | "5x" | "6x");
     let skodar = out
-        .get("LARP_FRAME_GENERATOR")
+        .get("SCARLETT_FRAME_GENERATOR")
         .map(|s| s.trim())
         .filter(|s| !s.is_empty())
         .unwrap_or(&generator)
         .eq_ignore_ascii_case("skodar");
-    let warp = out.get("LARP_FRAME_WARP").is_some_and(|s| warp_enabled(s));
+    let warp = out.get("SCARLETT_FRAME_WARP").is_some_and(|s| warp_enabled(s));
     static RTX40: LazyLock<regex::Regex> =
         LazyLock::new(|| regex::Regex::new(r"(?i)GeForce RTX\s+40\d\d").unwrap());
     if mfg.menu.is_none()
@@ -418,25 +418,25 @@ pub(super) fn finish(
         && multi
         && !skodar
         && !warp
-        && !env.contains_key("LARP_MFG_UNLOCKER")
-        && !out.contains_key("LARP_MFG_UNLOCKER")
+        && !env.contains_key("SCARLETT_MFG_UNLOCKER")
+        && !out.contains_key("SCARLETT_MFG_UNLOCKER")
         && h.gpu
             .gpu
             .as_deref()
             .is_some_and(|name| RTX40.is_match(name))
     {
-        out.insert("LARP_MFG_UNLOCKER".into(), "1".into());
+        out.insert("SCARLETT_MFG_UNLOCKER".into(), "1".into());
     }
     let requested = out
-        .get("LARP_MFG_UNLOCKER")
+        .get("SCARLETT_MFG_UNLOCKER")
         .filter(|s| !s.is_empty())
         .map_or(mfg.installed && mfg.menu == Some(true), |s| enabled(s))
-        || out.contains_key("LARP_MFG_UNLOCKER_DLL");
+        || out.contains_key("SCARLETT_MFG_UNLOCKER_DLL");
     let unlocked = requested || (o["dlss_unlocked"] != "off" && h.unlocked);
     let pattern = r"(?i)GeForce RTX\s*(20|30)\d\d";
     if !unlocked
-        && !out.contains_key("LARP_FRAME_GENERATOR")
-        && !env.contains_key("LARP_FRAME_GENERATOR")
+        && !out.contains_key("SCARLETT_FRAME_GENERATOR")
+        && !env.contains_key("SCARLETT_FRAME_GENERATOR")
         && matches!(generator.as_str(), "" | "default")
         && multi
         && h.gpu
@@ -444,18 +444,18 @@ pub(super) fn finish(
             .as_ref()
             .is_some_and(|s| regex::Regex::new(pattern).unwrap().is_match(s))
     {
-        out.insert("LARP_FRAME_GENERATOR".into(), "mvfg".into());
+        out.insert("SCARLETT_FRAME_GENERATOR".into(), "mvfg".into());
     }
-    if warp && xess && !env.contains_key("LARP_XESS_FG") {
-        out.insert("LARP_XESS_FG".into(), "off".into());
+    if warp && xess && !env.contains_key("SCARLETT_XESS_FG") {
+        out.insert("SCARLETT_XESS_FG".into(), "off".into());
     }
-    if out.contains_key("LARP_FG_BACKEND") || env.contains_key("LARP_FG_BACKEND") {
+    if out.contains_key("SCARLETT_FG_BACKEND") || env.contains_key("SCARLETT_FG_BACKEND") {
         return;
     }
     if warp || skodar && requested && streamline(root, out) {
-        out.insert("LARP_FG_BACKEND".into(), "native".into());
+        out.insert("SCARLETT_FG_BACKEND".into(), "native".into());
     } else if !skodar && o["streamline"] != "off" && !xess {
-        out.insert("LARP_FG_BACKEND".into(), "streamline".into());
+        out.insert("SCARLETT_FG_BACKEND".into(), "streamline".into());
     }
 }
 

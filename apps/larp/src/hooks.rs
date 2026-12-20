@@ -594,10 +594,10 @@ pub fn range_allocator(blake3_hex: &str, base: usize) {
 /// One-byte hardening of the title range allocator's `is_node(i)` check at
 /// `title+0xAD_52E2` (`je` `0x74` -> `jbe` `0x76`), rejecting indices past
 /// the node array (including `-1` / `0xFFFF`) instead of corrupting the heap.
-/// Default ON unless `LARP_RANGE_PATCH=0`. Byte-verified against both the
+/// Default ON unless `SCARLETT_RANGE_PATCH=0`. Byte-verified against both the
 /// 31-byte check and the 25-byte head initializer before writing.
 unsafe fn range_allocator_node_check_patch(blake3_hex: &str, base: usize) {
-    if std::env::var("LARP_RANGE_PATCH").ok().as_deref().map(str::trim) == Some("0") {
+    if std::env::var("SCARLETT_RANGE_PATCH").ok().as_deref().map(str::trim) == Some("0") {
         return;
     }
     if !blake3_hex.to_ascii_lowercase().starts_with("b99f876b74d4a77f") {
@@ -683,7 +683,7 @@ fn parse_frame_ring_pages(value: Option<&str>) -> Result<Option<(u32, Option<u32
                 let clamped = n.clamp(FRAME_RING_MIN_PAGES, FRAME_RING_MAX_PAGES);
                 Ok(Some((clamped, (clamped != n).then_some(n))))
             }
-            Err(_) => Err(format!("invalid LARP_FRAME_RING_PAGES={raw:?}")),
+            Err(_) => Err(format!("invalid SCARLETT_FRAME_RING_PAGES={raw:?}")),
         },
     }
 }
@@ -705,7 +705,7 @@ fn parse_frame_ring_page_kb(value: Option<&str>) -> Result<Option<(u32, Option<u
                 let aligned_kb = ((clamped + 63) & !63).min(FRAME_RING_MAX_PAGE_KB);
                 Ok(Some((aligned_kb * 1024, (aligned_kb != kb).then_some(kb))))
             }
-            Err(_) => Err(format!("invalid LARP_FRAME_RING_PAGE_KB={raw:?}")),
+            Err(_) => Err(format!("invalid SCARLETT_FRAME_RING_PAGE_KB={raw:?}")),
         },
     }
 }
@@ -826,12 +826,12 @@ extern "system" fn frame_ring_graphics_init() -> u64 {
     orig()
 }
 
-/// Installs the opt-in `LARP_FRAME_RING_PAGES` / `LARP_FRAME_RING_PAGE_KB`
+/// Installs the opt-in `SCARLETT_FRAME_RING_PAGES` / `SCARLETT_FRAME_RING_PAGE_KB`
 /// boot hook on `FUN_142478440` (`rdev_graphics_init_q`). Default is OFF
 /// (neither env set or both `0` -> no detour placed).
 pub fn frame_ring(blake3_hex: &str, base: usize) {
-    let pages_env = std::env::var("LARP_FRAME_RING_PAGES").ok();
-    let page_kb_env = std::env::var("LARP_FRAME_RING_PAGE_KB").ok();
+    let pages_env = std::env::var("SCARLETT_FRAME_RING_PAGES").ok();
+    let page_kb_env = std::env::var("SCARLETT_FRAME_RING_PAGE_KB").ok();
     let (cfg, warnings) = parse_frame_ring_config(pages_env.as_deref(), page_kb_env.as_deref());
     for w in warnings {
         tracing::warn!("hook: frame_ring ignoring {w}");
@@ -841,13 +841,13 @@ pub fn frame_ring(blake3_hex: &str, base: usize) {
     };
     if let Some(orig) = cfg.pages_clamped_from {
         tracing::warn!(
-            "hook: LARP_FRAME_RING_PAGES={orig} clamped to {} (8-bit packed transient quota ceiling is {FRAME_RING_MAX_PAGES}; floor is {FRAME_RING_MIN_PAGES})",
+            "hook: SCARLETT_FRAME_RING_PAGES={orig} clamped to {} (8-bit packed transient quota ceiling is {FRAME_RING_MAX_PAGES}; floor is {FRAME_RING_MIN_PAGES})",
             cfg.pages.unwrap_or(FRAME_RING_MAX_PAGES),
         );
     }
     if let Some(orig) = cfg.page_kb_adjusted_from {
         tracing::warn!(
-            "hook: LARP_FRAME_RING_PAGE_KB={orig} adjusted to {} KiB (64 KiB aligned, {FRAME_RING_MIN_PAGE_KB}..={FRAME_RING_MAX_PAGE_KB} KiB)",
+            "hook: SCARLETT_FRAME_RING_PAGE_KB={orig} adjusted to {} KiB (64 KiB aligned, {FRAME_RING_MIN_PAGE_KB}..={FRAME_RING_MAX_PAGE_KB} KiB)",
             cfg.page_bytes.unwrap_or(0) >> 10,
         );
     }
@@ -1220,7 +1220,7 @@ static PAGER_GLOBALS: std::sync::OnceLock<PagerGlobals> = std::sync::OnceLock::n
 
 static MIP_JOB_ALLOC_ORIG: AtomicUsize = AtomicUsize::new(0);
 
-/// Detour around `0x20CF700(free_bytes)` when `LARP_STREAM_POOL_12G=1`: clamps
+/// Detour around `0x20CF700(free_bytes)` when `SCARLETT_STREAM_POOL_12G=1`: clamps
 /// free bytes so `[job + 0x24]` never exceeds `0x7FFF` 64 KiB pages and
 /// `0x43C513D` (`shl eax, 0x10; movsxd rcx, eax`) can never overflow `i32`.
 extern "system" fn mip_job_alloc_clamped(free_bytes: u64, rdx: u64, r8: u64, r9: u64) -> usize {
@@ -1503,7 +1503,7 @@ pub fn stream_pager(blake3_hex: &str, base: usize, budget: Option<u64>) -> Resul
         if !matches {
             tracing::error!(
                 rva = format_args!("{:#x}", f.rva),
-                "hook: 0x20CF700 entry bytes mismatch; refusing LARP_STREAM_POOL_12G unlock"
+                "hook: 0x20CF700 entry bytes mismatch; refusing SCARLETT_STREAM_POOL_12G unlock"
             );
             larp_hle::pager::set_mip_job_clamp_installed(false);
         } else {
@@ -1520,13 +1520,13 @@ pub fn stream_pager(blake3_hex: &str, base: usize, budget: Option<u64>) -> Resul
                 Ok(()) => {
                     larp_hle::pager::set_mip_job_clamp_installed(true);
                     tracing::info!(
-                        "hook: mip_job_alloc at title+{:#x} detoured with mandatory 0x7FFF free-page clamp (LARP_STREAM_POOL_12G=1)",
+                        "hook: mip_job_alloc at title+{:#x} detoured with mandatory 0x7FFF free-page clamp (SCARLETT_STREAM_POOL_12G=1)",
                         f.rva
                     );
                 }
                 Err(e) => {
                     tracing::error!(
-                        "hook: mip_job_alloc at title+{:#x} detour failed ({e}); refusing LARP_STREAM_POOL_12G unlock",
+                        "hook: mip_job_alloc at title+{:#x} detour failed ({e}); refusing SCARLETT_STREAM_POOL_12G unlock",
                         f.rva
                     );
                     larp_hle::pager::set_mip_job_clamp_installed(false);
@@ -1683,7 +1683,7 @@ fn job_futex_enabled() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| {
         !matches!(
-            std::env::var("LARP_JOB_FUTEX").ok().as_deref().map(str::trim),
+            std::env::var("SCARLETT_JOB_FUTEX").ok().as_deref().map(str::trim),
             Some("0" | "false" | "off" | "no")
         )
     })
@@ -1764,7 +1764,7 @@ mod worker_events {
         tracing::warn!(
             value = if value.is_empty() { "event (default)" } else { value },
             reason,
-            "LARP_SYSDEP_WAIT_MODE: falling back to address waits"
+            "SCARLETT_SYSDEP_WAIT_MODE: falling back to address waits"
         );
         false
     }
@@ -1797,7 +1797,7 @@ mod worker_events {
         static INIT: std::sync::Once = std::sync::Once::new();
         INIT.call_once(|| {
             if requested(
-                std::env::var("LARP_SYSDEP_WAIT_MODE").ok().as_deref(),
+                std::env::var("SCARLETT_SYSDEP_WAIT_MODE").ok().as_deref(),
                 known,
                 super::job_futex_enabled(),
                 crate::thread_policy::linked_recheck_enabled(),
@@ -2093,7 +2093,7 @@ mod worker_events {
         fn startup_wait_mode_uses_environment_and_real_pair() {
             init(true);
             let event = requested(
-                std::env::var("LARP_SYSDEP_WAIT_MODE").ok().as_deref(),
+                std::env::var("SCARLETT_SYSDEP_WAIT_MODE").ok().as_deref(),
                 true,
                 super::super::job_futex_enabled(),
                 crate::thread_policy::linked_recheck_enabled(),
@@ -2130,10 +2130,10 @@ mod worker_events {
 
         #[test]
         fn startup_wait_mode_defaults_to_event_and_honors_opt_out() {
-            const CHILD: &str = "LARP_TEST_SYSDEP_WAIT_MODE_CHILD";
+            const CHILD: &str = "SCARLETT_TEST_SYSDEP_WAIT_MODE_CHILD";
             if let Ok(expect) = std::env::var(CHILD) {
                 init(true);
-                assert_eq!(active(), expect == "1", "LARP_SYSDEP_WAIT_MODE={:?}", std::env::var("LARP_SYSDEP_WAIT_MODE").ok());
+                assert_eq!(active(), expect == "1", "SCARLETT_SYSDEP_WAIT_MODE={:?}", std::env::var("SCARLETT_SYSDEP_WAIT_MODE").ok());
                 return;
             }
             let cases: &[(Option<&str>, &str)] = &[
@@ -2149,11 +2149,11 @@ mod worker_events {
                 let mut cmd = std::process::Command::new(std::env::current_exe().unwrap());
                 cmd.args(["--exact", std::thread::current().name().unwrap()])
                     .env(CHILD, expect)
-                    .env_remove("LARP_SYSDEP_WAIT_MODE")
-                    .env_remove("LARP_JOB_FUTEX")
-                    .env_remove("LARP_SYSDEP_LINKED_RECHECK");
+                    .env_remove("SCARLETT_SYSDEP_WAIT_MODE")
+                    .env_remove("SCARLETT_JOB_FUTEX")
+                    .env_remove("SCARLETT_SYSDEP_LINKED_RECHECK");
                 if let Some(mode) = mode {
-                    cmd.env("LARP_SYSDEP_WAIT_MODE", mode);
+                    cmd.env("SCARLETT_SYSDEP_WAIT_MODE", mode);
                 }
                 let out = cmd.output().unwrap();
                 assert!(
@@ -2500,9 +2500,9 @@ fn lock_shard_enabled() -> bool {
                 _ => None,
             }
         };
-        let on = parse_opt("LARP_LOCK_SHARD").or_else(|| parse_opt("W5-LOCK-SHARD")).unwrap_or(true);
+        let on = parse_opt("SCARLETT_LOCK_SHARD").or_else(|| parse_opt("W5-LOCK-SHARD")).unwrap_or(true);
         if on {
-            tracing::info!("global tables: 64-way sharded bind lock enabled (LARP_LOCK_SHARD=1)");
+            tracing::info!("global tables: 64-way sharded bind lock enabled (SCARLETT_LOCK_SHARD=1)");
         }
         on
     })
@@ -3273,7 +3273,7 @@ extern "system" fn fsr_render_size(fsr: usize, width: *mut i32, height: *mut i32
 
 /// Detours only `frame_upscaler_pick_mode` in the image at `base` so that
 /// Series S falls back from FidelityFX (7) to the title's own TAA2 (6)
-/// when no PC upscaler is active (`LARP_UPSCALER=off` or none ready).
+/// when no PC upscaler is active (`SCARLETT_UPSCALER=off` or none ready).
 pub fn upscaler_mode_pick_only(base: usize, mode: &larp_game::hooks::UpscalerMode) -> bool {
     if PICK_MODE.load(Ordering::Acquire) != 0 {
         return true;
@@ -3299,7 +3299,7 @@ pub fn upscaler_mode_pick_only(base: usize, mode: &larp_game::hooks::UpscalerMod
 }
 
 /// Detours the title's upscaler pick in the image at `base` so that the
-/// FidelityFX path is taken (`LARP_UPSCALER`), and that path's render size;
+/// FidelityFX path is taken (`SCARLETT_UPSCALER`), and that path's render size;
 /// false if not placed, which leaves the pick as it was. Call before the
 /// title runs.
 pub fn upscaler_mode(base: usize, mode: &larp_game::hooks::UpscalerMode) -> bool {
@@ -3311,7 +3311,7 @@ pub fn upscaler_mode(base: usize, mode: &larp_game::hooks::UpscalerMode) -> bool
     // `base`, and no title code runs yet.
     match unsafe { larp_loader::detour(base + f.rva, f.entry, f.rip_relative, entry, &FSR_RENDER_SIZE) } {
         Ok(()) => tracing::debug!(
-            "hook: frame_upscaler_fsr_render_size at title+{:#x} (LARP_UPSCALER): the settings' part of the output size",
+            "hook: frame_upscaler_fsr_render_size at title+{:#x} (SCARLETT_UPSCALER): the settings' part of the output size",
             f.rva
         ),
         Err(e) => {
@@ -3327,7 +3327,7 @@ pub fn upscaler_mode(base: usize, mode: &larp_game::hooks::UpscalerMode) -> bool
     match unsafe { larp_loader::detour(base + f.rva, f.entry, f.rip_relative, entry, &PICK_MODE) } {
         Ok(()) => {
             tracing::debug!(
-                "hook: frame_upscaler_pick_mode at title+{:#x} (LARP_UPSCALER): the FidelityFX path, answered by DLSS or FSR",
+                "hook: frame_upscaler_pick_mode at title+{:#x} (SCARLETT_UPSCALER): the FidelityFX path, answered by DLSS or FSR",
                 f.rva
             );
             // The frame reset last: a change of the settings while the
@@ -3339,7 +3339,7 @@ pub fn upscaler_mode(base: usize, mode: &larp_game::hooks::UpscalerMode) -> bool
                 Ok(()) => {
                     larp_hle::dlss::reset_hooked(base + mode.reset_request);
                     tracing::debug!(
-                        "hook: frame_reset_cb_output_render_size at title+{:#x} (LARP_UPSCALER): the settings' \
+                        "hook: frame_reset_cb_output_render_size at title+{:#x} (SCARLETT_UPSCALER): the settings' \
                          upscaler and render size taken at the title's frame reset",
                         f.rva
                     );
@@ -3640,7 +3640,7 @@ pub fn rain_height_range(blake3_hex: &str, base: usize) {
 /// Detours the title's settings apply and its settings manager's update
 /// in the image at `base`, if it is a build we have them for: the layer's
 /// settings (the settings file and the menu, `larp_hle::settings`,
-/// among them the frame-rate cap of `LARP_FRAME_RATE`) reach the title
+/// among them the frame-rate cap of `SCARLETT_FRAME_RATE`) reach the title
 /// at its own points. Call before the title runs, after the settings are
 /// loaded.
 pub fn settings(blake3_hex: &str, base: usize) {
@@ -3825,7 +3825,7 @@ pub fn first_person(blake3_hex: &str, base: usize) {
 /// Upstream community patch (GPL-3.0):
 /// removes the title's ~330 deg/s camera turn-rate clamp between two frames,
 /// which made the motion vectors of fast mouse flicks far too short and caused
-/// DLSS/XeSS/FG ghosting & breakup (`LARP_TURN_LIMIT=1` leaves the clamp in place).
+/// DLSS/XeSS/FG ghosting & breakup (`SCARLETT_TURN_LIMIT=1` leaves the clamp in place).
 /// Call before the title runs.
 pub fn turn_limit(blake3_hex: &str, base: usize) {
     let Some(l) = larp_game::hooks::hooks(blake3_hex).and_then(|h| h.turn_limit) else {
@@ -3833,10 +3833,10 @@ pub fn turn_limit(blake3_hex: &str, base: usize) {
         return;
     };
     if matches!(
-        std::env::var("LARP_TURN_LIMIT").ok().as_deref().map(str::trim),
+        std::env::var("SCARLETT_TURN_LIMIT").ok().as_deref().map(str::trim),
         Some("1" | "on" | "ON" | "true" | "TRUE" | "yes" | "YES")
     ) {
-        tracing::info!("hook: the title's limit on the camera's turn between frames is left (LARP_TURN_LIMIT=1)");
+        tracing::info!("hook: the title's limit on the camera's turn between frames is left (SCARLETT_TURN_LIMIT=1)");
         return;
     }
     // SAFETY: the table is for this exact image (its hash), mapped at `base`, and no title
@@ -4313,10 +4313,10 @@ mod tests {
 }
 
 // ---------------------------------------------------------------------------
-// Scarlett spinlock, MPMC job pop, and frameheap DIV-free hooks (`LARP_TTAS_SPINFIX` / `W5-TTAS-SPINFIX`)
+// Scarlett spinlock, MPMC job pop, and frameheap DIV-free hooks (`SCARLETT_TTAS_SPINFIX` / `W5-TTAS-SPINFIX`)
 // ---------------------------------------------------------------------------
 
-const TTAS_SPINFIX_OPT: &str = "LARP_TTAS_SPINFIX";
+const TTAS_SPINFIX_OPT: &str = "SCARLETT_TTAS_SPINFIX";
 const CS_FREE_OWNER: u64 = 0xFFFF_FFFF_0000_0000;
 const CS_TTAS_SPIN_CAP_DEFAULT: u32 = 1024;
 /// Calibrated default on Intel hybrid / 12th-gen+ P-cores where `PAUSE`
@@ -4341,7 +4341,7 @@ fn cs_ttas_spin_cap() -> (Option<u32>, u32) {
     static CAP: std::sync::OnceLock<(Option<u32>, u32)> = std::sync::OnceLock::new();
     *CAP.get_or_init(|| {
         resolve_cs_ttas_spin_cap(
-            std::env::var("LARP_TTAS_SPIN_CAP").ok().as_deref(),
+            std::env::var("SCARLETT_TTAS_SPIN_CAP").ok().as_deref(),
             larp_core::thread_policy::is_intel_long_pause_cpu(),
         )
     })
@@ -4375,7 +4375,7 @@ fn ttas_spinfix_enabled() -> bool {
                 _ => None,
             }
         };
-        parse_opt("LARP_TTAS_SPINFIX").or_else(|| parse_opt("W5-TTAS-SPINFIX")).unwrap_or(true)
+        parse_opt("SCARLETT_TTAS_SPINFIX").or_else(|| parse_opt("W5-TTAS-SPINFIX")).unwrap_or(true)
     })
 }
 
@@ -4772,7 +4772,7 @@ extern "system" fn frameheap_alloc_hook(
     }
 }
 
-/// Install the host spin fixes before recomp. Set `LARP_TTAS_SPINFIX=0` to opt out.
+/// Install the host spin fixes before recomp. Set `SCARLETT_TTAS_SPINFIX=0` to opt out.
 pub fn spin_fixes(blake3_hex: &str, base: usize) {
     if !ttas_spinfix_enabled() {
         return;
@@ -4886,13 +4886,13 @@ mod lc2_plus_ours_tests {
 
     #[test]
     fn disabled_futex_and_heap_fallback_forward_original_arguments() {
-        const CHILD: &str = "LARP_TEST_FALLBACK_CHILD";
+        const CHILD: &str = "SCARLETT_TEST_FALLBACK_CHILD";
         if std::env::var_os(CHILD).is_none() {
             let out = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", std::thread::current().name().unwrap()])
                 .env(CHILD, "1")
-                .env("LARP_JOB_FUTEX", "0")
-                .env("LARP_SYSDEP_WAIT_MODE", "event")
+                .env("SCARLETT_JOB_FUTEX", "0")
+                .env("SCARLETT_SYSDEP_WAIT_MODE", "event")
                 .output()
                 .unwrap();
             assert!(
@@ -4944,16 +4944,16 @@ mod lc2_plus_ours_tests {
     #[test]
     fn mode_one_respects_host_spin_ownership() {
         // Isolate process-global hooks and environment switches from other tests.
-        const CHILD: &str = "LARP_TEST_SPIN_CHILD";
+        const CHILD: &str = "SCARLETT_TEST_SPIN_CHILD";
         let Ok(mode) = std::env::var(CHILD) else {
             for enabled in ["1", "0"] {
                 let output = std::process::Command::new(std::env::current_exe().unwrap())
                     .args(["--exact", std::thread::current().name().unwrap()])
                     .env(CHILD, enabled)
-                    .env("LARP_RECOMP", "1")
-                    .env("LARP_RECOMP_SYNC", "1")
-                    .env("LARP_RECOMP_ALLOC", "1")
-                    .env("LARP_TTAS_SPINFIX", enabled)
+                    .env("SCARLETT_RECOMP", "1")
+                    .env("SCARLETT_RECOMP_SYNC", "1")
+                    .env("SCARLETT_RECOMP_ALLOC", "1")
+                    .env("SCARLETT_TTAS_SPINFIX", enabled)
                     .output()
                     .unwrap();
                 let stdout = String::from_utf8_lossy(&output.stdout);
@@ -5406,9 +5406,9 @@ mod range_allocator_tests {
         [(0xBC_03A6, 0xE8), (0xBC_03B0, 0xE8), (0xBC_03D5, 0xE8), (0xBC_03F4, 0xE8), (0xBC_041E, 0xE9)];
 
     #[test]
-    #[ignore = "requires LARP_TEST_SCARLETT_EXE pointing to the retail Scarlett PE binary"]
+    #[ignore = "requires SCARLETT_TEST_SCARLETT_EXE pointing to the retail Scarlett PE binary"]
     fn every_step_slot_ensure_locks_takes_the_same_lock_the_detour_holds() {
-        let exe = std::env::var("LARP_TEST_SCARLETT_EXE").expect("set LARP_TEST_SCARLETT_EXE");
+        let exe = std::env::var("SCARLETT_TEST_SCARLETT_EXE").expect("set SCARLETT_TEST_SCARLETT_EXE");
         let image = std::fs::read(exe).expect("read the PE image");
         assert_eq!(blake3::hash(&image).to_hex().as_str(), RETAIL_BUILD);
         let info = larp_pe::ImageInfo::parse(&image).expect("parse the PE image");
@@ -5495,7 +5495,7 @@ mod sysdep_linked_recheck_tests {
     fn sleeper(linked: &Pool) -> (Pool, Worker) {
         assert!(
             job_futex_enabled() && linked_recheck_enabled(),
-            "run with LARP_JOB_FUTEX and LARP_SYSDEP_LINKED_RECHECK unset or 1"
+            "run with SCARLETT_JOB_FUTEX and SCARLETT_SYSDEP_LINKED_RECHECK unset or 1"
         );
         let local = Pool::new(1);
         local.link_to(Some(linked));
@@ -5542,7 +5542,7 @@ mod sysdep_linked_recheck_tests {
         // Intel hybrid / 12th+ gen defaults to 512.
         assert_eq!(resolve_cs_ttas_spin_cap(None, true), (None, CS_TTAS_SPIN_CAP_INTEL_DEFAULT));
         assert_eq!(CS_TTAS_SPIN_CAP_INTEL_DEFAULT, 512);
-        // Explicit LARP_TTAS_SPIN_CAP overrides both.
+        // Explicit SCARLETT_TTAS_SPIN_CAP overrides both.
         assert_eq!(resolve_cs_ttas_spin_cap(Some("1024"), true), (Some(1024), 512));
         assert_eq!(resolve_cs_ttas_spin_cap(Some(" 256 "), false), (Some(256), 1024));
         assert_eq!(resolve_cs_ttas_spin_cap(Some("0"), true), (Some(0), 512));

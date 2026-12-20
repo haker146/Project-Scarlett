@@ -54,9 +54,9 @@ const TELEMETRY: u8 = 4;
 
 fn flag_bits(set: impl Fn(&str) -> bool) -> u8 {
     [
-        ("LARP_FLICKER_RECORDER", RECORDER),
-        ("LARP_FLICKER_MARKER", MARKER),
-        ("LARP_QA_TELEMETRY", TELEMETRY),
+        ("SCARLETT_FLICKER_RECORDER", RECORDER),
+        ("SCARLETT_FLICKER_MARKER", MARKER),
+        ("SCARLETT_QA_TELEMETRY", TELEMETRY),
     ]
     .into_iter()
     .filter(|(name, _)| set(name))
@@ -624,7 +624,7 @@ pub(crate) fn force_barrier_flush() -> bool {
     static FORCE: OnceLock<bool> = OnceLock::new();
     enabled()
         && *FORCE.get_or_init(|| {
-            std::env::var_os("LARP_FLICKER_BARRIER_FLUSH").is_some_and(|s| s == "1")
+            std::env::var_os("SCARLETT_FLICKER_BARRIER_FLUSH").is_some_and(|s| s == "1")
         })
 }
 
@@ -945,9 +945,9 @@ mod tests {
     fn every_flag_off_is_a_zero_mask_and_each_flag_sets_its_own_bit() {
         assert_eq!(flag_bits(|_| false), 0);
         for (name, bit) in [
-            ("LARP_FLICKER_RECORDER", RECORDER),
-            ("LARP_FLICKER_MARKER", MARKER),
-            ("LARP_QA_TELEMETRY", TELEMETRY),
+            ("SCARLETT_FLICKER_RECORDER", RECORDER),
+            ("SCARLETT_FLICKER_MARKER", MARKER),
+            ("SCARLETT_QA_TELEMETRY", TELEMETRY),
         ] {
             assert_eq!(flag_bits(|n| n == name), bit, "{name}");
         }

@@ -49,8 +49,8 @@ pub(in crate::modules) fn title_policy(rva: usize, requested: i32) -> Option<Mix
     if rva != TITLE_MIX_WORKER || requested != THREAD_PRIORITY_TIME_CRITICAL {
         return None;
     }
-    let priority = std::env::var("LARP_AUDIO_PRIO").ok();
-    let demote = std::env::var("LARP_AUDIO_MIXER_DEMOTE").ok();
+    let priority = std::env::var("SCARLETT_AUDIO_PRIO").ok();
+    let demote = std::env::var("SCARLETT_AUDIO_MIXER_DEMOTE").ok();
     mixer_policy(rva, requested, priority.as_deref(), demote.as_deref())
 }
 

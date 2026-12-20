@@ -29,7 +29,7 @@ use windows::Win32::Graphics::Dxgi::{CreateDXGIFactory2, DXGI_CREATE_FACTORY_FLA
 /// Distinct 16x-promoted forms of the anisotropic entries in [`TITLE`]
 /// (`TITLE[10]`, `TITLE[14]`, `TITLE[16]`/`TITLE[17]`, `TITLE[18]`), primed
 /// immediately after [`TITLE`] at places `27..31` only when opt-in
-/// `LARP_ANISO_16=1` is latched for this run. Assigning separate places isolates
+/// `SCARLETT_ANISO_16=1` is latched for this run. Assigning separate places isolates
 /// promoted blobs from default-off blobs (affected pipelines recompile once on
 /// first opt-in run, then hit cache with zero per-run fallback). Append only.
 const TITLE_ANISO16: [Words; 4] = [
@@ -66,7 +66,7 @@ pub(crate) fn parse_aniso16(value: Option<&str>) -> bool {
 
 pub(crate) fn aniso16_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| parse_aniso16(std::env::var("LARP_ANISO_16").ok().as_deref()))
+    *ON.get_or_init(|| parse_aniso16(std::env::var("SCARLETT_ANISO_16").ok().as_deref()))
 }
 
 pub(super) fn seed_samplers(prime_aniso16: bool) -> Vec<Words> {
@@ -168,6 +168,7 @@ thread_local! {
 /// Whether a name [`places`] made on this thread since the last call holds
 /// this run's own number: its blob is never read in a later run, which must
 /// not pass the pipeline over for it (`super::manifest`).
+#[allow(dead_code)]
 pub(crate) fn take_run_own() -> bool {
     RUN_OWN.replace(false)
 }
@@ -176,6 +177,7 @@ pub(crate) fn take_run_own() -> bool {
 /// pipelines' warm manifest (`super::manifest`): nothing where the order does
 /// not matter, the places of [`TITLE`] when [`prime`] made it whole, or this
 /// run's own places when it refused one.
+#[allow(dead_code)]
 pub(crate) fn identity() -> &'static [u8] {
     let Some(made) = MADE.get() else {
         return b"unordered";

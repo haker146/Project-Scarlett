@@ -608,31 +608,31 @@ impl LmbConfig {
         }
         const HELPFUL_OVERRIDES: &[(&str, &str)] = &[
             (
-                "LARP_TEXTURE_BIAS",
-                "# IN CASE YOU'RE EXPERIENCING FLICKER WITH RR, UNCOMMENT THIS:\n# LARP_TEXTURE_BIAS = \"nvidia\"\n",
+                "SCARLETT_TEXTURE_BIAS",
+                "# IN CASE YOU'RE EXPERIENCING FLICKER WITH RR, UNCOMMENT THIS:\n# SCARLETT_TEXTURE_BIAS = \"nvidia\"\n",
             ),
             (
-                "LARP_DLSS_RR_PRESET",
-                "# LARP_DLSS_RR_PRESET = \"d\"       # try \"d\" or \"e\" if default RR model shimmers\n",
+                "SCARLETT_DLSS_RR_PRESET",
+                "# SCARLETT_DLSS_RR_PRESET = \"d\"       # try \"d\" or \"e\" if default RR model shimmers\n",
             ),
             (
-                "LARP_RR_HIT_DISTANCE",
-                "# LARP_RR_HIT_DISTANCE = \"0\"      # disables reflection hit-distance guide for RR\n",
+                "SCARLETT_RR_HIT_DISTANCE",
+                "# SCARLETT_RR_HIT_DISTANCE = \"0\"      # disables reflection hit-distance guide for RR\n",
             ),
             (
-                "LARP_DLSS_JITTER_32",
-                "# LARP_DLSS_JITTER_32 = \"0\"       # disables 32-phase jitter if distant lights shimmer\n",
+                "SCARLETT_DLSS_JITTER_32",
+                "# SCARLETT_DLSS_JITTER_32 = \"0\"       # disables 32-phase jitter if distant lights shimmer\n",
             ),
             (
-                "LARP_OVERLAY_LEGACY",
-                "# LARP_OVERLAY_LEGACY = \"1\"       # classic compact FPS counter (or press Shift+F9 in-game)\n",
+                "SCARLETT_OVERLAY_LEGACY",
+                "# SCARLETT_OVERLAY_LEGACY = \"1\"       # classic compact FPS counter (or press Shift+F9 in-game)\n",
             ),
             (
-                "LARP_PREWARM_TIER",
-                "# LARP_PREWARM_TIER = \"fast\"      # faster boot once cache is warm\n",
+                "SCARLETT_PREWARM_TIER",
+                "# SCARLETT_PREWARM_TIER = \"fast\"      # faster boot once cache is warm\n",
             ),
         ];
-        if !copy.overrides.contains_key("LARP_TEXTURE_BIAS") {
+        if !copy.overrides.contains_key("SCARLETT_TEXTURE_BIAS") {
             out.push_str(HELPFUL_OVERRIDES[0].1);
         }
         let missing_helpful: Vec<&str> = HELPFUL_OVERRIDES[1..]
@@ -941,7 +941,7 @@ impl LmbConfig {
         }
     }
 
-    /// Compute deduplicated `LARP_OWNED` addon IDs from `[addons]`.
+    /// Compute deduplicated `SCARLETT_OWNED` addon IDs from `[addons]`.
     pub fn owned_addon_ids(&self) -> Vec<String> {
         let mut out = Vec::new();
         let mut push = |id: &str| {
@@ -1853,7 +1853,7 @@ mod tests {
         cfg.meta.setup_done = true;
         cfg.addons.ultimate_edition = true;
         cfg.addons.extra_ids = vec!["9PN4LLBR8RCH".into(), "ABCD1234".into()];
-        cfg.overrides.insert("LARP_DEBUG".into(), "1".into());
+        cfg.overrides.insert("SCARLETT_DEBUG".into(), "1".into());
         cfg.controls.bindings.insert("Y".into(), "F".into());
 
         let text = cfg.serialize();
@@ -2261,9 +2261,9 @@ future_ui_flag = \"keep\"\n";
         let out = cfg.serialize();
         assert!(out.contains("rr_rt_blend = \"off\""));
         assert!(out.contains("# IN CASE YOU'RE EXPERIENCING FLICKER WITH RR, UNCOMMENT THIS:"));
-        assert!(out.contains("# LARP_TEXTURE_BIAS = \"nvidia\""));
-        assert!(out.contains("# LARP_DLSS_RR_PRESET = \"d\""));
-        assert!(out.contains("# LARP_PREWARM_TIER = \"fast\""));
+        assert!(out.contains("# SCARLETT_TEXTURE_BIAS = \"nvidia\""));
+        assert!(out.contains("# SCARLETT_DLSS_RR_PRESET = \"d\""));
+        assert!(out.contains("# SCARLETT_PREWARM_TIER = \"fast\""));
         assert_eq!(LmbConfig::parse(&out).unwrap(), cfg);
 
         for preset in PRESET_NAMES {
@@ -2273,11 +2273,11 @@ future_ui_flag = \"keep\"\n";
         }
 
         cfg.overrides
-            .insert("LARP_TEXTURE_BIAS".into(), "nvidia".into());
+            .insert("SCARLETT_TEXTURE_BIAS".into(), "nvidia".into());
         let with_bias = cfg.serialize();
-        assert!(with_bias.contains("LARP_TEXTURE_BIAS = \"nvidia\"\n"));
-        assert!(!with_bias.contains("# LARP_TEXTURE_BIAS = \"nvidia\""));
-        assert!(with_bias.contains("# LARP_DLSS_RR_PRESET = \"d\""));
+        assert!(with_bias.contains("SCARLETT_TEXTURE_BIAS = \"nvidia\"\n"));
+        assert!(!with_bias.contains("# SCARLETT_TEXTURE_BIAS = \"nvidia\""));
+        assert!(with_bias.contains("# SCARLETT_DLSS_RR_PRESET = \"d\""));
         assert_eq!(LmbConfig::parse(&with_bias).unwrap(), cfg);
     }
 }

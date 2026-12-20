@@ -8,10 +8,10 @@
 //! code does read, and adds to the array pointer) is set to 0.
 //!
 //! Optional staged transactional optimizations (both **default OFF** `0`):
-//! - `LARP_TLS_ELIDE=1`: elides provably dead MSVC `__dyn_tls_on_demand_init`
+//! - `SCARLETT_TLS_ELIDE=1`: elides provably dead MSVC `__dyn_tls_on_demand_init`
 //!   guards (requiring both GPR and arithmetic `EFLAGS` liveness proofs and
 //!   matching CRT `__dyn_tls_init` in the image's TLS callback table).
-//! - `LARP_TLS_KEEP_INDEX=1`: keeps `_tls_index` at the OS-assigned `index`
+//! - `SCARLETT_TLS_KEEP_INDEX=1`: keeps `_tls_index` at the OS-assigned `index`
 //!   across all executable sections iff whole-function dataflow proves no TLS
 //!   array base register escapes via copy, spill, or unresolved control flow;
 //!   otherwise rolls back globally to the zero-index plan before committing.
@@ -59,16 +59,16 @@ fn env_default_on(name: &str) -> bool {
     )
 }
 
-/// Whether `LARP_TLS_ELIDE` is enabled (default ON; `=0` disables).
+/// Whether `SCARLETT_TLS_ELIDE` is enabled (default ON; `=0` disables).
 pub(crate) fn elide_enabled() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| env_default_on("LARP_TLS_ELIDE"))
+    *ON.get_or_init(|| env_default_on("SCARLETT_TLS_ELIDE"))
 }
 
-/// Whether `LARP_TLS_KEEP_INDEX` is enabled (default ON; `=0` disables).
+/// Whether `SCARLETT_TLS_KEEP_INDEX` is enabled (default ON; `=0` disables).
 pub(crate) fn keep_index_enabled() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| env_default_on("LARP_TLS_KEEP_INDEX"))
+    *ON.get_or_init(|| env_default_on("SCARLETT_TLS_KEEP_INDEX"))
 }
 
 /// Default-OFF env parser (disabled unless explicitly set to `1`/`true`/`on`/`yes`).
@@ -79,14 +79,14 @@ fn env_default_off(name: &str) -> bool {
     )
 }
 
-/// Whether `LARP_TLS_LEGACY_47118ED` is enabled (default OFF; `=1` restores the
+/// Whether `SCARLETT_TLS_LEGACY_47118ED` is enabled (default OFF; `=1` restores the
 /// conservative 47118ed 21,012-thunk matcher for A/B comparison).
 pub(crate) fn legacy_47118ed_enabled() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| env_default_off("LARP_TLS_LEGACY_47118ED"))
+    *ON.get_or_init(|| env_default_off("SCARLETT_TLS_LEGACY_47118ED"))
 }
 
-/// The verified CRT `__dyn_tls_init` callback RVA recorded when `LARP_TLS_ELIDE=1`
+/// The verified CRT `__dyn_tls_init` callback RVA recorded when `SCARLETT_TLS_ELIDE=1`
 /// actively elided guards; `None` when elision is off or no matching callback exists.
 pub(crate) fn dyn_tls_init_target_rva() -> Option<u32> {
     let rva = DYN_TLS_INIT_TARGET_RVA.load(Ordering::Acquire);
@@ -421,12 +421,12 @@ pub(crate) unsafe fn redirect(base: usize, info: &ImageInfo) -> Result<usize> {
         tracing::info!(
             index,
             patched,
-            "static TLS: redirected (LARP_TLS_ELIDE=0, LARP_TLS_KEEP_INDEX=0)"
+            "static TLS: redirected (SCARLETT_TLS_ELIDE=0, SCARLETT_TLS_KEEP_INDEX=0)"
         );
         return Ok(patched);
     }
 
-    // Staged two-phase transactional path when either `LARP_TLS_ELIDE=1` or `LARP_TLS_KEEP_INDEX=1`.
+    // Staged two-phase transactional path when either `SCARLETT_TLS_ELIDE=1` or `SCARLETT_TLS_KEEP_INDEX=1`.
     let tls_idx_rva = (index_at as usize).wrapping_sub(base);
     let (pdata_funcs, chained_pdata) = read_pdata_funcs(base, info);
     let exec_sections: Vec<_> = info
@@ -504,7 +504,7 @@ pub(crate) unsafe fn redirect(base: usize, info: &ImageInfo) -> Result<usize> {
         total_pages,
         cow_saved_kb = (total_pages - dirty_pages) * (CODE_PAGE >> 10),
         legacy_47118ed,
-        "static TLS: staged transactional commit (LARP_TLS_ELIDE={}, LARP_TLS_KEEP_INDEX={}, LARP_TLS_LEGACY_47118ED={})",
+        "static TLS: staged transactional commit (SCARLETT_TLS_ELIDE={}, SCARLETT_TLS_KEEP_INDEX={}, SCARLETT_TLS_LEGACY_47118ED={})",
         u8::from(elide_on),
         u8::from(planned.keep_idx_active),
         u8::from(legacy_47118ed),
@@ -1941,7 +1941,7 @@ impl<'a> KeepIdxEnv<'a> {
     }
 }
 
-/// Whole-section `.pdata` + `iced-x86` dataflow pass for `LARP_TLS_KEEP_INDEX=1`.
+/// Whole-section `.pdata` + `iced-x86` dataflow pass for `SCARLETT_TLS_KEEP_INDEX=1`.
 ///
 /// Guarantees zero double-indexing (`array[2 * index]`) and zero wrong-slot (`array[0]`) reads
 /// via a sound three-phase proof with per-unit zero-pinning fallback:
@@ -3845,10 +3845,10 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "requires LARP_TEST_SCARLETT_EXE pointing to a real Scarlett PE binary"]
+    #[ignore = "requires SCARLETT_TEST_SCARLETT_EXE pointing to a real Scarlett PE binary"]
     fn keep_index_verifies_real_pe_image_when_env_set() {
-        let exe_path = std::env::var("LARP_TEST_SCARLETT_EXE")
-            .expect("set LARP_TEST_SCARLETT_EXE to run this test");
+        let exe_path = std::env::var("SCARLETT_TEST_SCARLETT_EXE")
+            .expect("set SCARLETT_TEST_SCARLETT_EXE to run this test");
         let pe = std::fs::read(&exe_path).expect("read PE image");
         let info = ImageInfo::parse(&pe).expect("parse PE ImageInfo");
         let tls = info.tls.as_ref().expect("image must have TLS directory");

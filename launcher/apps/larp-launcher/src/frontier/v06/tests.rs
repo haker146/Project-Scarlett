@@ -134,7 +134,7 @@ fn compare(l: &Legacy, c: &Case) -> Result<()> {
     let mut selected = find_mfg(
         &root,
         host.local.as_deref(),
-        got.get("LARP_MFG_UNLOCKER_DLL").map(String::as_str),
+        got.get("SCARLETT_MFG_UNLOCKER_DLL").map(String::as_str),
     )
     .unwrap_or_default()
     .to_string_lossy()
@@ -160,7 +160,7 @@ fn compare(l: &Legacy, c: &Case) -> Result<()> {
     let mut expected = c.expected.clone();
     if c.case == "screen-1920x1200" {
         // v0.7 clamps 16:10 match_monitor (1920x1200 -> 1920x1080) instead of exporting 1920x1200.
-        expected.remove("LARP_RESOLUTION");
+        expected.remove("SCARLETT_RESOLUTION");
     }
     for key in got.keys().chain(expected.keys()) {
         ensure!(
@@ -271,13 +271,13 @@ fn intel_core_placement_respects_declared_and_effective_values() -> Result<()> {
         let opt = launch_options(&Ini::decode(options.as_bytes())?);
         let host = Host {
             intel_hybrid: hybrid,
-            inherited: Map::from([("LARP_CORES".into(), shell.into())]),
+            inherited: Map::from([("SCARLETT_CORES".into(), shell.into())]),
             ..Host::default()
         };
         let env = overrides(&Ini::decode(ini.as_bytes())?);
         let (vars, _) = scoped_env(dir.path(), &l, &opt, &Map::new(), &env, &host)?;
         assert_eq!(
-            vars.get("LARP_CORES").map(String::as_str),
+            vars.get("SCARLETT_CORES").map(String::as_str),
             want,
             "hybrid={hybrid} {options:?} {shell:?} {ini:?}"
         );
@@ -324,15 +324,15 @@ fn intel_core_placement_respects_declared_and_effective_values() -> Result<()> {
         "larp_cores = title",
         Some("title"),
     )?;
-    test(true, "cpu_cores=title", "free", "LARP_CORES=", None)?;
+    test(true, "cpu_cores=title", "free", "SCARLETT_CORES=", None)?;
     test(
         true,
         "cpu_cores=fast",
         "title",
-        "LARP_CORES=fast\nlarp_cores =",
+        "SCARLETT_CORES=fast\nlarp_cores =",
         None,
     )?;
-    test(true, "", "title", "LARP_CORES=fast", Some("fast"))?;
+    test(true, "", "title", "SCARLETT_CORES=fast", Some("fast"))?;
     Ok(())
 }
 
@@ -348,7 +348,7 @@ fn lpe_hybrids_leave_default_core_placement_to_the_engine() -> Result<()> {
             ..Host::default()
         };
         let (vars, _) = scoped_env(dir.path(), &l, &opt, &Map::new(), &Map::new(), &host)?;
-        Ok(vars.get("LARP_CORES").cloned())
+        Ok(vars.get("SCARLETT_CORES").cloned())
     };
     for lpe_cores in [2, 4] {
         for options in ["", "cpu_cores=default", "cpu_cores=fast"] {
@@ -409,14 +409,14 @@ fn auto_requires_a_file_inside_mfg() -> Result<()> {
         &mut out,
         &Mfg::detect(dir.path(), "auto", &Map::new(), &Host::default()),
     );
-    assert!(!out.contains_key("LARP_MFG_UNLOCKER"));
+    assert!(!out.contains_key("SCARLETT_MFG_UNLOCKER"));
     fs::write(dir.path().join("bin/mfg/MFGUnlocker.dll"), [])?;
     options(
         &o,
         &mut out,
         &Mfg::detect(dir.path(), "auto", &Map::new(), &Host::default()),
     );
-    assert_eq!(out["LARP_MFG_UNLOCKER"], "1");
+    assert_eq!(out["SCARLETT_MFG_UNLOCKER"], "1");
     Ok(())
 }
 
@@ -424,7 +424,7 @@ fn auto_requires_a_file_inside_mfg() -> Result<()> {
 fn inherited_disabled_survives_auto() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let l = legacy::load_for(legacy::V06)?;
-    let mut out = Map::from([("LARP_MFG_UNLOCKER".into(), "off".into())]);
+    let mut out = Map::from([("SCARLETT_MFG_UNLOCKER".into(), "off".into())]);
     fs::create_dir_all(dir.path().join("mfg"))?;
     fs::write(dir.path().join("mfg/winmm.dll"), [])?;
     let host = Host {
@@ -436,7 +436,7 @@ fn inherited_disabled_survives_auto() -> Result<()> {
         &mut out,
         &Mfg::detect(dir.path(), "auto", &Map::new(), &host),
     );
-    assert_eq!(out["LARP_MFG_UNLOCKER"], "off");
+    assert_eq!(out["SCARLETT_MFG_UNLOCKER"], "off");
     Ok(())
 }
 
@@ -457,7 +457,7 @@ fn explicit_runtime_dir_is_authoritative() -> Result<()> {
     assert!(streamline(root, &Map::new()));
     assert!(!streamline(
         root,
-        &Map::from([("LARP_STREAMLINE_DIR".into(), "absent".into())])
+        &Map::from([("SCARLETT_STREAMLINE_DIR".into(), "absent".into())])
     ));
     Ok(())
 }
@@ -483,8 +483,8 @@ fn runtime_keyset_and_nullable_tune() -> Result<()> {
     assert!(!l.plan.paths.contains_key(SHADER_REPLACE));
     assert_eq!(l.plan.options["shader_replace"][0], "auto");
     assert_eq!(l.plan.defaults.len(), 75);
-    assert!(l.plan.inherit.iter().any(|k| k == "LARP_TEXTURE_BIAS"));
-    assert_eq!(l.plan.defaults["LARP_TEXTURE_BIAS"], "auto");
+    assert!(l.plan.inherit.iter().any(|k| k == "SCARLETT_TEXTURE_BIAS"));
+    assert_eq!(l.plan.defaults["SCARLETT_TEXTURE_BIAS"], "auto");
     assert_eq!(l.catalog.get("resolution")?.default, "default");
     assert!(
         l.catalog
@@ -492,40 +492,40 @@ fn runtime_keyset_and_nullable_tune() -> Result<()> {
             .domain
             .accepts(&"5120x2160".into())
     );
-    for (key, value) in [("LARP_CARD_CLOCK", "0"), ("LARP_XMEM_LAZY_COMMIT", "1")] {
+    for (key, value) in [("SCARLETT_CARD_CLOCK", "0"), ("SCARLETT_XMEM_LAZY_COMMIT", "1")] {
         assert!(l.plan.inherit.iter().any(|k| k == key));
         assert_eq!(l.plan.defaults[key], value);
     }
-    assert_eq!(l.plan.defaults["LARP_DEEP_BARRIERS"], "0");
-    assert_eq!(l.plan.defaults["LARP_SMT_POLICY"], "prio");
-    assert_eq!(l.plan.defaults["LARP_LIGHTING_SPLIT_4WAY"], "1");
-    assert_eq!(l.plan.defaults["LARP_NATIVE_FENCE_WAIT"], "0");
-    assert_eq!(l.plan.defaults["LARP_FILL_AT_CLOSE"], "0");
+    assert_eq!(l.plan.defaults["SCARLETT_DEEP_BARRIERS"], "0");
+    assert_eq!(l.plan.defaults["SCARLETT_SMT_POLICY"], "prio");
+    assert_eq!(l.plan.defaults["SCARLETT_LIGHTING_SPLIT_4WAY"], "1");
+    assert_eq!(l.plan.defaults["SCARLETT_NATIVE_FENCE_WAIT"], "0");
+    assert_eq!(l.plan.defaults["SCARLETT_FILL_AT_CLOSE"], "0");
     assert_eq!(l.catalog.get("frame_cap")?.codec, "shown_fps");
     assert_eq!(l.catalog.get("overlay_style")?.default, "quick");
-    assert_eq!(l.plan.defaults["LARP_READONLY_EXTENT_CACHE"], "0");
+    assert_eq!(l.plan.defaults["SCARLETT_READONLY_EXTENT_CACHE"], "0");
     assert_eq!(l.plan.options["low_memory"][0], "off");
     assert!(!l.plan.computed.contains_key("memory_saver"));
     for name in [
-        "LARP_FRAME_CAP",
-        "LARP_CORES",
-        "LARP_RECORDER_WORKERS",
-        "LARP_SUBRENDER_WORKERS",
-        "LARP_INFLATE_CACHE_MB",
-        "LARP_ASYNC_RESIDENT",
-        "LARP_RAM_TRIM",
-        "LARP_STACKS_AT_KILL",
-        "LARP_TITLE_WATCHDOG",
-        "LARP_FIXUP_MISS_REPORT",
-        "LARP_DESC_WAIT_ON_ADDR",
+        "SCARLETT_FRAME_CAP",
+        "SCARLETT_CORES",
+        "SCARLETT_RECORDER_WORKERS",
+        "SCARLETT_SUBRENDER_WORKERS",
+        "SCARLETT_INFLATE_CACHE_MB",
+        "SCARLETT_ASYNC_RESIDENT",
+        "SCARLETT_RAM_TRIM",
+        "SCARLETT_STACKS_AT_KILL",
+        "SCARLETT_TITLE_WATCHDOG",
+        "SCARLETT_FIXUP_MISS_REPORT",
+        "SCARLETT_DESC_WAIT_ON_ADDR",
     ] {
         assert!(l.plan.inherit.iter().any(|k| k == name));
         assert!(!l.plan.defaults.contains_key(name));
     }
     for name in [
-        "LARP_KEEP_DRAWN_PIPELINES",
+        "SCARLETT_KEEP_DRAWN_PIPELINES",
         "LARP_SHADER_DENSE_USER_DATA",
-        "LARP_JOIN_WAKE",
+        "SCARLETT_JOIN_WAKE",
     ] {
         assert!(l.plan.inherit.iter().any(|k| k == name));
         assert_eq!(l.plan.defaults[name], "1");
@@ -540,7 +540,7 @@ fn runtime_keyset_and_nullable_tune() -> Result<()> {
 fn desc_wait_on_addr_uses_engine_default_and_honors_explicit_overrides() -> Result<()> {
     let d = tempfile::tempdir()?;
     let l = legacy::load()?;
-    let key = "LARP_DESC_WAIT_ON_ADDR";
+    let key = "SCARLETT_DESC_WAIT_ON_ADDR";
 
     // Unset -> omitted so the engine R3 default (true) takes effect.
     let mut host = Host::default();
@@ -585,7 +585,7 @@ fn desc_wait_on_addr_uses_engine_default_and_honors_explicit_overrides() -> Resu
 fn fixup_miss_reporting_is_inherited_only_when_set() -> Result<()> {
     let d = tempfile::tempdir()?;
     let l = legacy::load()?;
-    let key = "LARP_FIXUP_MISS_REPORT";
+    let key = "SCARLETT_FIXUP_MISS_REPORT";
     let mut host = Host::default();
     let vars = |host: &Host| {
         scoped_env(
@@ -609,8 +609,8 @@ fn card_clock_and_lazy_commit_apply_env_ini_after_shell() -> Result<()> {
     let l = legacy::load()?;
     let settings = |clock: &str, lazy: &str| {
         Map::<String>::from([
-            ("LARP_CARD_CLOCK".into(), clock.into()),
-            ("LARP_XMEM_LAZY_COMMIT".into(), lazy.into()),
+            ("SCARLETT_CARD_CLOCK".into(), clock.into()),
+            ("SCARLETT_XMEM_LAZY_COMMIT".into(), lazy.into()),
         ])
     };
     let host = Host {
@@ -657,8 +657,8 @@ fn missing_xess_runtime_uses_standard_backend() -> Result<()> {
         &Map::new(),
         &Host::default(),
     )?;
-    assert!(!out.contains_key("LARP_XESS_FG"));
-    assert_eq!(out["LARP_FG_BACKEND"], "streamline");
+    assert!(!out.contains_key("SCARLETT_XESS_FG"));
+    assert_eq!(out["SCARLETT_FG_BACKEND"], "streamline");
     Ok(())
 }
 
@@ -674,33 +674,33 @@ fn launcher_prewarm_respects_frontier_precedence() -> Result<()> {
         let mut host = Host::default();
         if !shell.is_empty() {
             host.inherited
-                .insert("LARP_PREWARM_TIER".into(), shell.into());
+                .insert("SCARLETT_PREWARM_TIER".into(), shell.into());
         }
         let env = overrides(&Ini::decode(ini.as_bytes())?);
         let (out, _) = scoped_env(dir.path(), &l, &o, &Map::new(), &env, &host)?;
-        assert!(!out.contains_key("LARP_LAUNCHER_PREWARM_TIER"));
-        Ok(out.get("LARP_PREWARM_TIER").cloned())
+        assert!(!out.contains_key("SCARLETT_LAUNCHER_PREWARM_TIER"));
+        Ok(out.get("SCARLETT_PREWARM_TIER").cloned())
     };
     assert_eq!(tier("", "", "")?.as_deref(), Some("full"));
     assert_eq!(tier("", "essential", "")?.as_deref(), Some("essential"));
     assert_eq!(tier("unknown", "", "")?.as_deref(), Some("full"));
     assert_eq!(tier("essential", "full", "")?.as_deref(), Some("essential"));
     assert_eq!(
-        tier("full", "", "LARP_PREWARM_TIER=essential")?.as_deref(),
+        tier("full", "", "SCARLETT_PREWARM_TIER=essential")?.as_deref(),
         Some("essential")
     );
     assert_eq!(
-        tier("essential", "", "LARP_PREWARM_TIER=full")?.as_deref(),
+        tier("essential", "", "SCARLETT_PREWARM_TIER=full")?.as_deref(),
         Some("full")
     );
-    assert_eq!(tier("essential", "", "LARP_PREWARM_TIER=")?, None);
+    assert_eq!(tier("essential", "", "SCARLETT_PREWARM_TIER=")?, None);
     Ok(())
 }
 
 #[test]
 fn heatwave_precedence() -> Result<()> {
     let dir = tempfile::tempdir()?;
-    let key = "LARP_SKIP_PIPELINES";
+    let key = "SCARLETT_SKIP_PIPELINES";
     let trio = "0ae87df57872cddb,a9f81cb27f8acf70,731a39171b568298";
     let l = legacy::load()?;
     let run = |choice: &str, shell: &str, ini: &str| -> Result<Map<String>> {
@@ -719,7 +719,7 @@ fn heatwave_precedence() -> Result<()> {
     assert!(!run("", "", "")?.contains_key(key));
     assert_eq!(run("off", "", "")?[key], trio);
     assert_eq!(
-        run("off", "", "LARP_SKIP_PIPELINES = 1111222233334444")?[key],
+        run("off", "", "SCARLETT_SKIP_PIPELINES = 1111222233334444")?[key],
         format!("1111222233334444,{trio}")
     );
     assert_eq!(
@@ -730,7 +730,7 @@ fn heatwave_precedence() -> Result<()> {
         )?[key],
         "aaaa222233334444,0ae87df57872cddb,bbbb222233334444,a9f81cb27f8acf70,731a39171b568298"
     );
-    assert!(!run("off", trio, "LARP_SKIP_PIPELINES =")?.contains_key(key));
+    assert!(!run("off", trio, "SCARLETT_SKIP_PIPELINES =")?.contains_key(key));
     Ok(())
 }
 
@@ -742,7 +742,7 @@ fn rtx40_auto_requests_mfg_without_claiming_a_verified_dll() -> Result<()> {
     let mut host = Host::default();
     host.gpu.gpu = Some("NVIDIA GeForce RTX 4070 Ti".into());
     let mut opt = Map::from([("mfg_unlocker".into(), "auto".into())]);
-    let key = "LARP_MFG_UNLOCKER";
+    let key = "SCARLETT_MFG_UNLOCKER";
     let env = Map::new();
     let mfg = Mfg::detect(root, "auto", &env, &host);
     assert_eq!(facts(root, &host.gpu, "primary", false, &mfg)["unlock_verified"], false);
@@ -753,7 +753,7 @@ fn rtx40_auto_requests_mfg_without_claiming_a_verified_dll() -> Result<()> {
         assert!(notice.is_none());
         let (out, warnings) = scoped_env(root, &l, &opt, &game, &env, &host)?;
         assert_eq!(out[key], "1");
-        assert!(!out.contains_key("LARP_MFG_UNLOCKER_DLL"));
+        assert!(!out.contains_key("SCARLETT_MFG_UNLOCKER_DLL"));
         assert!(!warnings.iter().any(|s| s == "fg.unlock"));
         for (mode, shell, override_value, expected) in [
             ("auto", Some("0"), None, Some("0")),
@@ -809,19 +809,19 @@ fn mfg_auto_uses_effective_multiplier_adapter_release_and_dll() -> Result<()> {
         let game = Map::from([("frame_generation".into(), mult.into())]);
         let mut env = Map::new();
         if !ini.is_empty() {
-            env.insert("LARP_FRAME_GENERATION".into(), ini.into());
+            env.insert("SCARLETT_FRAME_GENERATION".into(), ini.into());
         }
         if installed {
             fs::write(&dll, [])?;
         }
         let (out, _) = scoped_env(root, &l, &auto, &game, &env, &host)?;
         assert_eq!(
-            out.get("LARP_MFG_UNLOCKER").map(String::as_str),
+            out.get("SCARLETT_MFG_UNLOCKER").map(String::as_str),
             flag,
             "{gpu} {mult} {ini}"
         );
         assert_eq!(
-            out.get("LARP_FRAME_GENERATOR").is_some_and(|v| v == "mvfg"),
+            out.get("SCARLETT_FRAME_GENERATOR").is_some_and(|v| v == "mvfg"),
             fallback,
             "{gpu} {mult}"
         );
@@ -906,7 +906,7 @@ fn bb7_preview_explicit_path_and_live_xess() -> Result<()> {
     let l = legacy::load_for(legacy::V06)?;
     let mut o = Map::from([("mfg_unlocker".into(), "on".into())]);
     let game = Map::from([("frame_generation".into(), "3x".into())]);
-    let env = Map::from([("LARP_MFG_UNLOCKER_DLL".into(), "custom.dll".into())]);
+    let env = Map::from([("SCARLETT_MFG_UNLOCKER_DLL".into(), "custom.dll".into())]);
     let mut gpu = discover::Hardware::default();
     let (view, notice) = preview(root, &l, &o, &game, &env, &gpu)?;
     assert!(view.findings.iter().any(|s| s == "fg.unlock"));
@@ -923,7 +923,7 @@ fn bb7_preview_explicit_path_and_live_xess() -> Result<()> {
             view.initial_blockers.is_empty() && view.changes.is_empty() && view.blockers.is_empty()
         );
         let (vars, warnings) = scoped_env(root, &l, &o, &game, &env, &Host::default())?;
-        assert_eq!(vars["LARP_MFG_UNLOCKER"], "1");
+        assert_eq!(vars["SCARLETT_MFG_UNLOCKER"], "1");
         assert_eq!(warnings.iter().any(|w| w == DUAL_WARNING), dual);
     }
     gpu.gpu = Some("GeForce RTX 5090".into());
@@ -951,10 +951,10 @@ fn bb7_preview_explicit_path_and_live_xess() -> Result<()> {
     fs::write(root.join("bin/xess/libxell.dll"), [])?;
     check_owner(&env, true)?;
     let mut disabled = env;
-    disabled.insert("LARP_FRAME_WARP".into(), "on".into());
+    disabled.insert("SCARLETT_FRAME_WARP".into(), "on".into());
     check_owner(&disabled, false)?;
-    disabled.remove("LARP_FRAME_WARP");
-    disabled.insert("LARP_XESS_FG".into(), "off".into());
+    disabled.remove("SCARLETT_FRAME_WARP");
+    disabled.insert("SCARLETT_XESS_FG".into(), "off".into());
     check_owner(&disabled, false)?;
     Ok(())
 }
@@ -973,7 +973,7 @@ fn install_pack_wins_until_shared_cache_has_a_pack() -> Result<()> {
     let l = legacy::load_for(legacy::V06)?;
     let selected = || -> Result<PathBuf> {
         let (env, _) = scoped_env(&root, &l, &l.plan.shipped, &Map::new(), &Map::new(), &host)?;
-        Ok(PathBuf::from(&env["LARP_CACHE_DIR"]))
+        Ok(PathBuf::from(&env["SCARLETT_CACHE_DIR"]))
     };
     assert_eq!(selected()?, shared);
     fs::create_dir(&own)?;
@@ -1027,7 +1027,7 @@ fn compaction_depends_on_adapter_identity_not_vram() -> Result<()> {
             &host,
         )?;
         assert_eq!(
-            vars.get("LARP_RT_OWN_COMPACTION").map(String::as_str),
+            vars.get("SCARLETT_RT_OWN_COMPACTION").map(String::as_str),
             expected,
             "{name:?} {vendor:?} {mib}"
         );
@@ -1094,8 +1094,8 @@ const LOW_RAM_PURGE: [(&str, &str); 9] = [
 fn memory_mode_auto_keeps_the_v06_ram_policy() -> Result<()> {
     let l = legacy::load_for(legacy::V06)?;
     let base = [
-        ("LARP_PREWARM_TIER", "full"),
-        ("LARP_KEEP_DRAWN_PIPELINES", "1"),
+        ("SCARLETT_PREWARM_TIER", "full"),
+        ("SCARLETT_KEEP_DRAWN_PIPELINES", "1"),
     ];
     for (ram, lasting, inflate, purge) in [
         (0, "1", None, None),
@@ -1109,8 +1109,8 @@ fn memory_mode_auto_keeps_the_v06_ram_policy() -> Result<()> {
         (32769, "1", None, None),
     ] {
         let mut want = base.to_vec();
-        want.push(("LARP_KEEP_LASTING_PIPELINES", lasting));
-        want.extend(inflate.map(|v| ("LARP_INFLATE_CACHE_MB", v)));
+        want.push(("SCARLETT_KEEP_LASTING_PIPELINES", lasting));
+        want.extend(inflate.map(|v| ("SCARLETT_INFLATE_CACHE_MB", v)));
         want.extend(purge.map(|v| ("MIMALLOC_PURGE_DELAY", v)));
         for options in [
             "",
@@ -1130,7 +1130,7 @@ fn memory_mode_auto_keeps_the_v06_ram_policy() -> Result<()> {
         }
     }
     let drawn = memory_env(&l, "pipeline_hold=drawn", 65536, "", "")?;
-    assert_eq!(drawn["LARP_KEEP_LASTING_PIPELINES"], "0");
+    assert_eq!(drawn["SCARLETT_KEEP_LASTING_PIPELINES"], "0");
     Ok(())
 }
 
@@ -1196,9 +1196,9 @@ fn memory_mode_toggle_changes_only_memory_vars() -> Result<()> {
 #[test]
 fn memory_mode_shell_env_ini_and_prewarm_choice_win() -> Result<()> {
     let l = legacy::load_for(legacy::V06)?;
-    let shell = "LARP_PREWARM_TIER=full\nLARP_KEEP_LASTING_PIPELINES=1\nLARP_SHED_DXIL=0\nLARP_INFLATE_CACHE_MB=256\nLARP_TEX_UPLOAD_BOUND_MB=512\nLARP_COPY_SLABS_MB=1024\nLARP_WC_KEEP=0\nMIMALLOC_PURGE_DELAY=250";
-    let ini = "LARP_PREWARM_TIER=full\nLARP_KEEP_LASTING_PIPELINES=1\nLARP_SHED_DXIL=0\nLARP_INFLATE_CACHE_MB=384\nLARP_TEX_UPLOAD_BOUND_MB=128\nLARP_COPY_SLABS_MB=32\nLARP_WC_KEEP=0\nMIMALLOC_PURGE_DELAY=50";
-    let blank = "LARP_PREWARM_TIER=\nLARP_KEEP_LASTING_PIPELINES=\nLARP_SHED_DXIL=\nLARP_INFLATE_CACHE_MB=\nLARP_TEX_UPLOAD_BOUND_MB=\nLARP_COPY_SLABS_MB=\nLARP_WC_KEEP=\nMIMALLOC_PURGE_DELAY=";
+    let shell = "SCARLETT_PREWARM_TIER=full\nLARP_KEEP_LASTING_PIPELINES=1\nLARP_SHED_DXIL=0\nLARP_INFLATE_CACHE_MB=256\nLARP_TEX_UPLOAD_BOUND_MB=512\nLARP_COPY_SLABS_MB=1024\nLARP_WC_KEEP=0\nMIMALLOC_PURGE_DELAY=250";
+    let ini = "SCARLETT_PREWARM_TIER=full\nLARP_KEEP_LASTING_PIPELINES=1\nLARP_SHED_DXIL=0\nLARP_INFLATE_CACHE_MB=384\nLARP_TEX_UPLOAD_BOUND_MB=128\nLARP_COPY_SLABS_MB=32\nLARP_WC_KEEP=0\nMIMALLOC_PURGE_DELAY=50";
+    let blank = "SCARLETT_PREWARM_TIER=\nLARP_KEEP_LASTING_PIPELINES=\nLARP_SHED_DXIL=\nLARP_INFLATE_CACHE_MB=\nLARP_TEX_UPLOAD_BOUND_MB=\nLARP_COPY_SLABS_MB=\nLARP_WC_KEEP=\nMIMALLOC_PURGE_DELAY=";
     for ram in [0, 16384, 65536] {
         for mode in ["low_memory=off", "low_memory=on"] {
             let shelled = memory_env(&l, mode, ram, shell, "")?;
@@ -1212,25 +1212,25 @@ fn memory_mode_shell_env_ini_and_prewarm_choice_win() -> Result<()> {
             let cleared = memory_env(&l, mode, ram, shell, blank)?;
             for k in MEMORY_VARS
                 .iter()
-                .filter(|k| **k != "LARP_KEEP_DRAWN_PIPELINES")
+                .filter(|k| **k != "SCARLETT_KEEP_DRAWN_PIPELINES")
             {
                 assert!(!cleared.contains_key(*k), "{ram} {mode} {k}");
             }
         }
         let full = memory_env(&l, "low_memory=on\nlauncher_prewarm_tier=full", ram, "", "")?;
-        assert_eq!(full["LARP_PREWARM_TIER"], "full");
+        assert_eq!(full["SCARLETT_PREWARM_TIER"], "full");
         assert_eq!(full["LARP_SHED_DXIL"], "1");
         let essential = memory_env(&l, "launcher_prewarm_tier=essential", ram, "", "")?;
-        assert_eq!(essential["LARP_PREWARM_TIER"], "essential");
+        assert_eq!(essential["SCARLETT_PREWARM_TIER"], "essential");
         assert!(!essential.contains_key("LARP_SHED_DXIL"));
         let ini_over_choice = memory_env(
             &l,
             "low_memory=on\nlauncher_prewarm_tier=full",
             ram,
             "",
-            "LARP_PREWARM_TIER=essential",
+            "SCARLETT_PREWARM_TIER=essential",
         )?;
-        assert_eq!(ini_over_choice["LARP_PREWARM_TIER"], "essential");
+        assert_eq!(ini_over_choice["SCARLETT_PREWARM_TIER"], "essential");
     }
     Ok(())
 }
@@ -1277,27 +1277,27 @@ fn memory_mode_shell_purge_delay_matches_frontier() -> Result<()> {
 #[test]
 fn memory_summary_names_the_mode_and_every_var() -> Result<()> {
     let vars = Map::from([
-        ("LARP_PREWARM_TIER".to_string(), "essential".to_string()),
-        ("LARP_WC_KEEP".to_string(), "16".to_string()),
+        ("SCARLETT_PREWARM_TIER".to_string(), "essential".to_string()),
+        ("SCARLETT_WC_KEEP".to_string(), "16".to_string()),
         ("LARP_SHED_DXIL".to_string(), String::new()),
     ]);
     assert_eq!(
         memory_summary(true, &vars),
-        "memory mode: Low RAM (LARP_PREWARM_TIER=essential, LARP_KEEP_DRAWN_PIPELINES=engine default, LARP_KEEP_LASTING_PIPELINES=engine default, LARP_SHED_DXIL=engine default, LARP_INFLATE_CACHE_MB=engine default, LARP_TEX_UPLOAD_BOUND_MB=engine default, LARP_COPY_SLABS_MB=engine default, LARP_WC_KEEP=16, MIMALLOC_PURGE_DELAY=engine default)"
+        "memory mode: Low RAM (SCARLETT_PREWARM_TIER=essential, SCARLETT_KEEP_DRAWN_PIPELINES=engine default, SCARLETT_KEEP_LASTING_PIPELINES=engine default, LARP_SHED_DXIL=engine default, SCARLETT_INFLATE_CACHE_MB=engine default, SCARLETT_TEX_UPLOAD_BOUND_MB=engine default, SCARLETT_COPY_SLABS_MB=engine default, SCARLETT_WC_KEEP=16, MIMALLOC_PURGE_DELAY=engine default)"
     );
     assert!(
         memory_summary(false, &Map::new())
-            .starts_with("memory mode: Auto (LARP_PREWARM_TIER=engine default, ")
+            .starts_with("memory mode: Auto (SCARLETT_PREWARM_TIER=engine default, ")
     );
     let l = legacy::load_for(legacy::V06)?;
     let shell = "MIMALLOC_PURGE_DELAY=250\nLARP_SHED_DXIL=0";
     let kept = memory_summary(false, &memory_env(&l, "low_memory=off", 65536, shell, "")?);
-    assert!(kept.ends_with("LARP_WC_KEEP=engine default, MIMALLOC_PURGE_DELAY=250)"));
+    assert!(kept.ends_with("SCARLETT_WC_KEEP=engine default, MIMALLOC_PURGE_DELAY=250)"));
     assert!(kept.contains("LARP_SHED_DXIL=0"));
     let cleared = memory_env(&l, "low_memory=on", 65536, shell, "MIMALLOC_PURGE_DELAY=")?;
     assert!(
         memory_summary(true, &cleared)
-            .ends_with("LARP_WC_KEEP=16, MIMALLOC_PURGE_DELAY=engine default)")
+            .ends_with("SCARLETT_WC_KEEP=16, MIMALLOC_PURGE_DELAY=engine default)")
     );
     Ok(())
 }
@@ -1318,7 +1318,7 @@ fn memory_mode_fixture_pair_differs_only_in_memory_vars() -> Result<()> {
         assert_eq!(low.expected[k], v, "{k}");
     }
     assert_eq!(low.expected["MIMALLOC_PURGE_DELAY"], "10");
-    assert_eq!(auto.expected["LARP_PREWARM_TIER"], "full");
+    assert_eq!(auto.expected["SCARLETT_PREWARM_TIER"], "full");
     assert!(!auto.expected.contains_key("LARP_SHED_DXIL"));
     for name in [
         "low-16",
@@ -1450,7 +1450,7 @@ fn alternate_shadows_take_priority_and_never_fall_back_to_stale_files() -> Resul
 fn texture_bias_uses_shell_then_env_ini() -> Result<()> {
     let d = tempfile::tempdir()?;
     let l = legacy::load()?;
-    let key = "LARP_TEXTURE_BIAS";
+    let key = "SCARLETT_TEXTURE_BIAS";
     for (shell, ini, expected) in [
         ("", None, Some("auto")),
         ("0.75", None, Some("0.75")),
@@ -1534,17 +1534,17 @@ fn v06_auto_leaves_the_unlocker_off_for_skodar_on_ada() -> Result<()> {
         ("frame_generator".into(), "skodar".into()),
     ]);
     let (out, warnings) = scoped_env(root, &l, &Map::new(), &game, &Map::new(), &host)?;
-    assert!(!out.contains_key("LARP_MFG_UNLOCKER"));
-    assert!(!out.contains_key("LARP_FG_BACKEND"));
+    assert!(!out.contains_key("SCARLETT_MFG_UNLOCKER"));
+    assert!(!out.contains_key("SCARLETT_FG_BACKEND"));
     assert!(!warnings.iter().any(|s| s == "fg.unlock"));
-    let named = Map::from([("LARP_FRAME_GENERATOR".into(), "Skodar".into())]);
+    let named = Map::from([("SCARLETT_FRAME_GENERATOR".into(), "Skodar".into())]);
     let default_game = Map::from([("frame_generation".into(), "3x".into())]);
     let (out, _) = scoped_env(root, &l, &Map::new(), &default_game, &named, &host)?;
-    assert!(!out.contains_key("LARP_MFG_UNLOCKER"));
+    assert!(!out.contains_key("SCARLETT_MFG_UNLOCKER"));
     let on = Map::from([("mfg_unlocker".into(), "on".into())]);
     let (out, _) = scoped_env(root, &l, &on, &game, &Map::new(), &host)?;
-    assert_eq!(out["LARP_MFG_UNLOCKER"], "1");
-    assert_eq!(out["LARP_FG_BACKEND"], "native");
+    assert_eq!(out["SCARLETT_MFG_UNLOCKER"], "1");
+    assert_eq!(out["SCARLETT_FG_BACKEND"], "native");
     Ok(())
 }
 
@@ -1560,7 +1560,7 @@ fn v06_auto_skips_installed_unlocker_on_rtx_50() -> Result<()> {
     for mult in ["3x", "4x", "5x", "6x"] {
         let game = Map::from([("frame_generation".into(), mult.into())]);
         let (out, _) = scoped_env(root, &l, &Map::new(), &game, &Map::new(), &host)?;
-        assert!(!out.contains_key("LARP_MFG_UNLOCKER"));
+        assert!(!out.contains_key("SCARLETT_MFG_UNLOCKER"));
     }
     Ok(())
 }
@@ -1619,7 +1619,7 @@ fn menu_mfg_controls_auto_and_effective_request() -> Result<()> {
     ] {
         fs::write(sdk.join(name), [])?;
     }
-    let key = "LARP_MFG_UNLOCKER";
+    let key = "SCARLETT_MFG_UNLOCKER";
     for installed in [false, true] {
         if installed {
             fs::write(&dll, [])?;
@@ -1664,12 +1664,12 @@ fn menu_mfg_controls_auto_and_effective_request() -> Result<()> {
                 );
                 if generator == "default" {
                     assert_eq!(
-                        out.get("LARP_FRAME_GENERATOR").is_some_and(|s| s == "mvfg"),
+                        out.get("SCARLETT_FRAME_GENERATOR").is_some_and(|s| s == "mvfg"),
                         !requested
                     );
                 } else {
                     assert_eq!(
-                        out.get("LARP_FG_BACKEND").is_some_and(|s| s == "native"),
+                        out.get("SCARLETT_FG_BACKEND").is_some_and(|s| s == "native"),
                         requested
                     );
                 }
@@ -1685,12 +1685,12 @@ fn v070_quick_wins_env_exports() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let l = legacy::load_for(legacy::V06)?;
 
-    // rt_gi_ultra defaults off (unset), exports LARP_RT_GI_ULTRA=1 when on, and env.ini wins.
+    // rt_gi_ultra defaults off (unset), exports SCARLETT_RT_GI_ULTRA=1 when on, and env.ini wins.
     let (default_out, _) = scoped_env(dir.path(), &l, &Map::new(), &Map::new(), &Map::new(), &Host::default())?;
-    assert!(!default_out.contains_key("LARP_RT_GI_ULTRA"));
-    assert!(!default_out.contains_key("LARP_DS_SPEAKER"));
-    assert!(!default_out.contains_key("LARP_DS_SPEAKER_GAIN_DB"));
-    assert!(!default_out.contains_key("LARP_DS_POLICE_RADIO"));
+    assert!(!default_out.contains_key("SCARLETT_RT_GI_ULTRA"));
+    assert!(!default_out.contains_key("SCARLETT_DS_SPEAKER"));
+    assert!(!default_out.contains_key("SCARLETT_DS_SPEAKER_GAIN_DB"));
+    assert!(!default_out.contains_key("SCARLETT_DS_POLICE_RADIO"));
 
     let opt = Map::from([
         ("rt_gi_ultra".into(), "on".into()),
@@ -1702,23 +1702,23 @@ fn v070_quick_wins_env_exports() -> Result<()> {
         ("depth_of_field".into(), "off".into()),
     ]);
     let (out, _) = scoped_env(dir.path(), &l, &opt, &Map::new(), &Map::new(), &Host::default())?;
-    assert_eq!(out.get("LARP_RT_GI_ULTRA").map(String::as_str), Some("1"));
-    assert_eq!(out.get("LARP_DS_SPEAKER").map(String::as_str), Some("0"));
-    assert_eq!(out.get("LARP_DS_SPEAKER_GAIN_DB").map(String::as_str), Some("-6"));
-    assert_eq!(out.get("LARP_DS_POLICE_RADIO").map(String::as_str), Some("0"));
-    assert_eq!(out.get("LARP_LOD_SCALE_DEFAULT").map(String::as_str), Some("1.50"));
-    assert_eq!(out.get("LARP_VIGNETTE").map(String::as_str), Some("0"));
+    assert_eq!(out.get("SCARLETT_RT_GI_ULTRA").map(String::as_str), Some("1"));
+    assert_eq!(out.get("SCARLETT_DS_SPEAKER").map(String::as_str), Some("0"));
+    assert_eq!(out.get("SCARLETT_DS_SPEAKER_GAIN_DB").map(String::as_str), Some("-6"));
+    assert_eq!(out.get("SCARLETT_DS_POLICE_RADIO").map(String::as_str), Some("0"));
+    assert_eq!(out.get("SCARLETT_LOD_SCALE_DEFAULT").map(String::as_str), Some("1.50"));
+    assert_eq!(out.get("SCARLETT_VIGNETTE").map(String::as_str), Some("0"));
     assert_eq!(out.get("LARP_HDR_VIGNETTE").map(String::as_str), Some("0"));
-    assert_eq!(out.get("LARP_DOF").map(String::as_str), Some("0"));
+    assert_eq!(out.get("SCARLETT_DOF").map(String::as_str), Some("0"));
 
-    // env.ini override clears LARP_RT_GI_ULTRA even when rt_gi_ultra=on
-    let env_clear = Map::from([("LARP_RT_GI_ULTRA".into(), String::new())]);
+    // env.ini override clears SCARLETT_RT_GI_ULTRA even when rt_gi_ultra=on
+    let env_clear = Map::from([("SCARLETT_RT_GI_ULTRA".into(), String::new())]);
     let (cleared, _) = scoped_env(dir.path(), &l, &opt, &Map::new(), &env_clear, &Host::default())?;
-    assert!(!cleared.contains_key("LARP_RT_GI_ULTRA"));
+    assert!(!cleared.contains_key("SCARLETT_RT_GI_ULTRA"));
 
     let opt_res = Map::from([("resolution".into(), "3840x1600".into())]);
     let (res_out, _) = scoped_env(dir.path(), &l, &opt_res, &Map::new(), &Map::new(), &Host::default())?;
-    assert_eq!(res_out.get("LARP_RESOLUTION").map(String::as_str), Some("3840x1600"));
+    assert_eq!(res_out.get("SCARLETT_RESOLUTION").map(String::as_str), Some("3840x1600"));
     Ok(())
 }
 
@@ -1729,16 +1729,16 @@ fn dlss5_neural_rendering_is_strictly_opt_in_and_exports_expected_env() -> Resul
 
     let (off_out, _) = scoped_env(dir.path(), &l, &Map::new(), &Map::new(), &Map::new(), &Host::default())?;
     for key in [
-        "LARP_DLSS_NR",
-        "LARP_DLSS_NR_BUILD",
-        "LARP_DLSS_NR_INTENSITY",
-        "LARP_DLSS_NR_STRUCTURE",
-        "LARP_DLSS_NR_TONE",
-        "LARP_DLSS_NR_SKIN",
-        "LARP_DLSS_NR_MODEL",
-        "LARP_DLSS_NR_PRESET",
-        "LARP_DLSS_NR_AUTOMASK",
-        "LARP_DLSS_NR_PATH",
+        "SCARLETT_DLSS_NR",
+        "SCARLETT_DLSS_NR_BUILD",
+        "SCARLETT_DLSS_NR_INTENSITY",
+        "SCARLETT_DLSS_NR_STRUCTURE",
+        "SCARLETT_DLSS_NR_TONE",
+        "SCARLETT_DLSS_NR_SKIN",
+        "SCARLETT_DLSS_NR_MODEL",
+        "SCARLETT_DLSS_NR_PRESET",
+        "SCARLETT_DLSS_NR_AUTOMASK",
+        "SCARLETT_DLSS_NR_PATH",
     ] {
         assert!(!off_out.contains_key(key), "unexpected {key} when dlss_nr=off");
     }
@@ -1755,16 +1755,16 @@ fn dlss5_neural_rendering_is_strictly_opt_in_and_exports_expected_env() -> Resul
         ("dlss_nr_automask".into(), "off".into()),
     ]);
     let (on_out, _) = scoped_env(dir.path(), &l, &opt, &Map::new(), &Map::new(), &Host::default())?;
-    assert_eq!(on_out.get("LARP_DLSS_NR").map(String::as_str), Some("1"));
-    assert_eq!(on_out.get("LARP_DLSS_NR_BUILD").map(String::as_str), Some("fp16"));
-    assert_eq!(on_out.get("LARP_DLSS_NR_INTENSITY").map(String::as_str), Some("0.25"));
-    assert_eq!(on_out.get("LARP_DLSS_NR_STRUCTURE").map(String::as_str), Some("0.5"));
-    assert_eq!(on_out.get("LARP_DLSS_NR_TONE").map(String::as_str), Some("0.3"));
-    assert_eq!(on_out.get("LARP_DLSS_NR_SKIN").map(String::as_str), Some("0.4"));
-    assert_eq!(on_out.get("LARP_DLSS_NR_MODEL").map(String::as_str), Some("1"));
-    assert_eq!(on_out.get("LARP_DLSS_NR_PRESET").map(String::as_str), Some("a"));
-    assert_eq!(on_out.get("LARP_DLSS_NR_AUTOMASK").map(String::as_str), Some("0"));
-    assert!(!on_out.contains_key("LARP_DLSS_NR_PATH"));
+    assert_eq!(on_out.get("SCARLETT_DLSS_NR").map(String::as_str), Some("1"));
+    assert_eq!(on_out.get("SCARLETT_DLSS_NR_BUILD").map(String::as_str), Some("fp16"));
+    assert_eq!(on_out.get("SCARLETT_DLSS_NR_INTENSITY").map(String::as_str), Some("0.25"));
+    assert_eq!(on_out.get("SCARLETT_DLSS_NR_STRUCTURE").map(String::as_str), Some("0.5"));
+    assert_eq!(on_out.get("SCARLETT_DLSS_NR_TONE").map(String::as_str), Some("0.3"));
+    assert_eq!(on_out.get("SCARLETT_DLSS_NR_SKIN").map(String::as_str), Some("0.4"));
+    assert_eq!(on_out.get("SCARLETT_DLSS_NR_MODEL").map(String::as_str), Some("1"));
+    assert_eq!(on_out.get("SCARLETT_DLSS_NR_PRESET").map(String::as_str), Some("a"));
+    assert_eq!(on_out.get("SCARLETT_DLSS_NR_AUTOMASK").map(String::as_str), Some("0"));
+    assert!(!on_out.contains_key("SCARLETT_DLSS_NR_PATH"));
 
     let mut percentages = opt.clone();
     for (key, input, expected) in [
@@ -1787,7 +1787,7 @@ fn dlss5_neural_rendering_is_strictly_opt_in_and_exports_expected_env() -> Resul
             &Host::default(),
         )?;
         let env = if key == "ds_haptics_gain" {
-            "LARP_HAPTICS_GAIN_DB".into()
+            "SCARLETT_HAPTICS_GAIN_DB".into()
         } else {
             format!("LARP_{}", key.to_uppercase())
         };
@@ -1799,12 +1799,12 @@ fn dlss5_neural_rendering_is_strictly_opt_in_and_exports_expected_env() -> Resul
     fs::write(fp16_dir.join("nvngx_dlssnr.dll"), b"stub")?;
     let (with_dll, _) = scoped_env(dir.path(), &l, &opt, &Map::new(), &Map::new(), &Host::default())?;
     assert_eq!(
-        with_dll.get("LARP_DLSS_NR_PATH").map(Path::new),
+        with_dll.get("SCARLETT_DLSS_NR_PATH").map(Path::new),
         Some(fp16_dir.as_path())
     );
 
-    let env_clear = Map::from([("LARP_DLSS_NR".into(), String::new())]);
+    let env_clear = Map::from([("SCARLETT_DLSS_NR".into(), String::new())]);
     let (cleared, _) = scoped_env(dir.path(), &l, &opt, &Map::new(), &env_clear, &Host::default())?;
-    assert!(!cleared.contains_key("LARP_DLSS_NR"));
+    assert!(!cleared.contains_key("SCARLETT_DLSS_NR"));
     Ok(())
 }

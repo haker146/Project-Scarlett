@@ -1,4 +1,4 @@
-//! `LARP_VIEW_SHAPES` (on by default; `0` turns it off): views of per-frame
+//! `SCARLETT_VIEW_SHAPES` (on by default; `0` turns it off): views of per-frame
 //! memory named for their frame, not by a shape kept for the run.
 //!
 //! Descriptor set naming helpers (GPL-3.0-or-later,
@@ -31,7 +31,7 @@ use super::View;
 
 static ON_STATE: AtomicU8 = AtomicU8::new(0);
 
-/// Whether the ring names views (`LARP_VIEW_SHAPES`, on unless `0`, `off`,
+/// Whether the ring names views (`SCARLETT_VIEW_SHAPES`, on unless `0`, `off`,
 /// `false` or `no`).
 #[inline(always)]
 pub(super) fn on() -> bool {
@@ -47,12 +47,12 @@ pub(super) fn on() -> bool {
 fn init_on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     let on = *ON.get_or_init(|| {
-        let on = !std::env::var("LARP_VIEW_SHAPES")
+        let on = !std::env::var("SCARLETT_VIEW_SHAPES")
             .is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false" | "no"));
         tracing::info!(
             on,
             "views: placed buffer views of per-frame memory named by a ring of up to {RING} views (a slot taken \
-             again after {AGE} idle frames) instead of a shape kept for the run (LARP_VIEW_SHAPES)"
+             again after {AGE} idle frames) instead of a shape kept for the run (SCARLETT_VIEW_SHAPES)"
         );
         on
     });
@@ -210,7 +210,7 @@ pub(super) fn view(name: u64) -> Option<View> {
 fn summary() -> Option<String> {
     on().then(|| {
         format!(
-            "view ring (LARP_VIEW_SHAPES): {} named, {} slots, {} without a slot, {} read after reuse",
+            "view ring (SCARLETT_VIEW_SHAPES): {} named, {} slots, {} without a slot, {} read after reuse",
             GIVEN.load(Relaxed),
             LIMIT.load(Relaxed),
             FULL.load(Relaxed),
@@ -226,11 +226,11 @@ const SEEN_BITS: u32 = 20;
 static SEEN: [AtomicU64; 1 << SEEN_BITS] = [const { AtomicU64::new(0) }; 1 << SEEN_BITS];
 
 /// Distinct frames a shape of per-frame memory must be seen in before it is
-/// numbered (`LARP_VIEW_SHAPES_FRAMES`, default 8).
+/// numbered (`SCARLETT_VIEW_SHAPES_FRAMES`, default 8).
 fn frames_to_number() -> u64 {
     static K: OnceLock<u64> = OnceLock::new();
     *K.get_or_init(|| {
-        std::env::var("LARP_VIEW_SHAPES_FRAMES")
+        std::env::var("SCARLETT_VIEW_SHAPES_FRAMES")
             .ok()
             .and_then(|v| v.trim().parse::<u64>().ok())
             .filter(|&k| k >= 2)

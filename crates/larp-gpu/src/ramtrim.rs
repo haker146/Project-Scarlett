@@ -1,4 +1,4 @@
-//! Incremental cold driver-cache working-set trimmer (`LARP_RAM_TRIM`).
+//! Incremental cold driver-cache working-set trimmer (`SCARLETT_RAM_TRIM`).
 //!
 //! NVIDIA's D3D12 shader cache (`*.nvph` / `DXCache` / `GLCache` / `D3DSCache`)
 //! stays mapped as multi-GB clean read-only file views (`MEM_MAPPED`) long after
@@ -34,7 +34,7 @@ const PASS_INTERVAL_S: u64 = 15; // full address-space sweep cadence
 
 fn enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| parse_enabled(std::env::var("LARP_RAM_TRIM").ok().as_deref()))
+    *ON.get_or_init(|| parse_enabled(std::env::var("SCARLETT_RAM_TRIM").ok().as_deref()))
 }
 
 fn parse_enabled(raw: Option<&str>) -> bool {

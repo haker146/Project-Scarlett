@@ -121,7 +121,7 @@ pub(super) fn install(base: usize, info: &larp_pe::ImageInfo) {
     match unsafe { larp_loader::call_stub(base + SITE, &ORIGINAL, stub()) } {
         Ok(()) => tracing::info!(
             lookahead = LOOKAHEAD,
-            "RT collector prefetch installed (LARP_RT_COLLECTOR_PREFETCH=1)"
+            "RT collector prefetch installed (SCARLETT_RT_COLLECTOR_PREFETCH=1)"
         ),
         Err(e) => tracing::warn!("RT collector prefetch skipped: {e}"),
     }
@@ -447,9 +447,9 @@ larp_rt_collector_run_excerpt:
     }
 
     #[test]
-    #[ignore = "requires the original image via LARP_RT_COLLECTOR_TEST_IMAGE"]
+    #[ignore = "requires the original image via SCARLETT_RT_COLLECTOR_TEST_IMAGE"]
     fn rt_collector_prefetch_checks_the_original_image() {
-        let path = std::env::var_os("LARP_RT_COLLECTOR_TEST_IMAGE").expect("original image path");
+        let path = std::env::var_os("SCARLETT_RT_COLLECTOR_TEST_IMAGE").expect("original image path");
         let raw = std::fs::read(path).expect("read original image");
         assert_eq!(
             blake3::hash(&raw).to_hex().as_str(),

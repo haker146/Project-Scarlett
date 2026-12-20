@@ -9,7 +9,7 @@
 //! better ones, and a host has kinds: cores with a larger shared cache, or
 //! cores of a faster class.
 //!
-//! `LARP_CORES` says what is done:
+//! `SCARLETT_CORES` says what is done:
 //! - `fast`, the default: when the host can supply a preferred subset of at
 //!   least fourteen logical processors, the title's threads and the layer's
 //!   frame threads are bound to it. The title's masks are not passed on: the
@@ -414,10 +414,10 @@ fn hybrid_plan(topo: &HybridTopology, allowed: u64) -> PlacementPlan {
     PlacementPlan::None
 }
 
-/// What `LARP_CORES` asks for (the module's text).
+/// What `SCARLETT_CORES` asks for (the module's text).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Mode {
-    /// Unset `LARP_CORES`: Intel hybrids default to `no-lpe` (when `lpe_count > 0`)
+    /// Unset `SCARLETT_CORES`: Intel hybrids default to `no-lpe` (when `lpe_count > 0`)
     /// or `free` (2-tier); AMD Zen and non-hybrid CPUs use `fast`.
     Auto,
     Fast,
@@ -439,7 +439,7 @@ fn parse_mode(raw: Option<&str>) -> Mode {
         Some("free") => Mode::Free,
         Some(other) => {
             tracing::warn!(
-                "thread placement: unknown LARP_CORES={other}; expected fast, no-lpe, tiers, title, spread or free; using auto"
+                "thread placement: unknown SCARLETT_CORES={other}; expected fast, no-lpe, tiers, title, spread or free; using auto"
             );
             Mode::Auto
         }
@@ -450,9 +450,9 @@ fn parse_mode(raw: Option<&str>) -> Mode {
 fn mode() -> Mode {
     static MODE: OnceLock<Mode> = OnceLock::new();
     *MODE.get_or_init(|| {
-        let mode = parse_mode(std::env::var("LARP_CORES").ok().as_deref());
+        let mode = parse_mode(std::env::var("SCARLETT_CORES").ok().as_deref());
         if mode == Mode::Free {
-            tracing::info!("thread placement: LARP_CORES=free; nothing is bound");
+            tracing::info!("thread placement: SCARLETT_CORES=free; nothing is bound");
         }
         mode
     })
@@ -692,16 +692,16 @@ pub fn title_thread() {
 /// MXCSR's flush-to-zero (results) and denormals-are-zero (inputs) bits.
 const FTZ_DAZ: u32 = 0x8000 | 0x0040;
 
-/// Whether title threads get [`FTZ_DAZ`] (`LARP_DENORMALS`): unset, `flush`,
+/// Whether title threads get [`FTZ_DAZ`] (`SCARLETT_DENORMALS`): unset, `flush`,
 /// or `1` flush (default ON); `keep`, `0`, or `off` leave the host's mode.
 fn flush_denormals() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        let flush = std::env::var("LARP_DENORMALS")
+        let flush = std::env::var("SCARLETT_DENORMALS")
             .ok()
             .is_none_or(|v| !matches!(v.trim().to_ascii_lowercase().as_str(), "keep" | "0" | "off"));
         if flush {
-            tracing::info!("title threads: denormal floats flushed to zero as on the console (LARP_DENORMALS=flush)");
+            tracing::info!("title threads: denormal floats flushed to zero as on the console (SCARLETT_DENORMALS=flush)");
         }
         flush
     })
@@ -838,14 +838,14 @@ pub extern "system" fn SetThreadPriority(thread: *mut c_void, mut priority: i32)
                 }
             }
             // SysDependency job workers (+2 -> 0 NORMAL by default,
-            // overridable via `LARP_JOB_PRIO`) so wake-boosted job workers
+            // overridable via `SCARLETT_JOB_PRIO`) so wake-boosted job workers
             // (8+1=9) stay strictly below Render & Subrender (+2 HIGHEST = 10)
             // while remaining above dstorage/pipelines (7) and BVH (6).
             TITLE_MIX_WORKER if priority == 2 => {
                 if matches!(placement_plan(), PlacementPlan::HybridSoft { .. }) {
                     bind_tier(thread, Side::Title, HybridTier::TierA);
                 }
-                priority = std::env::var("LARP_JOB_PRIO")
+                priority = std::env::var("SCARLETT_JOB_PRIO")
                     .ok()
                     .and_then(|s| s.trim().parse::<i32>().ok())
                     .unwrap_or(0);
@@ -1058,20 +1058,20 @@ fn spread_order() -> Option<&'static [u8]> {
                 let order = spread_logical_order(&cores);
                 if order.is_empty() {
                     tracing::info!(
-                        "thread placement: LARP_CORES=spread found no processors in group 0; \
+                        "thread placement: SCARLETT_CORES=spread found no processors in group 0; \
                          the title's placement of its threads is not passed on"
                     );
                     return None;
                 }
                 tracing::info!(
                     order = ?order,
-                    "thread placement: LARP_CORES=spread maps console processors across distinct physical cores first"
+                    "thread placement: SCARLETT_CORES=spread maps console processors across distinct physical cores first"
                 );
                 Some(order)
             }
             Err(why) => {
                 tracing::info!(
-                    "thread placement: LARP_CORES=spread could not read host cores ({}); \
+                    "thread placement: SCARLETT_CORES=spread could not read host cores ({}); \
                      the title's placement of its threads is not passed on",
                     match why {
                         NoCores::NotTold => "it would not describe its cores".to_owned(),
@@ -1158,7 +1158,7 @@ pub extern "system" fn SetThreadGroupAffinity(
     }
 }
 
-/// What `LARP_PRIORITY_BOOST` asks for about the title's
+/// What `SCARLETT_PRIORITY_BOOST` asks for about the title's
 /// `SetProcessPriorityBoost` (the title disables Windows wake boost for the
 /// whole process at startup, which hurts layer threads too): `keep`/`1`/unset
 /// (default ON) ignores disable requests so wake boost stays active; `report`
@@ -1172,12 +1172,12 @@ enum Boost {
 
 fn boost_mode() -> Boost {
     static MODE: OnceLock<Boost> = OnceLock::new();
-    *MODE.get_or_init(|| match std::env::var("LARP_PRIORITY_BOOST").as_deref().map(str::trim) {
+    *MODE.get_or_init(|| match std::env::var("SCARLETT_PRIORITY_BOOST").as_deref().map(str::trim) {
         Err(_) | Ok("1") | Ok("keep") => Boost::Keep,
         Ok("") | Ok("0") | Ok("off") => Boost::Off,
         Ok("report") => Boost::Report,
         Ok(other) => {
-            tracing::warn!("priority boost: LARP_PRIORITY_BOOST={other} is not keep/report/off; off");
+            tracing::warn!("priority boost: SCARLETT_PRIORITY_BOOST={other} is not keep/report/off; off");
             Boost::Off
         }
     })
@@ -1209,7 +1209,7 @@ fn boost_now_text() -> &'static str {
     }
 }
 
-/// The title's `SetProcessPriorityBoost` (`LARP_PRIORITY_BOOST`).
+/// The title's `SetProcessPriorityBoost` (`SCARLETT_PRIORITY_BOOST`).
 pub extern "system" fn SetProcessPriorityBoost(process: *mut c_void, disable: i32) -> i32 {
     let set = host!("kernel32.dll", "SetProcessPriorityBoost": extern "system" fn(*mut c_void, i32) -> i32);
     let mode = boost_mode();
@@ -1231,7 +1231,7 @@ pub extern "system" fn SetProcessPriorityBoost(process: *mut c_void, disable: i3
             own_process = own,
             calls = BOOST_CALLS[0].load(Relaxed),
             boost_now = boost_now_text(),
-            "priority boost (LARP_PRIORITY_BOOST=keep): title SetProcessPriorityBoost(disable=1) answered done, not passed on"
+            "priority boost (SCARLETT_PRIORITY_BOOST=keep): title SetProcessPriorityBoost(disable=1) answered done, not passed on"
         );
         return 1;
     }
@@ -1242,7 +1242,7 @@ pub extern "system" fn SetProcessPriorityBoost(process: *mut c_void, disable: i3
         done,
         calls = BOOST_CALLS[0].load(Relaxed),
         boost_now = boost_now_text(),
-        "priority boost (LARP_PRIORITY_BOOST={}): title SetProcessPriorityBoost passed on",
+        "priority boost (SCARLETT_PRIORITY_BOOST={}): title SetProcessPriorityBoost passed on",
         boost_text()
     );
     done
@@ -1253,7 +1253,7 @@ fn boost_start() {
         return;
     }
     tracing::info!(
-        "priority boost (LARP_PRIORITY_BOOST={}): {}; process wake boost is {} now",
+        "priority boost (SCARLETT_PRIORITY_BOOST={}): {}; process wake boost is {} now",
         boost_text(),
         if boost_mode() == Boost::Keep {
             "keeping Windows wake boost enabled"
@@ -1422,8 +1422,8 @@ mod tests {
     }
 }
 
-/// Parses `LARP_DPC_SHIELD` (default OFF; `1`/`on`/`true`/`yes` enables decoupled
-/// core-0 exclusion for render/submit/frame-critical threads without requiring `LARP_PLACEMENT=1`).
+/// Parses `SCARLETT_DPC_SHIELD` (default OFF; `1`/`on`/`true`/`yes` enables decoupled
+/// core-0 exclusion for render/submit/frame-critical threads without requiring `SCARLETT_PLACEMENT=1`).
 fn parse_dpc_shield(raw: Option<&str>) -> bool {
     raw.map(str::trim).is_some_and(|v| {
         v == "1"
@@ -1436,11 +1436,11 @@ fn parse_dpc_shield(raw: Option<&str>) -> bool {
 fn dpc_shield_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        let on = parse_dpc_shield(std::env::var("LARP_DPC_SHIELD").ok().as_deref());
+        let on = parse_dpc_shield(std::env::var("SCARLETT_DPC_SHIELD").ok().as_deref());
         if !on {
             tracing::info!(
                 enabled = false,
-                "thread placement: LARP_DPC_SHIELD off (default)"
+                "thread placement: SCARLETT_DPC_SHIELD off (default)"
             );
         }
         on
@@ -1476,8 +1476,8 @@ fn compute_dpc_shield_mask(
     (shielded != 0).then_some((core0_mask, shielded))
 }
 
-/// Decoupled `LARP_DPC_SHIELD=1` core-0-excluded mask for frame-critical threads
-/// (works independently without requiring `LARP_PLACEMENT=1`).
+/// Decoupled `SCARLETT_DPC_SHIELD=1` core-0-excluded mask for frame-critical threads
+/// (works independently without requiring `SCARLETT_PLACEMENT=1`).
 fn dpc_shield_mask() -> Option<usize> {
     static MASK: OnceLock<Option<usize>> = OnceLock::new();
     *MASK.get_or_init(|| {
@@ -1488,26 +1488,26 @@ fn dpc_shield_mask() -> Option<usize> {
         let get = host!("kernel32.dll", "GetProcessAffinityMask": extern "system" fn(*mut c_void, *mut usize, *mut usize) -> i32);
         let (mut allowed, mut system) = (0usize, 0usize);
         if get(process, &mut allowed, &mut system) == 0 {
-            tracing::warn!("thread placement: LARP_DPC_SHIELD=1 could not query process affinity; skipped");
+            tracing::warn!("thread placement: SCARLETT_DPC_SHIELD=1 could not query process affinity; skipped");
             return None;
         }
         let Ok(cores) = classed_cores() else {
             tracing::info!(
-                "thread placement: LARP_DPC_SHIELD on but not applied (host core topology unavailable); every thread stays where the OS puts it"
+                "thread placement: SCARLETT_DPC_SHIELD on but not applied (host core topology unavailable); every thread stays where the OS puts it"
             );
             return None;
         };
         let better_mask = better().unwrap_or(allowed as u64);
         let Some((core0, shielded)) = compute_dpc_shield_mask(&cores, better_mask, allowed as u64) else {
             tracing::info!(
-                "thread placement: LARP_DPC_SHIELD on but not applied (fewer than 4 better cores, or core 0 is none of them); every thread stays where the OS puts it"
+                "thread placement: SCARLETT_DPC_SHIELD on but not applied (fewer than 4 better cores, or core 0 is none of them); every thread stays where the OS puts it"
             );
             return None;
         };
         tracing::info!(
             core0 = listed(core0),
             shielded = listed(shielded),
-            "thread placement: LARP_DPC_SHIELD=1 active (decoupled); only render, submit and frame-critical threads leave core 0"
+            "thread placement: SCARLETT_DPC_SHIELD=1 active (decoupled); only render, submit and frame-critical threads leave core 0"
         );
         Some(shielded as usize)
     })

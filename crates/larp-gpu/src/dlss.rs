@@ -1,5 +1,5 @@
 //! NVIDIA DLSS or AMD FSR in place of the title's FidelityFX upscaler
-//! (on by default; `LARP_UPSCALER=off` leaves the title as it is).
+//! (on by default; `SCARLETT_UPSCALER=off` leaves the title as it is).
 //!
 //! The title calls FidelityFX through four imports of
 //! `amd_fidelityfx_loader_xbox.dll`; `apps/larp` puts [`create_context`],
@@ -61,10 +61,10 @@ mod mask_combine;
 
 /// The title's upscaler is answered by DLSS or FSR where the host has one
 /// (checked when the title loads; with neither, the title keeps its own).
-/// `LARP_UPSCALER=off` (or `0`, its number) leaves the title's own, unhooked.
+/// `SCARLETT_UPSCALER=off` (or `0`, its number) leaves the title's own, unhooked.
 pub fn wanted() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| wanted_for(std::env::var("LARP_UPSCALER").ok().as_deref()))
+    *ON.get_or_init(|| wanted_for(std::env::var("SCARLETT_UPSCALER").ok().as_deref()))
 }
 
 /// [`wanted`] for the variable's value: every value but `off` or `0`, the
@@ -1067,18 +1067,18 @@ fn export(module: usize, name: &std::ffi::CStr) -> Result<usize, String> {
     }
 }
 
-/// The primary model folder (`LARP_DLSS_PATH`), or `dlss\` beside `larp.exe` if present,
+/// The primary model folder (`SCARLETT_DLSS_PATH`), or `dlss\` beside `larp.exe` if present,
 /// falling back to `streamline\` beside `larp.exe` when DLLs are deduplicated.
 pub(crate) fn model_folder() -> Option<String> {
     model_folders().into_iter().next()
 }
 
-/// Ordered NGX model search directories: `LARP_DLSS_PATH` / `<exe>\dlss` first (so user
+/// Ordered NGX model search directories: `SCARLETT_DLSS_PATH` / `<exe>\dlss` first (so user
 /// overrides win), followed by `<exe>\streamline` (so releases can deduplicate `nvngx_dlss.dll`
 /// and `nvngx_dlssg.dll` without duplicating 66 MB across folders).
 pub(crate) fn model_folders() -> Vec<String> {
     let exe_dir = std::env::current_exe().ok().and_then(|e| e.parent().map(std::path::Path::to_path_buf));
-    model_folders_from(folder_of(std::env::var("LARP_DLSS_PATH").ok()), exe_dir.as_deref())
+    model_folders_from(folder_of(std::env::var("SCARLETT_DLSS_PATH").ok()), exe_dir.as_deref())
 }
 
 fn model_folders_from(env_dir: Option<String>, exe_dir: Option<&std::path::Path>) -> Vec<String> {
@@ -1121,14 +1121,14 @@ fn a_variable_that_is_unset_empty_or_blank_names_no_folder() {
     assert_eq!(folder_of(named.clone()), named);
 }
 
-/// NGX's own log lines (`LARP_DLSS_LOG=1`).
+/// NGX's own log lines (`SCARLETT_DLSS_LOG=1`).
 unsafe extern "C" fn ngx_log(message: *const u8, _level: u32, _feature: i32) {
     if message.is_null() {
         return;
     }
     // SAFETY: NGX passes a terminated string, valid for the call.
     let text = unsafe { std::ffi::CStr::from_ptr(message.cast()) };
-    // This callback is registered only when LARP_DLSS_LOG=1. Keep it at INFO
+    // This callback is registered only when SCARLETT_DLSS_LOG=1. Keep it at INFO
     // so an opt-in NGX capture is available in ordinary release builds too;
     // the release logging cap intentionally filters DEBUG events.
     tracing::info!(
@@ -1160,7 +1160,7 @@ fn probe(allocate: GetParams, destroy: DestroyParams) -> Option<Layout> {
     None
 }
 
-/// Parses `LARP_DLSS_PRESET` (`default`|`auto`|`0`|empty -> 0 split K/M/L default, letter `A..=O` or numeric).
+/// Parses `SCARLETT_DLSS_PRESET` (`default`|`auto`|`0`|empty -> 0 split K/M/L default, letter `A..=O` or numeric).
 #[doc(hidden)]
 pub fn parse_sr_preset(raw: Option<&str>) -> u32 {
     let Some(v) = raw.map(str::trim).filter(|v| !v.is_empty()) else {
@@ -1178,12 +1178,12 @@ pub fn parse_sr_preset(raw: Option<&str>) -> u32 {
     }
 }
 
-/// The preset asked (`LARP_DLSS_PRESET`: a letter or number), else `0` (K through Balanced, M for Performance, L for UltraPerformance).
+/// The preset asked (`SCARLETT_DLSS_PRESET`: a letter or number), else `0` (K through Balanced, M for Performance, L for UltraPerformance).
 fn preset() -> u32 {
-    parse_sr_preset(std::env::var("LARP_DLSS_PRESET").ok().as_deref())
+    parse_sr_preset(std::env::var("SCARLETT_DLSS_PRESET").ok().as_deref())
 }
 
-/// Maps `LARP_DLSS_PRESET` to the 6 NGX Super Resolution render preset hints.
+/// Maps `SCARLETT_DLSS_PRESET` to the 6 NGX Super Resolution render preset hints.
 /// When unset/default (`0`), uses Preset K (`11`) for DLAA/UltraQuality/Quality/Balanced
 /// (avoiding Preset M over-sharpening/greasy skin at DLAA, #46), Preset M (`13`)
 /// for Performance, and Preset L (`12`) for UltraPerformance.
@@ -1218,7 +1218,7 @@ pub fn effective_sr_preset(preset: u32, quality: i32) -> u32 {
     sr_preset_hints(preset)[hint].1
 }
 
-/// Parses `LARP_DLSS_RR_PRESET` (`default`|`auto`|`0` -> 0, `d`|`4` -> 4, `e`|`5` -> 5, `f`|`6` -> 6).
+/// Parses `SCARLETT_DLSS_RR_PRESET` (`default`|`auto`|`0` -> 0, `d`|`4` -> 4, `e`|`5` -> 5, `f`|`6` -> 6).
 #[doc(hidden)]
 pub fn parse_rr_preset(name: &str) -> Option<u32> {
     Some(match name.trim().to_ascii_lowercase().as_str() {
@@ -1263,7 +1263,7 @@ fn rr_render_preset(preset: u32) -> u32 {
     if preset == 0 { RR_PRESET_DEFAULT } else { preset }
 }
 
-/// Maps `LARP_DLSS_RR_PRESET` (`0` = `NVSDK_NGX_RayReconstruction_Hint_Render_Preset_Default`,
+/// Maps `SCARLETT_DLSS_RR_PRESET` (`0` = `NVSDK_NGX_RayReconstruction_Hint_Render_Preset_Default`,
 /// or explicit `4`=D / `5`=E / `6`=F) to the 6 NGX Ray Reconstruction render preset hints.
 #[doc(hidden)]
 pub fn rr_preset_hints(preset: u32) -> [(&'static std::ffi::CStr, u32); 6] {
@@ -1345,7 +1345,7 @@ fn prepare_ngx() -> Result<String, String> {
             .map(|p| Box::leak(wide(p).into_boxed_slice()).as_ptr())
             .collect(),
     );
-    let log = std::env::var_os("LARP_DLSS_LOG").is_some_and(|v| v == "1");
+    let log = std::env::var_os("SCARLETT_DLSS_LOG").is_some_and(|v| v == "1");
     let info: &'static CommonInfo = Box::leak(Box::new(CommonInfo {
         paths: if paths.is_empty() { std::ptr::null() } else { paths.as_ptr() },
         path_count: paths.len() as u32,
@@ -1404,7 +1404,7 @@ fn prepare_ngx() -> Result<String, String> {
             "DLSS is not available (SuperSampling.Available {available:?}, FeatureInitResult {}; \
              model folder {})",
             init_result_text(init_result),
-            model.as_deref().unwrap_or("none: LARP_DLSS_PATH unset")
+            model.as_deref().unwrap_or("none: SCARLETT_DLSS_PATH unset")
         ));
     }
     let rr_why = if rr_old_driver.is_some_and(|v| v != 0) {
@@ -1420,15 +1420,15 @@ fn prepare_ngx() -> Result<String, String> {
     if let Some(why) = &rr_why {
         missing(DLSS_RR, why);
     }
-    let rr_preset = match std::env::var("LARP_DLSS_RR_PRESET") {
+    let rr_preset = match std::env::var("SCARLETT_DLSS_RR_PRESET") {
         Ok(name) => parse_rr_preset(&name).unwrap_or_else(|| {
-            tracing::warn!("LARP_DLSS_RR_PRESET={name}: expected default, d, e, or f; using the NGX default");
+            tracing::warn!("SCARLETT_DLSS_RR_PRESET={name}: expected default, d, e, or f; using the NGX default");
             0
         }),
         Err(_) => 0,
     };
     let preset = preset();
-    let negate_jitter = parse_negate_jitter(std::env::var("LARP_DLSS_JITTER").ok().as_deref());
+    let negate_jitter = parse_negate_jitter(std::env::var("SCARLETT_DLSS_JITTER").ok().as_deref());
     let _ = NGX.set(Ngx {
         capability: get_capability,
         allocate,
@@ -1447,7 +1447,7 @@ fn prepare_ngx() -> Result<String, String> {
         model.as_deref().unwrap_or("none (the program's own)"),
         preset_name(preset),
         layout.name,
-        if negate_jitter { ", jitter negated (LARP_DLSS_JITTER=negate)" } else { "" },
+        if negate_jitter { ", jitter negated (SCARLETT_DLSS_JITTER=negate)" } else { "" },
         match &rr_why {
             None => format!("Ray Reconstruction available (dlss-rr; preset {})", preset_name(rr_preset)),
             Some(why) => why.clone(),
@@ -1680,7 +1680,7 @@ impl SrBackoff {
 fn sr_idle_release_flag(value: Option<&std::ffi::OsStr>) -> bool {
     !matches!(
         larp_core::switch::word_in(
-            "LARP_DLSS_SR_IDLE_RELEASE",
+            "SCARLETT_DLSS_SR_IDLE_RELEASE",
             value,
             &["0", "off", "false", "no", "1", "on", "true", "yes"]
         ),
@@ -1691,8 +1691,8 @@ fn sr_idle_release_flag(value: Option<&std::ffi::OsStr>) -> bool {
 fn sr_idle_release_on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        let on = sr_idle_release_flag(std::env::var_os("LARP_DLSS_SR_IDLE_RELEASE").as_deref());
-        tracing::info!(on, "DLSS: idle Super Resolution release under Ray Reconstruction (LARP_DLSS_SR_IDLE_RELEASE)");
+        let on = sr_idle_release_flag(std::env::var_os("SCARLETT_DLSS_SR_IDLE_RELEASE").as_deref());
+        tracing::info!(on, "DLSS: idle Super Resolution release under Ray Reconstruction (SCARLETT_DLSS_SR_IDLE_RELEASE)");
         on
     })
 }
@@ -2221,7 +2221,7 @@ fn jitter_phase_count_with(render: u32, display: u32, floor_32: bool) -> i32 {
 
 fn jitter_32_asked() -> bool {
     static ASKED: OnceLock<bool> = OnceLock::new();
-    *ASKED.get_or_init(|| parse_jitter_32(std::env::var("LARP_DLSS_JITTER_32").ok().as_deref()))
+    *ASKED.get_or_init(|| parse_jitter_32(std::env::var("SCARLETT_DLSS_JITTER_32").ok().as_deref()))
 }
 
 fn parse_jitter_32(value: Option<&str>) -> bool {
@@ -2562,7 +2562,7 @@ impl ReactiveMode {
     }
 }
 
-/// `LARP_DLSS_REACTIVE`: unset/empty/`0`/`off`/`false` -> [`ReactiveMode::Off`], `1`/`on`/`true`/`yes`
+/// `SCARLETT_DLSS_REACTIVE`: unset/empty/`0`/`off`/`false` -> [`ReactiveMode::Off`], `1`/`on`/`true`/`yes`
 /// -> [`ReactiveMode::PresetF`], `force`/`all` -> [`ReactiveMode::Force`] on any preset for A/B tests.
 #[doc(hidden)]
 pub fn parse_reactive_env(value: Option<&str>) -> ReactiveMode {
@@ -2576,9 +2576,9 @@ pub fn parse_reactive_env(value: Option<&str>) -> ReactiveMode {
 fn reactive_mode() -> ReactiveMode {
     static MODE: std::sync::OnceLock<ReactiveMode> = std::sync::OnceLock::new();
     *MODE.get_or_init(|| {
-        let raw = std::env::var("LARP_DLSS_REACTIVE").ok();
+        let raw = std::env::var("SCARLETT_DLSS_REACTIVE").ok();
         let mode = parse_reactive_env(raw.as_deref());
-        tracing::info!(?mode, "DLSS: title reactive + transparency masks as DLSS current-color bias (LARP_DLSS_REACTIVE)");
+        tracing::info!(?mode, "DLSS: title reactive + transparency masks as DLSS current-color bias (SCARLETT_DLSS_REACTIVE)");
         mode
     })
 }
@@ -2970,7 +2970,7 @@ pub extern "system" fn dispatch(context: *mut *mut c_void, desc: *const u8) -> u
                     reactive = reactive_tex.is_some(),
                     transparency = transparency_tex.is_some(),
                     ?reactive_mode,
-                    "DLSS: binary reactive/transparency mask bound to DLSS.Input.Bias.Current.Color.Mask (LARP_DLSS_REACTIVE)"
+                    "DLSS: binary reactive/transparency mask bound to DLSS.Input.Bias.Current.Color.Mask (SCARLETT_DLSS_REACTIVE)"
                 );
             }
         }
@@ -3671,7 +3671,7 @@ mod tests {
             render_scale, render_size,
         };
 
-        const CHILD: &str = "LARP_TEST_RENDER_SCALE_CHILD";
+        const CHILD: &str = "SCARLETT_TEST_RENDER_SCALE_CHILD";
         if std::env::var_os(CHILD).is_none() {
             let output = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", std::thread::current().name().unwrap()])
@@ -3860,7 +3860,7 @@ pub(crate) fn report(frames: f64) {
     let pre = pre.map_or("none".to_owned(), |(p, bad)| format!("{}..{}, {bad} not finite", p[0], p[1]));
     let fsr = crate::fsr::report(frames);
     tracing::debug!(
-        "  upscaler (LARP_UPSCALER) per frame: DLSS {:.2} evaluated, {:.2} failed, {:.2} resets, {:.2} dispatches \
+        "  upscaler (SCARLETT_UPSCALER) per frame: DLSS {:.2} evaluated, {:.2} failed, {:.2} resets, {:.2} dispatches \
          with nothing recorded (no host list or resource), {:.2} without an exposure texture; {fsr}; queries {:.2} \
          phase counts, {:.2} jitters, {:.2} memory, {:.2} other; jitter passed {jitter}; pre-exposure passed {pre}; \
          last render {}x{}, output {}x{}; since the start {} DLSS features made, {} released, {} mode picks answered \
@@ -4355,7 +4355,7 @@ mod rr_tests {
             ]
         );
 
-        // Explicit LARP_DLSS_RR_PRESET overrides (d=4, e=5, f=6) apply uniformly to all 6 modes.
+        // Explicit SCARLETT_DLSS_RR_PRESET overrides (d=4, e=5, f=6) apply uniformly to all 6 modes.
         for explicit in [4u32, 5, 6] {
             let hints = rr_preset_hints(explicit);
             assert!(hints.iter().all(|&(_, v)| v == explicit));

@@ -725,11 +725,11 @@ $gameChoices = [ordered]@{}   # settings.ini key -> its ComboBox (items in .Tag,
 # ('default': the game's own), the Debugging option (env.ini line) that lets it run, and why. Greyed out here
 # and in F10; larp writes them back at their held value at every start.
 $heldGame = @{
-    rt_directional_shadows = @('low', 'LARP_RT_SUN_ABOVE_LOW', 'Held at Low: above it hair glows in sunlight.')
-    tree_quality           = @('default', 'LARP_TREES_ABOVE_RETAIL', 'Held at the game''s own: above it trees vanish.')
-    imposter_quality       = @('default', 'LARP_TREES_ABOVE_RETAIL', 'Held at the game''s own: above it trees vanish.')
-    alpha_transmission     = @('default', 'LARP_THIN_LIGHT_ABOVE_RETAIL', 'Held at the game''s own: at Ultra faces fill with coloured noise.')
-    rt_local_shadows       = @('default', 'LARP_RT_LOCAL_SHADOWS_ABOVE_RETAIL', 'Held at the game''s own: above it lamps cast blocky tiles.')
+    rt_directional_shadows = @('low', 'SCARLETT_RT_SUN_ABOVE_LOW', 'Held at Low: above it hair glows in sunlight.')
+    tree_quality           = @('default', 'SCARLETT_TREES_ABOVE_RETAIL', 'Held at the game''s own: above it trees vanish.')
+    imposter_quality       = @('default', 'SCARLETT_TREES_ABOVE_RETAIL', 'Held at the game''s own: above it trees vanish.')
+    alpha_transmission     = @('default', 'SCARLETT_THIN_LIGHT_ABOVE_RETAIL', 'Held at the game''s own: at Ultra faces fill with coloured noise.')
+    rt_local_shadows       = @('default', 'SCARLETT_RT_LOCAL_SHADOWS_ABOVE_RETAIL', 'Held at the game''s own: above it lamps cast blocky tiles.')
 }
 # The hold on `key` (value, variable, why), or $null where it has none or its Debugging option lets it run.
 function Get-HeldGame([string]$key) {
@@ -2100,13 +2100,13 @@ Add-Choice 'screen_overlay' 'Screen overlay' @(@('On (the game''s)', 'on'), @('O
 Set-GroupVisible (Stop-Group) $false
 $script:y = $script:deadY
 Add-Heading 'Effects'
-Add-Choice 'depth_of_field' 'Depth of field' @(@('On (the game''s)', 'on'), @('Off', 'off')) 'on' 'Off disables depth of field passes (LARP_DOF=0) at launch without changing LARP_SKIP_PIPELINES.' | Out-Null
+Add-Choice 'depth_of_field' 'Depth of field' @(@('On (the game''s)', 'on'), @('Off', 'off')) 'on' 'Off disables depth of field passes (SCARLETT_DOF=0) at launch without changing SCARLETT_SKIP_PIPELINES.' | Out-Null
 Add-Choice 'vignette' 'Screen vignette' @(@('On (the game''s)', 'on'), @('Off', 'off')) 'on' 'Off removes the screen vignette in SDR and HDR.' | Out-Null
-Add-Choice 'launcher_heatwave' 'Heat haze' @(@('On (the game''s)', 'on'), @('Off', 'off')) 'on' 'Off skips the heat haze passes. Its shaders are added to LARP_SKIP_PIPELINES after env.ini, hashes already there are kept, and an empty LARP_SKIP_PIPELINES line in env.ini leaves the list empty.' | Out-Null
+Add-Choice 'launcher_heatwave' 'Heat haze' @(@('On (the game''s)', 'on'), @('Off', 'off')) 'on' 'Off skips the heat haze passes. Its shaders are added to SCARLETT_SKIP_PIPELINES after env.ini, hashes already there are kept, and an empty SCARLETT_SKIP_PIPELINES line in env.ini leaves the list empty.' | Out-Null
 Add-Heading 'Ray tracing'
 Add-Choice 'rt_experimental' 'Experimental ray tracing' @(@('Off (recommended default)', 'off'), @('On (Q2+ / full-res Q3)', 'on'), @('Auto (>8 GB NVIDIA = On, <=8 GB = Off)', 'default')) 'off' 'Opt-in Experimental RT (Q2+ 32 SSR/32 probes + full-res Q3 GI). Off by default; enable only if you want experimental Q2+/Q3 RT upgrades.' | Out-Null
 Add-Choice 'rt_ultra' 'RT tuning' @(@('Off (default: the game''s)', 'off'), @('Auto (Crisp)', 'auto'), @('Crisp (2-pass denoiser)', 'crisp'), @('Max (high-end cards)', 'max'), @('Raw (1-frame, for DLSS-RR)', 'raw'), @('RR (DLSS Ray Reconstruction)', 'rr')) 'off' 'RT Ultra reflection/GI denoiser tuning (always-on Q3 NaN and double-free crash guards stay active in every mode).' | Out-Null
-Add-Choice 'rt_gi_ultra' 'Ultra global illumination' @(@('Off (held at High)', 'off'), @('On', 'on')) 'off' 'On lets global illumination run at Ultra (LARP_RT_GI_ULTRA=1). Off holds it at High, which avoids outdoor white fog.' | Out-Null
+Add-Choice 'rt_gi_ultra' 'Ultra global illumination' @(@('Off (held at High)', 'off'), @('On', 'on')) 'off' 'On lets global illumination run at Ultra (SCARLETT_RT_GI_ULTRA=1). Off holds it at High, which avoids outdoor white fog.' | Out-Null
 Add-Choice 'rr_rt_blend' 'RR reflection denoiser' @(@('Auto (strip temporal reflection blur under RR)', 'auto'), @('Bypass (0, raw 1-frame)', '0'), @('Half temporal cap (0.5)', '0.5'), @('Off (keep game denoiser)', 'off')) 'auto' 'While DLSS Ray Reconstruction denoises, Auto strips the game''s temporal reflection blur (its spatial filters too at full-resolution reflections) so RR sees fresh samples. Off keeps the game''s reflection denoiser. 0 strips every opaque RT denoiser pass; 0.5 halves the temporal history. Applies live when RR is turned on in game.' | Out-Null
 Add-Choice 'stream_pool_12g' '12 GB streaming pool' @(@('Auto (>=12 GB = On, <=8 GB / Series S = Off)', 'default'), @('On', 'on'), @('Off (8 GB VRAM safe)', 'off')) 'default' 'Raises streaming pool headroom on detected >=12 GB GPUs; fails closed (Off) on <=8 GB, undetected VRAM, or Series S.' | Out-Null
 Add-Choice 'ui_half' 'Half-resolution HUD / UI' @(@('Default (full resolution)', 'default'), @('On (experimental)', 'on'), @('Off', 'off')) 'default' 'Renders UI planes at half resolution to save ~50 MB VRAM on 6 GB GPUs (opt-in).' | Out-Null
@@ -2173,7 +2173,7 @@ $script:y += 4
 $which = Add-Label 'Which upscaler and which frame generator run is chosen on your card maker''s tab (NVIDIA, AMD or Intel), with its own options and fixes.' $script:y 580 540 $true 32
 $script:y += $which.Height + 12
 Add-Heading 'Owned add-ons (opt-in)'
-$ownedAddons = Add-Choice 'owned_addons' 'Additional store IDs' @(, @('None', 'none')) 'none' 'Optional comma-separated store product IDs for LARP_OWNED (e.g. 9EXAMPLE0001); None or empty for none. Only activates content already in your game files.'
+$ownedAddons = Add-Choice 'owned_addons' 'Additional store IDs' @(, @('None', 'none')) 'none' 'Optional comma-separated store product IDs for SCARLETT_OWNED (e.g. 9EXAMPLE0001); None or empty for none. Only activates content already in your game files.'
 $ownedAddons.DropDownStyle = 'DropDown'
 if ((Get-Choice 'owned_addons') -notmatch '^(none|[a-z0-9]+(,[a-z0-9]+)*)$') { Reset-EditableChoice $ownedAddons 'none' }
 
@@ -2378,11 +2378,11 @@ Add-Choice 'view_distance' 'View distance' @(@('0.75x (shorter)', '0.75'), @('1.
 Add-Choice 'max_refresh' 'Maximum refresh rate' @(@('Auto (the monitor''s)', 'auto'), @('60 Hz', '60'), @('75 Hz', '75'), @('90 Hz', '90'), @('100 Hz', '100'), @('120 Hz', '120'), @('144 Hz', '144'), @('165 Hz', '165'), @('180 Hz', '180'), @('200 Hz', '200'), @('240 Hz', '240'), @('280 Hz', '280'), @('360 Hz', '360'), @('480 Hz', '480')) 'auto' 'The most frames a second the screen is given, under the monitor''s own refresh where you want it lower. The frame cap''s auto, frame pacing and frame generation''s target keep under it.' | Out-Null
 Add-Choice 'fg_target' 'Dynamic frame generation (DLSS)' @(@('Off: a fixed multiplier', 'off'), @('Dynamic: up to the frame cap', 'auto'), @('Dynamic: 60 fps', '60'), @('Dynamic: 90 fps', '90'), @('Dynamic: 120 fps', '120'), @('Dynamic: 144 fps', '144'), @('Dynamic: 165 fps', '165'), @('Dynamic: 200 fps', '200'), @('Dynamic: 240 fps', '240'), @('Dynamic: 360 fps', '360'), @('Dynamic: 480 fps', '480')) 'off' 'Dynamic frame generation: the multiplier (2x to 6x) follows the game''s frame rate to reach this many frames a second, up to the multiplier asked. Set Frame generation to 6x to give it all the room.' | Out-Null
 Add-Choice 'fg_min_fps' 'Frame generation: game at least' @(@('60 fps', '60'), @('30 fps', '30'), @('40 fps', '40'), @('45 fps', '45'), @('50 fps', '50'), @('70 fps', '70'), @('80 fps', '80'), @('90 fps', '90'), @('100 fps', '100'), @('120 fps', '120'), @('Off: the multiplier as asked', 'off')) 'off' 'With the frame cap on (variable refresh), frames shown = the game''s frames x the multiplier, so a high multiplier held the game itself down (5x under a 224 cap: 45 fps). The multiplier is lowered so the game renders at least this many (120 Hz: 2x at most for 60). Off keeps the multiplier as asked.' | Out-Null
-Add-Choice 'vsync' 'VSync (swap chain)' @(@('Default (off)', 'default'), @('On', 'on'), @('Off', 'off')) 'default' 'Explicit Present VSync (LARP_VSYNC). Default leaves VSync off; try On if VRR flickers or frames tear.' | Out-Null
-Add-Choice 'no_tearing' 'Disable swap-chain tearing' @(@('Default (allow tearing)', 'default'), @('On (no tearing / composed flip)', 'on'), @('Off', 'off')) 'default' 'Disables DXGI swap-chain tearing (LARP_NO_TEARING). Try On if VRR flickers or fullscreen/borderless loses signal.' | Out-Null
-Add-Choice 'background_fps' 'Background FPS limit' @(@('Default', 'default'), @('Off (uncapped)', 'off'), @('10 fps', '10'), @('15 fps', '15'), @('20 fps', '20'), @('30 fps', '30'), @('60 fps', '60')) 'default' 'Caps the frame rate while the game window is unfocused or tabbed out (LARP_UNFOCUSED_FPS) to reduce background CPU and GPU load.' | Out-Null
-Add-Choice 'frame_pacing' 'Frame pacing' @(@('Uncapped: the cap alone (default)', 'cap'), @('Smooth, dynamic', 'smooth'), @('Smooth, static (one rate, below)', 'static')) 'cap' 'Frame pacing mode (LARP_FRAME_PACING): Smooth paces present intervals dynamically; Static holds a fixed base frame rate below.' | Out-Null
-$cPacingFps = Add-Choice 'pacing_fps' 'Static frame rate' @(@('Auto (the cap / the FG multiplier)', 'auto'), @('30', '30'), @('40', '40'), @('48', '48'), @('60', '60'), @('72', '72'), @('80', '80'), @('90', '90'), @('120', '120')) 'auto' 'Target FPS for Static frame pacing (LARP_FRAME_PACING_FPS); Auto leaves it to the engine.'
+Add-Choice 'vsync' 'VSync (swap chain)' @(@('Default (off)', 'default'), @('On', 'on'), @('Off', 'off')) 'default' 'Explicit Present VSync (SCARLETT_VSYNC). Default leaves VSync off; try On if VRR flickers or frames tear.' | Out-Null
+Add-Choice 'no_tearing' 'Disable swap-chain tearing' @(@('Default (allow tearing)', 'default'), @('On (no tearing / composed flip)', 'on'), @('Off', 'off')) 'default' 'Disables DXGI swap-chain tearing (SCARLETT_NO_TEARING). Try On if VRR flickers or fullscreen/borderless loses signal.' | Out-Null
+Add-Choice 'background_fps' 'Background FPS limit' @(@('Default', 'default'), @('Off (uncapped)', 'off'), @('10 fps', '10'), @('15 fps', '15'), @('20 fps', '20'), @('30 fps', '30'), @('60 fps', '60')) 'default' 'Caps the frame rate while the game window is unfocused or tabbed out (SCARLETT_UNFOCUSED_FPS) to reduce background CPU and GPU load.' | Out-Null
+Add-Choice 'frame_pacing' 'Frame pacing' @(@('Uncapped: the cap alone (default)', 'cap'), @('Smooth, dynamic', 'smooth'), @('Smooth, static (one rate, below)', 'static')) 'cap' 'Frame pacing mode (SCARLETT_FRAME_PACING): Smooth paces present intervals dynamically; Static holds a fixed base frame rate below.' | Out-Null
+$cPacingFps = Add-Choice 'pacing_fps' 'Static frame rate' @(@('Auto (the cap / the FG multiplier)', 'auto'), @('30', '30'), @('40', '40'), @('48', '48'), @('60', '60'), @('72', '72'), @('80', '80'), @('90', '90'), @('120', '120')) 'auto' 'Target FPS for Static frame pacing (SCARLETT_FRAME_PACING_FPS); Auto leaves it to the engine.'
 $cPacingFps.DropDownStyle = 'DropDown'
 if ((Get-Choice 'pacing_fps') -notmatch '^(auto|[1-9][0-9]{1,2}(\.[0-9]+)?)$') { Reset-EditableChoice $cPacingFps 'auto' }
 function Update-PacingFps { $cPacingFps.Enabled = (Get-Choice 'frame_pacing') -eq 'static' }
@@ -2489,7 +2489,7 @@ Add-Choice 'mouse_confine' 'Keep the mouse in the window' @(@('On (default)', 'o
 Set-GroupVisible (Stop-Group) $false
 $script:y = $script:deadY
 Add-Choice 'prompts' 'Button prompts' @(@('Auto (your keys with mouse and keyboard on, else the pad''s)', 'auto'), @('Xbox', 'xbox'), @('PlayStation', 'playstation'), @('Keyboard keys', 'keys')) 'auto' 'Which buttons the game''s hints show. Keyboard keys are the ones bound on the Controls tab (Interact shows F if F is bound to it). Auto: your keys while mouse and keyboard is on, PlayStation symbols when a DualSense/DS4 is in, else Xbox.' | Out-Null
-Add-Choice 'mixed_input' 'Mixed input (live controller / KB+M)' @(@('On (auto-switch controller / KB+M input, default)', 'on'), @('Off (prefer startup input device)', 'off')) 'on' 'Seamlessly switches active input between controller and keyboard/mouse as you use them without releasing mouse look (LARP_MIXED_INPUT).' | Out-Null
+Add-Choice 'mixed_input' 'Mixed input (live controller / KB+M)' @(@('On (auto-switch controller / KB+M input, default)', 'on'), @('Off (prefer startup input device)', 'off')) 'on' 'Seamlessly switches active input between controller and keyboard/mouse as you use them without releasing mouse look (SCARLETT_MIXED_INPUT).' | Out-Null
 $script:y += 6
 Add-Heading 'Camera'
 Add-GameChoice 'vehicle_camera' 'Driving camera' @(@('The game''s own', 'default'), @('Auto (re-centres 1.5 s after the mouse)', 'auto'), @('Never re-centre', 'off'), @('The game''s own (on)', 'on')) 'Auto-centre, for mouse players. Game build 1.0.2.1. Shared with F10.' | Out-Null
@@ -2497,8 +2497,8 @@ Start-Column 570
 Add-Heading 'Controller'
 Add-Choice 'ds_triggers' 'PS5 adaptive triggers' @(@('Auto (with a PlayStation pad)', 'auto'), @('Off', 'off')) 'auto' 'DualSense adaptive triggers.' | Out-Null
 Add-Choice 'ds_haptics' 'PS5 haptics' @(@('Auto (with a PlayStation pad)', 'auto'), @('Off', 'off')) 'auto' 'DualSense haptics and rumble.' | Out-Null
-Add-Choice 'ds_haptics_gain' 'PS5 haptics strength' @(@('+8 dB (default)', '8'), @('+12 dB', '12'), @('+14 dB', '14'), @('+16 dB', '16'), @('+18 dB', '18'), @('+20 dB', '20'), @('+22 dB', '22'), @('Strongest (+24 dB)', '24')) '8' 'Gain on DualSense haptic sounds (LARP_HAPTICS_GAIN_DB).' | Out-Null
-Add-Choice 'ds_trigger_rumble' 'PS5 trigger rumble' @(@('Vibration (the default)', 'vibration'), @('Rigid wall', 'wall')) 'vibration' 'Trigger rumble mode (LARP_DS_TRIGGER_RUMBLE).' | Out-Null
+Add-Choice 'ds_haptics_gain' 'PS5 haptics strength' @(@('+8 dB (default)', '8'), @('+12 dB', '12'), @('+14 dB', '14'), @('+16 dB', '16'), @('+18 dB', '18'), @('+20 dB', '20'), @('+22 dB', '22'), @('Strongest (+24 dB)', '24')) '8' 'Gain on DualSense haptic sounds (SCARLETT_HAPTICS_GAIN_DB).' | Out-Null
+Add-Choice 'ds_trigger_rumble' 'PS5 trigger rumble' @(@('Vibration (the default)', 'vibration'), @('Rigid wall', 'wall')) 'vibration' 'Trigger rumble mode (SCARLETT_DS_TRIGGER_RUMBLE).' | Out-Null
 Add-Choice 'ds_lightbar' 'PS5 light bar' @(@('As the game sets it', 'game'), @('Off', 'off'), @('Red', 'red'), @('Amber', 'amber'), @('Magenta', 'magenta'), @('White', 'white')) 'game' 'DualSense light bar colour.' | Out-Null
 Add-Choice 'ds_trigger_strength' 'PS5 trigger strength' @(@('Strong', 'strong'), @('Medium', 'medium'), @('Weak', 'weak'), @('Off', 'off')) 'strong' 'Resistance and vibration on the DualSense adaptive triggers.' | Out-Null
 $script:deadY = $script:y
@@ -2954,22 +2954,22 @@ $bRecord.Add_Click({
     }
     $saveTimer.Stop(); [void](Save-Choices)
     # Ray tracing's holds only (soft shadows are not ray traced: their hold stays, 10 Dec 23:37).
-    $env:LARP_RT_LOCAL_SHADOWS_ABOVE_RETAIL = '1'
-    $env:LARP_RECORD = $denoiserPasses
-    $env:LARP_RECORD_TOGGLE_GB = '12'
+    $env:SCARLETT_RT_LOCAL_SHADOWS_ABOVE_RETAIL = '1'
+    $env:SCARLETT_RECORD = $denoiserPasses
+    $env:SCARLETT_RECORD_TOGGLE_GB = '12'
     # 256 texture copies a frame, not 64: with the reflection passes watched too, 64 ran out before the chain's
     # end (10 Dec 22:33: TemporalResolveOpaque and VarianceFilterAlpha got none). Fewer frames fit the 12 GB, each whole.
-    $env:LARP_RECORD_COPIES = '256'
+    $env:SCARLETT_RECORD_COPIES = '256'
     # A frame of these passes copies about 300 MB: the 1 GB pool kept only the first frames' textures (10 Dec).
-    $env:LARP_RECORD_POOL_MB = '4096'; $env:LARP_RECORD_BACKLOG_MB = '4096'
+    $env:SCARLETT_RECORD_POOL_MB = '4096'; $env:SCARLETT_RECORD_BACKLOG_MB = '4096'
     # The ray-traced sun shadows run above Low for this recording only (larp holds them at Low), so their
     # trace and denoise passes are recorded when F10 sets them higher.
-    $env:LARP_RT_SUN_ABOVE_LOW = '1'
+    $env:SCARLETT_RT_SUN_ABOVE_LOW = '1'
     try {
         $cmd = if ((Get-Choice '_console') -eq 's') { 'series-s.cmd' } else { 'series-x.cmd' }
         Start-Process -FilePath (Join-Path $Root $cmd) -ArgumentList '-Build', 'diag' -WorkingDirectory $Root
     } finally {
-        Remove-Item env:LARP_RECORD, env:LARP_RECORD_COPIES, env:LARP_RECORD_TOGGLE_GB, env:LARP_RECORD_POOL_MB, env:LARP_RECORD_BACKLOG_MB, env:LARP_RT_SUN_ABOVE_LOW, env:LARP_RT_LOCAL_SHADOWS_ABOVE_RETAIL, env:LARP_SOFT_SHADOWS_ABOVE_LOW -ErrorAction SilentlyContinue
+        Remove-Item env:SCARLETT_RECORD, env:SCARLETT_RECORD_COPIES, env:SCARLETT_RECORD_TOGGLE_GB, env:SCARLETT_RECORD_POOL_MB, env:SCARLETT_RECORD_BACKLOG_MB, env:SCARLETT_RT_SUN_ABOVE_LOW, env:SCARLETT_RT_LOCAL_SHADOWS_ABOVE_RETAIL, env:SCARLETT_SOFT_SHADOWS_ABOVE_LOW -ErrorAction SilentlyContinue
     }
 })
 $bZipRecord.Add_Click({
@@ -3013,7 +3013,7 @@ $envBox.ForeColor = [System.Drawing.Color]::FromArgb(240, 242, 246)
 $envBox.Location = New-Object System.Drawing.Point(580, $script:y)
 $envBox.Size = New-Object System.Drawing.Size(540, 300)
 if (Test-Path -LiteralPath $envFile) { $envBox.Text = [IO.File]::ReadAllText($envFile) }
-else { $envBox.Text = "# Examples (take the # away to use one):`r`n# LARP_SEND_AS_PREPARED = 1`r`n# LARP_WEATHER = off`r`n" }
+else { $envBox.Text = "# Examples (take the # away to use one):`r`n# SCARLETT_SEND_AS_PREPARED = 1`r`n# SCARLETT_WEATHER = off`r`n" }
 $script:page.Controls.Add($envBox)
 # In front of every label of the page, so nothing paints over what is typed.
 $envBox.BringToFront()
@@ -4833,88 +4833,88 @@ $wzSteps = @{}
 $debugOptions = @(
     @{ Var = 'LARP_SOFTWARE_RT'; Gpu = 'all'; Name = 'Ray tracing in software (as on GTX cards)'; Values = @(@('On', '1'))
        About = 'Cards without DXR 1.1 (GTX 10 and 16) always trace the game''s rays in software, in its own shaders: slow, but its ray-traced effects run. On: the same on any card, to compare the two (its shaders are built and kept apart from the hardware ones).' },
-    @{ Var = 'LARP_REA_SCHED'; Gpu = 'all'; Name = 'Performance test: Dynamic render-phase scheduling (CPU-bound PCs)'; Values = @(@('On', '1'))
-       About = 'The render phases ordered by how long they take, the lighting phase split 4 ways and the scene/water/SSR phase 2 ways across the recording threads (measured -3.4 ms a frame measured on a CPU-bound Ryzen 7 5700X3D). A/B for CPU time; a freeze or missing lighting mean it is wrong. Each part has its own switch (LARP_LIGHTING_SPLIT, LARP_P11_SPLIT, LARP_SUBRENDER_LPT).' },
-    @{ Var = 'LARP_ALIAS_SHARE'; Gpu = 'all'; Name = 'Memory test: share the render targets'' memory (8 GB cards)'; Values = @(@('On', '1'), @('By the card (before 12 Dec)', 'auto'))
+    @{ Var = 'SCARLETT_REA_SCHED'; Gpu = 'all'; Name = 'Performance test: Dynamic render-phase scheduling (CPU-bound PCs)'; Values = @(@('On', '1'))
+       About = 'The render phases ordered by how long they take, the lighting phase split 4 ways and the scene/water/SSR phase 2 ways across the recording threads (measured -3.4 ms a frame measured on a CPU-bound Ryzen 7 5700X3D). A/B for CPU time; a freeze or missing lighting mean it is wrong. Each part has its own switch (SCARLETT_LIGHTING_SPLIT, SCARLETT_P11_SPLIT, SCARLETT_SUBRENDER_LPT).' },
+    @{ Var = 'SCARLETT_ALIAS_SHARE'; Gpu = 'all'; Name = 'Memory test: share the render targets'' memory (8 GB cards)'; Values = @(@('On', '1'), @('By the card (before 12 Dec)', 'auto'))
        About = 'The game''s render targets share video memory where the game has them share it, saving up to a gigabyte on 8 GB cards. Off by default since 12 Dec: with it, water reflections showed coloured blocks and speckles on an 8 GB card. Turn on only if you run out of video memory, and say whether the speckles come back.' }
-    @{ Var = 'LARP_DLSS_REACTIVE'; Gpu = 'nvidia'; Name = 'DLSS test: give DLSS the game''s reactive mask'; Values = @(@('On', '1'))
+    @{ Var = 'SCARLETT_DLSS_REACTIVE'; Gpu = 'nvidia'; Name = 'DLSS test: give DLSS the game''s reactive mask'; Values = @(@('On', '1'))
        About = 'DLSS is told where the game marks water, light shafts and other surfaces whose history misleads it (FSR is always told). From Delusion 2.0.0-experimental.2. A/B for speckles or smearing in light through blinds and over water; say whether it helps.' }
-    @{ Var = 'LARP_BARRIER_NARROW'; Gpu = 'all'; Name = 'Performance test: lighter GPU waits between compute jobs'; Values = @(@('On', '1'))
+    @{ Var = 'SCARLETT_BARRIER_NARROW'; Gpu = 'all'; Name = 'Performance test: lighter GPU waits between compute jobs'; Values = @(@('On', '1'))
        About = 'A barrier of the game''s that only compute work came before waits for compute work alone, instead of draining the whole card. A/B for performance; flicker or broken shadows mean it is wrong. Turns "Translate lists on larp''s threads" off for that start.' },
     # (The hair's wave64 fold test is gone: the over-lit hair was the ray-traced sun shadows above Low, now held there.)
-    @{ Var = 'LARP_RT_LIVE'; Gpu = 'all'; Name = 'Ray tracing settings apply without a restart'; Values = @(@('On', '1'))
+    @{ Var = 'SCARLETT_RT_LIVE'; Gpu = 'all'; Name = 'Ray tracing settings apply without a restart'; Values = @(@('On', '1'))
        About = 'Default: ray tracing options changed in F10 take effect at the next start. On: at once, as before (can break textures and shadows).' },
-    @{ Var = 'LARP_RESIDENCY_ALIAS_POOL'; Gpu = 'all'; Name = 'Keep the shared screen-surface pool in video memory'; Values = @(@('Off', '0'))
+    @{ Var = 'SCARLETT_RESIDENCY_ALIAS_POOL'; Gpu = 'all'; Name = 'Keep the shared screen-surface pool in video memory'; Values = @(@('Off', '0'))
        About = 'Default: the shared pool of the game''s render targets has their priority (a fall to 7 fps on 8 GB cards without it). Off: the default priority.' },
-    @{ Var = 'LARP_SESSION_WATCH'; Gpu = 'all'; Name = 'Watch memory growth in long sessions (logs it)'; Values = @(@('On', '1'), @('Off', '0'))
+    @{ Var = 'SCARLETT_SESSION_WATCH'; Gpu = 'all'; Name = 'Watch memory growth in long sessions (logs it)'; Values = @(@('On', '1'), @('Off', '0'))
        About = 'A log line a minute of the frame rate, the wait for the card and every memory pool, for runs that slow down for good after a while. Default: on only for a card under the console profile''s need.' },
-    @{ Var = 'LARP_FG_PACE_MADE'; Gpu = 'all'; Name = 'Frame generation: smoother pacing test'; Values = @(@('Off', '0'))
+    @{ Var = 'SCARLETT_FG_PACE_MADE'; Gpu = 'all'; Name = 'Frame generation: smoother pacing test'; Values = @(@('Off', '0'))
        About = 'Default: generated frames are spaced from when the card has made the first one (evener steps). Off: from the game''s present, as before EXP10.' },
-    @{ Var = 'LARP_SHADOW_WAIT'; Gpu = 'all'; Name = 'Shadows: wait for missing shaders instead of popping in'; Values = @(@('Off', '0'))
+    @{ Var = 'SCARLETT_SHADOW_WAIT'; Gpu = 'all'; Name = 'Shadows: wait for missing shaders instead of popping in'; Values = @(@('Off', '0'))
        About = 'Default: a shadow draw whose pipeline is still being built waits for it (cached far shadows flickered when one was skipped). Off: skipped, as before EXP10.' },
-    @{ Var = 'LARP_COMPILE_ASYNC'; Gpu = 'all'; Name = 'Stutter vs pop-in: skip objects while their shader builds'; Values = @(@('Off (wait)', '0'))
+    @{ Var = 'SCARLETT_COMPILE_ASYNC'; Gpu = 'all'; Name = 'Stutter vs pop-in: skip objects while their shader builds'; Values = @(@('Off (wait)', '0'))
        About = 'Default: a draw whose pipeline is still being built is skipped (no hitch). Off: every draw waits (hitches, but nothing missing for a frame).' },
-    @{ Var = 'LARP_TEXTURE_AT_CACHE'; Gpu = 'all'; Name = 'Performance test: faster texture lookups (CPU)'; Values = @(@('On', '1'))
+    @{ Var = 'SCARLETT_TEXTURE_AT_CACHE'; Gpu = 'all'; Name = 'Performance test: faster texture lookups (CPU)'; Values = @(@('On', '1'))
        About = 'Each recording thread keeps its placed texture lookups (less locking). A/B for CPU time.' },
-    @{ Var = 'LARP_COPY_MEMO'; Gpu = 'all'; Name = 'Performance test: faster buffer copies (CPU)'; Values = @(@('On', '1'))
+    @{ Var = 'SCARLETT_COPY_MEMO'; Gpu = 'all'; Name = 'Performance test: faster buffer copies (CPU)'; Values = @(@('On', '1'))
        About = 'Each recording thread remembers a list''s buffer copy lookups. A/B for CPU time.' },
-    @{ Var = 'LARP_COMPUTE_CHAIN'; Gpu = 'all'; Name = 'Atlas Loom: lighter waits inside compute chains'; Values = @(@('On', '1'))
+    @{ Var = 'SCARLETT_COMPUTE_CHAIN'; Gpu = 'all'; Name = 'Atlas Loom: lighter waits inside compute chains'; Values = @(@('On', '1'))
        About = 'A barrier of the game''s inside a run of compute dispatches waits for compute work only (the Atlas package''s Loom C27). A/B for performance; flicker or broken lighting mean it is wrong.' },
-    @{ Var = 'LARP_COMPUTE_CHAIN_TEX'; Gpu = 'all'; Name = 'Atlas Loom: compute chains through texture barriers'; Values = @(@('On', '1'))
+    @{ Var = 'SCARLETT_COMPUTE_CHAIN_TEX'; Gpu = 'all'; Name = 'Atlas Loom: compute chains through texture barriers'; Values = @(@('On', '1'))
        About = 'With the one above: texture barriers that compute can use keep the chain going (Loom C32/C33).' },
-    @{ Var = 'LARP_BARRIER_COALESCE'; Gpu = 'all'; Name = 'Atlas Loom: merge back-to-back GPU barriers'; Values = @(@('On', '1'))
+    @{ Var = 'SCARLETT_BARRIER_COALESCE'; Gpu = 'all'; Name = 'Atlas Loom: merge back-to-back GPU barriers'; Values = @(@('On', '1'))
        About = 'The game''s barrier calls with nothing between them go to the card as one (Loom C34). A/B for CPU and GPU time.' },
-    @{ Var = 'LARP_SYNC_AFTER_COMPUTE'; Gpu = 'all'; Name = 'Atlas Loom: narrower waits before compute jobs'; Values = @(@('On', '1'))
+    @{ Var = 'SCARLETT_SYNC_AFTER_COMPUTE'; Gpu = 'all'; Name = 'Atlas Loom: narrower waits before compute jobs'; Values = @(@('On', '1'))
        About = 'Barriers right before a compute dispatch wait for compute shading only; the graphics side waits once before the next draw (Loom C41/C42).' },
-    @{ Var = 'LARP_MIDLAYER_BUDGET'; Gpu = 'all'; Name = 'Atlas Mid-Layer: keep textures near the player'; Values = @(@('Budget v2 (atlas)', 'atlas'), @('By place', 'place'), @('Hybrid', 'hybrid'))
+    @{ Var = 'SCARLETT_MIDLAYER_BUDGET'; Gpu = 'all'; Name = 'Atlas Mid-Layer: keep textures near the player'; Values = @(@('Budget v2 (atlas)', 'atlas'), @('By place', 'place'), @('Hybrid', 'hybrid'))
        About = 'Default: kept textures leave oldest first. With it, textures used near where you are (read from the game four times a second) are kept, far ones go first (the Atlas package''s Mid-Layer). For texture pop-in or blurry textures on cards that run short of video memory.' },
-    @{ Var = 'LARP_TEX_LINKS'; Gpu = 'all'; Name = 'Atlas Mid-Layer: learn which textures load together'; Values = @(@('On', '1'))
+    @{ Var = 'SCARLETT_TEX_LINKS'; Gpu = 'all'; Name = 'Atlas Mid-Layer: learn which textures load together'; Values = @(@('On', '1'))
        About = 'Notes textures handed out together and where, kept beside the shader cache, for the budget above.' },
-    @{ Var = 'LARP_ROOT_SIG_DEDUP'; Gpu = 'all'; Name = 'Atlas Loom: share identical root signatures (new, untested)'; Values = @(@('On', '1'))
+    @{ Var = 'SCARLETT_ROOT_SIG_DEDUP'; Gpu = 'all'; Name = 'Atlas Loom: share identical root signatures (new, untested)'; Values = @(@('On', '1'))
        About = 'Pipelines with the same binding layout share one root signature, so fewer switches per draw (Loom C59A). A/B for CPU time.' },
-    @{ Var = 'LARP_UPLOAD_POOL'; Gpu = 'all'; Name = 'Atlas Loom: reuse upload buffers (new, untested)'; Values = @(@('On', '1'))
+    @{ Var = 'SCARLETT_UPLOAD_POOL'; Gpu = 'all'; Name = 'Atlas Loom: reuse upload buffers (new, untested)'; Values = @(@('On', '1'))
        About = 'Upload buffers of list copies are kept and reused instead of made for each copy (Loom C54/C60). A/B for stutter.' },
-    @{ Var = 'LARP_DRIVER_CACHE_QUIET'; Gpu = 'all'; Name = 'Atlas: trim the driver''s shader cache only at quiet times'; Values = @(@('On', '1'))
+    @{ Var = 'SCARLETT_DRIVER_CACHE_QUIET'; Gpu = 'all'; Name = 'Atlas: trim the driver''s shader cache only at quiet times'; Values = @(@('On', '1'))
        About = 'The NVIDIA driver''s shader cache leaves the working set only at the menu after the warm-up or two minutes into the world, never while the world loads (the Atlas package''s C07). For hitches entering the world.' },
-    @{ Var = 'LARP_SKIP_EMPTY_LISTS'; Gpu = 'all'; Name = 'Performance test: skip empty GPU work lists'; Values = @(@('Off', '0'))
+    @{ Var = 'SCARLETT_SKIP_EMPTY_LISTS'; Gpu = 'all'; Name = 'Performance test: skip empty GPU work lists'; Values = @(@('Off', '0'))
        About = 'Default: command lists with nothing in them are not sent to the card (fewer submissions). Off: every list is sent, as before EXP9.' },
-    @{ Var = 'LARP_JOBPOOL_SCALE'; Gpu = 'all'; Name = 'Crash test: larger game job pool'; Values = @(@('The game''s own', '1'), @('8x', '8'))
+    @{ Var = 'SCARLETT_JOBPOOL_SCALE'; Gpu = 'all'; Name = 'Crash test: larger game job pool'; Values = @(@('The game''s own', '1'), @('8x', '8'))
        About = 'Default: four times the game''s parallel-for batch contexts (a crash at title+0x8F67E7 when they ran out). The game''s own: as the console; 8x: more still.' },
-    @{ Var = 'LARP_VEH_FREELIST_GUARD'; Gpu = 'all'; Name = 'Freeze test: vehicle pool guard'; Values = @(@('Off', '0'))
+    @{ Var = 'SCARLETT_VEH_FREELIST_GUARD'; Gpu = 'all'; Name = 'Freeze test: vehicle pool guard'; Values = @(@('Off', '0'))
        About = 'Default: the vehicle buffer pool''s free list is walked first by the layer, and a loop in it is refused instead of freezing the game. Off: the game''s own walks.' },
     @{ Var = 'LARP_TILED_SHADOWS'; Gpu = 'nvidia'; Name = 'Shadows: blocky tiles fix variant'; Values = @(@('Stripped forms (before EXP12)', 'stripped'), @('Default lane pairs', 'pairs'), @('Lane pairs', 'pairs'), @('Lane pairs: both sets', 'all'))
        About = 'Default on NVIDIA (Windows) over 8 GB: lane pairs; on 8 GB or less the stripped forms (RC8.1). Dark blocks on foliage, fences or clothes: try the stripped forms. Shaders are translated again once at the next start. (Also on All options > Diagnostics.)' },
     @{ Var = 'LARP_HAIR_SHADOWS'; Gpu = 'nvidia'; Name = 'Hair and hat shadows: fix variant'; Values = @(@('Lane pairs (as the console runs it)', 'pairs'), @('Stripped, cautious guard kept', 'guarded'))
        About = 'Default: the stripped form. Square blocks in the shadows on hair and hats (8 x 8-pixel tiles of CS_GenerateShadowMasks_HairOnly): try Lane pairs. Shaders are translated again once at the next start.' },
-    @{ Var = 'LARP_WEATHER'; Gpu = 'all'; Name = 'Seasonal weather fix'; Values = @(@('On', 'on'), @('Off', 'off'))
+    @{ Var = 'SCARLETT_WEATHER'; Gpu = 'all'; Name = 'Seasonal weather fix'; Values = @(@('On', 'on'), @('Off', 'off'))
        About = 'Default: On (fixes rain/weather transitions while preserving story chapter seasons). Off: leaves the game''s own weather untouched.' },
-    @{ Var = 'LARP_RAWINPUT_THREAD'; Gpu = 'all'; Name = 'Mouse: read input on its own thread'; Values = @(@('Off (the window''s thread)', '0'))
+    @{ Var = 'SCARLETT_RAWINPUT_THREAD'; Gpu = 'all'; Name = 'Mouse: read input on its own thread'; Values = @(@('Off (the window''s thread)', '0'))
        About = 'Default: the mouse is read on a thread of its own. Off: on the game window''s thread, as before EXP3.' },
-    @{ Var = 'LARP_RT_LOCAL_SHADOWS_ABOVE_RETAIL'; Gpu = 'all'; Name = 'Ray-traced lamp shadows above the game''s own'; Values = @(@('Allowed', '1'))
+    @{ Var = 'SCARLETT_RT_LOCAL_SHADOWS_ABOVE_RETAIL'; Gpu = 'all'; Name = 'Ray-traced lamp shadows above the game''s own'; Values = @(@('Allowed', '1'))
        About = 'Default: held at the game''s own value (above it, blocky tiles around lights at night). Allowed: as set.' },
-    @{ Var = 'LARP_SOFT_SHADOWS_LOW'; Gpu = 'all'; Name = 'Hold soft shadows at Low (compatibility)'; Values = @(@('Hold at Low', '1'))
+    @{ Var = 'SCARLETT_SOFT_SHADOWS_LOW'; Gpu = 'all'; Name = 'Hold soft shadows at Low (compatibility)'; Values = @(@('Hold at Low', '1'))
        About = 'Default: soft shadows follow your preset/F10 choice. Hold at Low: opt-in clamp if blocky soft-shadow tiles appear.' },
-    @{ Var = 'LARP_SUN_SHADOWS_MEDIUM'; Gpu = 'all'; Name = 'Hold sun shadows at Medium (compatibility)'; Values = @(@('Hold at Medium', '1'))
+    @{ Var = 'SCARLETT_SUN_SHADOWS_MEDIUM'; Gpu = 'all'; Name = 'Hold sun shadows at Medium (compatibility)'; Values = @(@('Hold at Medium', '1'))
        About = 'Default: sun shadow quality follows your preset/F10 choice. Hold at Medium: opt-in clamp if night local shadows drop out.' },
-    @{ Var = 'LARP_RT_SUN_ABOVE_LOW'; Gpu = 'all'; Name = 'Ray-traced sun shadows above Low (hair may glow)'; Values = @(@('Allowed', '1'))
+    @{ Var = 'SCARLETT_RT_SUN_ABOVE_LOW'; Gpu = 'all'; Name = 'Ray-traced sun shadows above Low (hair may glow)'; Values = @(@('Allowed', '1'))
        About = 'Default: held at Low (above it hair is left out of the sun''s shadows and glows in sunlight). Allowed: as set.' },
-    @{ Var = 'LARP_TREES_ABOVE_RETAIL'; Gpu = 'all'; Name = 'Tree detail above the game''s own (trees may vanish)'; Values = @(@('Allowed', '1'))
+    @{ Var = 'SCARLETT_TREES_ABOVE_RETAIL'; Gpu = 'all'; Name = 'Tree detail above the game''s own (trees may vanish)'; Values = @(@('Allowed', '1'))
        About = 'Default: tree and imposter quality held at the game''s own value (above it, trees disappear sooner). Allowed: as set.' },
-    @{ Var = 'LARP_THIN_LIGHT_ABOVE_RETAIL'; Gpu = 'all'; Name = 'Light through thin surfaces above the game''s own (faces may fill with noise)'; Values = @(@('Allowed', '1'))
+    @{ Var = 'SCARLETT_THIN_LIGHT_ABOVE_RETAIL'; Gpu = 'all'; Name = 'Light through thin surfaces above the game''s own (faces may fill with noise)'; Values = @(@('Allowed', '1'))
        About = 'Default: light through thin surfaces held at the game''s own value (High): at Ultra faces filled with green and magenta noise. Allowed: as set, to test it.' },
-    @{ Var = 'LARP_VRAM_TRIM'; Gpu = 'all'; Name = 'Free video memory when it runs short'; Values = @(@('On', '1'))
+    @{ Var = 'SCARLETT_VRAM_TRIM'; Gpu = 'all'; Name = 'Free video memory when it runs short'; Values = @(@('On', '1'))
        About = 'Default: a fixed kept-texture cache. On: textures trimmed to the card''s budget, as before EXP3.' },
-    @{ Var = 'LARP_LIST_CUT'; Gpu = 'intel'; Name = 'Intel Arc crash test: split GPU work lists'; Values = @(@('Off', '0'))
+    @{ Var = 'SCARLETT_LIST_CUT'; Gpu = 'intel'; Name = 'Intel Arc crash test: split GPU work lists'; Values = @(@('Off', '0'))
        About = 'Default: long command lists are cut into short host lists. Off: not.' },
-    @{ Var = 'LARP_ALLOCATOR_PER_LIST'; Gpu = 'intel'; Name = 'Intel Arc crash test: separate memory per work list'; Values = @(@('Off (shared)', '0'))
+    @{ Var = 'SCARLETT_ALLOCATOR_PER_LIST'; Gpu = 'intel'; Name = 'Intel Arc crash test: separate memory per work list'; Values = @(@('Off (shared)', '0'))
        About = 'Default: every host list records into its own command allocator. Off: shared, as on other cards.' },
-    @{ Var = 'LARP_COMMAND_MEMORY'; Gpu = 'intel'; Name = 'Intel Arc crash test: command memory size'; Values = @(@('Released', 'release'))
+    @{ Var = 'SCARLETT_COMMAND_MEMORY'; Gpu = 'intel'; Name = 'Intel Arc crash test: command memory size'; Values = @(@('Released', 'release'))
        About = 'Default: host command lists kept for the run. Released: given back, as on other cards.' },
     @{ Var = 'LARP_NO_LIVE_QUADS'; Gpu = 'intel'; Name = 'Intel Arc look test: discarded pixels'; Values = @(@('Off', '0'))
        About = 'Default (Intel): a killed pixel leaves at the kill. Off: with its quad, as on other cards.' },
-    @{ Var = 'LARP_HOST_BARYCENTRICS'; Gpu = 'intel'; Name = 'Intel Arc look test: hair and foliage shading stand-in'; Values = @(@('Off (as a card that has them)', '1'), @('On for any card', '0'))
+    @{ Var = 'SCARLETT_HOST_BARYCENTRICS'; Gpu = 'intel'; Name = 'Intel Arc look test: hair and foliage shading stand-in'; Values = @(@('Off (as a card that has them)', '1'), @('On for any card', '0'))
        About = 'Default: stand-ins where the card has no SV_Barycentrics (A-series). Off: none; On for any card: always.' },
-    @{ Var = 'LARP_INTEL_KEEP'; Gpu = 'intel'; Name = 'Intel Arc test: keep shaders that were left out'; Values = @(@('Kept', '1'))
+    @{ Var = 'SCARLETT_INTEL_KEEP'; Gpu = 'intel'; Name = 'Intel Arc test: keep shaders that were left out'; Values = @(@('Kept', '1'))
        About = 'Default: pipelines that crash Intel''s shader compiler are left out. Kept: made anyway (may crash).' }
 )
 function Show-DebugOptions {
@@ -5101,8 +5101,8 @@ $wzResetKeys = @{
         'game:hdr_hue_correction', 'game:hdr_grade_strength')
     graphics = @('game:upscaler', 'game:frame_generator', 'game:frame_generation', 'xess_fg')
     quality = @('game:quality_preset', 'game:rt_preset', 'view_distance', 'rt_experimental'); mods = @()
-    atlas = @('env:LARP_MIDLAYER_BUDGET', 'env:LARP_TEX_LINKS', 'env:LARP_DRIVER_CACHE_QUIET', 'env:LARP_COMPUTE_CHAIN', 'env:LARP_COMPUTE_CHAIN_TEX',
-        'env:LARP_BARRIER_COALESCE', 'env:LARP_SYNC_AFTER_COMPUTE', 'env:LARP_ROOT_SIG_DEDUP', 'env:LARP_UPLOAD_POOL')
+    atlas = @('env:SCARLETT_MIDLAYER_BUDGET', 'env:SCARLETT_TEX_LINKS', 'env:SCARLETT_DRIVER_CACHE_QUIET', 'env:SCARLETT_COMPUTE_CHAIN', 'env:SCARLETT_COMPUTE_CHAIN_TEX',
+        'env:SCARLETT_BARRIER_COALESCE', 'env:SCARLETT_SYNC_AFTER_COMPUTE', 'env:SCARLETT_ROOT_SIG_DEDUP', 'env:SCARLETT_UPLOAD_POOL')
 }
 function Reset-WizardStep([string]$id = $script:wzAt, [switch]$Quiet) {
     $keys = $wzResetKeys[$id]
@@ -6280,7 +6280,7 @@ foreach ($k in $rtKeys) {
     $ry += 30
 }
 # Shadows that look wrong: ray-traced sun shadows above Low leave hair out of the sun's shadows, so hair glows in
-# sunlight (found 2026-12-10; larp holds them at Low unless LARP_RT_SUN_ABOVE_LOW=1); soft shadows above Low
+# sunlight (found 2026-12-10; larp holds them at Low unless SCARLETT_RT_SUN_ABOVE_LOW=1); soft shadows above Low
 # leave square 16 x 16 tiles on lit floors, walls and people on NVIDIA. Said here with one
 # button that sets both to Low (the game's own sun shadows are Low).
 $wzShadowWarn = New-Object System.Windows.Forms.Label
@@ -6364,15 +6364,15 @@ $wzAtlasState.ForeColor = $Theme.Muted
 $p.Controls.Add($wzAtlasState)
 # Its parts: variable, name, value when ticked, what it does. The Mid-Layer's budget has a choice of orders.
 $atlasParts = @(
-    @('LARP_MIDLAYER_BUDGET', 'Mid-Layer: keep the textures near you', 'atlas', 'When video memory runs short, far-away textures go first and those near you stay (fewer blurry textures on 8-12 GB cards).'),
-    @('LARP_TEX_LINKS', 'Mid-Layer: learn which textures load together', '1', 'Notes textures handed out together and where, kept beside the shader cache, for the budget above.'),
-    @('LARP_DRIVER_CACHE_QUIET', 'Trim the driver''s shader cache only at quiet times', '1', 'NVIDIA''s shader cache leaves memory at the menu or two minutes into the world, never while it loads: fewer hitches entering the world.'),
-    @('LARP_COMPUTE_CHAIN', 'Loom: lighter waits inside compute chains', '1', 'A GPU barrier inside a run of compute jobs waits for compute work only. Flicker or broken lighting: untick it.'),
-    @('LARP_COMPUTE_CHAIN_TEX', 'Loom: compute chains through texture barriers', '1', 'With the one above: texture barriers that compute can use keep the chain going.'),
-    @('LARP_BARRIER_COALESCE', 'Loom: merge back-to-back GPU barriers', '1', 'Barriers with nothing between them go to the card as one call.'),
-    @('LARP_SYNC_AFTER_COMPUTE', 'Loom: narrower waits before compute jobs', '1', 'Barriers right before a compute job wait for compute only; the graphics side waits once before the next draw.'),
-    @('LARP_ROOT_SIG_DEDUP', 'Loom: share identical root signatures (new, untested)', '1', 'Pipelines with the same binding layout share one, so fewer switches per draw (processor time).'),
-    @('LARP_UPLOAD_POOL', 'Loom: reuse upload buffers (new, untested)', '1', 'Upload buffers for copies are kept and reused instead of made each time. The first try (10 Dec) smeared textures; fixed since, not yet proven.')
+    @('SCARLETT_MIDLAYER_BUDGET', 'Mid-Layer: keep the textures near you', 'atlas', 'When video memory runs short, far-away textures go first and those near you stay (fewer blurry textures on 8-12 GB cards).'),
+    @('SCARLETT_TEX_LINKS', 'Mid-Layer: learn which textures load together', '1', 'Notes textures handed out together and where, kept beside the shader cache, for the budget above.'),
+    @('SCARLETT_DRIVER_CACHE_QUIET', 'Trim the driver''s shader cache only at quiet times', '1', 'NVIDIA''s shader cache leaves memory at the menu or two minutes into the world, never while it loads: fewer hitches entering the world.'),
+    @('SCARLETT_COMPUTE_CHAIN', 'Loom: lighter waits inside compute chains', '1', 'A GPU barrier inside a run of compute jobs waits for compute work only. Flicker or broken lighting: untick it.'),
+    @('SCARLETT_COMPUTE_CHAIN_TEX', 'Loom: compute chains through texture barriers', '1', 'With the one above: texture barriers that compute can use keep the chain going.'),
+    @('SCARLETT_BARRIER_COALESCE', 'Loom: merge back-to-back GPU barriers', '1', 'Barriers with nothing between them go to the card as one call.'),
+    @('SCARLETT_SYNC_AFTER_COMPUTE', 'Loom: narrower waits before compute jobs', '1', 'Barriers right before a compute job wait for compute only; the graphics side waits once before the next draw.'),
+    @('SCARLETT_ROOT_SIG_DEDUP', 'Loom: share identical root signatures (new, untested)', '1', 'Pipelines with the same binding layout share one, so fewer switches per draw (processor time).'),
+    @('SCARLETT_UPLOAD_POOL', 'Loom: reuse upload buffers (new, untested)', '1', 'Upload buffers for copies are kept and reused instead of made each time. The first try (10 Dec) smeared textures; fixed since, not yet proven.')
 )
 $wzAtlasChecks = @()
 $aboutFont = New-Object System.Drawing.Font('Segoe UI', 8.5)
@@ -6408,14 +6408,14 @@ $wzAtlasOrder.SelectedIndex = 0
 $wzAtlasOrder.Add_SelectionChangeCommitted({
     $v = $atlasOrders[$wzAtlasOrder.SelectedIndex][1]
     $wzAtlasChecks[0].Tag[2] = $v
-    if ($wzAtlasChecks[0].Checked) { Set-EnvLine 'LARP_MIDLAYER_BUDGET' $v; Update-AtlasState }
+    if ($wzAtlasChecks[0].Checked) { Set-EnvLine 'SCARLETT_MIDLAYER_BUDGET' $v; Update-AtlasState }
 })
 Add-FocusMark $wzAtlasOrder
 $p.Controls.Add($wzAtlasOrder)
 # Recommended tuning defaults; the upload pool and shared root signatures are newer
 # (Atlas v1.6 / v1.8) and not proven on larp: the first run with them all on (10 Dec) showed blocky
 # smears from the upload pool.
-$atlasRecommended = @('LARP_MIDLAYER_BUDGET', 'LARP_DRIVER_CACHE_QUIET', 'LARP_COMPUTE_CHAIN_TEX', 'LARP_SYNC_AFTER_COMPUTE')
+$atlasRecommended = @('SCARLETT_MIDLAYER_BUDGET', 'SCARLETT_DRIVER_CACHE_QUIET', 'SCARLETT_COMPUTE_CHAIN_TEX', 'SCARLETT_SYNC_AFTER_COMPUTE')
 $wzAtlasAll = New-WizardButton $p 'Tick recommended set' 0 288 255 {
     foreach ($cb in $wzAtlasChecks) {
         $on = $cb.Tag[0] -in $atlasRecommended
@@ -6439,7 +6439,7 @@ function Sync-WizardAtlas {
         $v = $now[$cb.Tag[0]]
         $cb.Checked = [bool]$v -and $v -ne '0' -and $v -ne 'off'
     }
-    $mv = $now['LARP_MIDLAYER_BUDGET']
+    $mv = $now['SCARLETT_MIDLAYER_BUDGET']
     for ($k = 0; $k -lt $atlasOrders.Count; $k++) { if ($atlasOrders[$k][1] -eq $mv) { $wzAtlasOrder.SelectedIndex = $k; $wzAtlasChecks[0].Tag[2] = $mv } }
     Update-AtlasState
 }

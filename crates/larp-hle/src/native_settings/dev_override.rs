@@ -1,6 +1,6 @@
-//! Dev-only live hot-reload watcher for native Settings (`LARP_DEV_UI_OVERRIDE=<path>`).
+//! Dev-only live hot-reload watcher for native Settings (`SCARLETT_DEV_UI_OVERRIDE=<path>`).
 //!
-//! Strictly inactive unless `LARP_DEV_UI_OVERRIDE` is set to a non-empty file path.
+//! Strictly inactive unless `SCARLETT_DEV_UI_OVERRIDE` is set to a non-empty file path.
 //! Supports hot-reloading UI text overrides, snappiness tuning knobs, and candidate
 //! Live Preview backdrop element hashes on `F5` or file modification without restarting.
 
@@ -28,7 +28,7 @@ static DEDUPE_ENV: OnceLock<bool> = OnceLock::new();
 
 static RESET_DEBOUNCE_MS: AtomicU64 = AtomicU64::new(DEFAULT_RESET_DEBOUNCE_MS);
 static ENTER_FADE_BITS: AtomicU32 = AtomicU32::new(DEFAULT_ENTER_FADE_S.to_bits());
-/// 0 = inherit `LARP_DEDUPE_BUILD_ROWS` (default true), 1 = force false, 2 = force true.
+/// 0 = inherit `SCARLETT_DEDUPE_BUILD_ROWS` (default true), 1 = force false, 2 = force true.
 static DEDUPE_OVERRIDE: AtomicU8 = AtomicU8::new(0);
 static BACKDROP_HIDE_IDS: LazyLock<RwLock<Vec<u32>>> = LazyLock::new(|| RwLock::new(Vec::new()));
 static WATCHER: LazyLock<Mutex<Watcher>> = LazyLock::new(|| Mutex::new(Watcher::default()));
@@ -37,7 +37,7 @@ static F5_WAS_DOWN: AtomicBool = AtomicBool::new(false);
 fn override_path() -> Option<&'static PathBuf> {
     OVERRIDE_PATH
         .get_or_init(|| {
-            std::env::var_os("LARP_DEV_UI_OVERRIDE")
+            std::env::var_os("SCARLETT_DEV_UI_OVERRIDE")
                 .map(PathBuf::from)
                 .filter(|p| !p.as_os_str().is_empty())
         })
@@ -61,7 +61,7 @@ pub(super) fn dedupe_build_rows() -> bool {
         1 => false,
         2 => true,
         _ => *DEDUPE_ENV.get_or_init(|| {
-            std::env::var("LARP_DEDUPE_BUILD_ROWS")
+            std::env::var("SCARLETT_DEDUPE_BUILD_ROWS")
                 .ok()
                 .and_then(|v| parse_tolerant_bool(&v))
                 .unwrap_or(true)
@@ -258,7 +258,7 @@ fn take_f5_edge(focused: bool, key_down: bool) -> bool {
     key_down && !was
 }
 
-/// Polls the `LARP_DEV_UI_OVERRIDE` file (on `F5` press or `250 ms` mtime change).
+/// Polls the `SCARLETT_DEV_UI_OVERRIDE` file (on `F5` press or `250 ms` mtime change).
 /// Returns `true` when an override reload was applied.
 pub(super) fn poll_live(focused: bool) -> bool {
     let Some(path) = override_path() else {
@@ -292,7 +292,7 @@ dedupe_build_rows = false
 backdrop_hide_ids = ["0x14f5fcdc", "0x04260720", "0x12345678", "0xabcdef01", "0x12345678", "bogus"]
 
 [ui_text]
-LARP_TAB_GRAPHICS = "Graphics Dev"
+SCARLETT_TAB_GRAPHICS = "Graphics Dev"
 "0xdeadbeef" = "Direct Hash"
 "#;
         let parsed = parse_override_toml(raw);
@@ -302,7 +302,7 @@ LARP_TAB_GRAPHICS = "Graphics Dev"
         assert_eq!(parsed.dedupe_build_rows, Some(false));
         assert_eq!(parsed.backdrop_hide_ids, vec![0x1234_5678, 0xabcd_ef01]);
         assert_eq!(
-            parsed.ui_text.get(&joaat_lower("LARP_TAB_GRAPHICS")).map(String::as_str),
+            parsed.ui_text.get(&joaat_lower("SCARLETT_TAB_GRAPHICS")).map(String::as_str),
             Some("Graphics Dev")
         );
         assert_eq!(

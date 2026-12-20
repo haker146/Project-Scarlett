@@ -21,10 +21,10 @@
 //!
 //! Each thunk is a function with unwind data ([`Layout`]), so a stack walk
 //! (an exception, a profiler, a crash report) inside one finds the title's
-//! frame. `LARP_PATCH_INSERTQ=0` emulates every execution instead.
+//! frame. `SCARLETT_PATCH_INSERTQ=0` emulates every execution instead.
 
 /// The switch that turns the patch off.
-const SWITCH: &str = "LARP_PATCH_INSERTQ";
+const SWITCH: &str = "SCARLETT_PATCH_INSERTQ";
 
 /// Bytes of a thunk page one thunk, its constant and its unwind data take.
 const SLOT: usize = 128;

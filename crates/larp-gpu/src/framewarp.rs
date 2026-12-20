@@ -52,12 +52,12 @@ fn parse_parallax(value: Option<&str>) -> bool {
 }
 
 /// Whether 1st-person translational 4-pass forward-splat parallax is enabled
-/// (`LARP_FRAME_WARP_PARALLAX`, default `0` / pure eye-rotation).
+/// (`SCARLETT_FRAME_WARP_PARALLAX`, default `0` / pure eye-rotation).
 #[inline]
 pub(crate) fn parallax_enabled() -> bool {
     static PARALLAX: OnceLock<bool> = OnceLock::new();
     *PARALLAX.get_or_init(|| {
-        parse_parallax(std::env::var("LARP_FRAME_WARP_PARALLAX").ok().as_deref())
+        parse_parallax(std::env::var("SCARLETT_FRAME_WARP_PARALLAX").ok().as_deref())
     })
 }
 
@@ -65,9 +65,9 @@ fn mode() -> Mode {
     static MODE: OnceLock<Mode> = OnceLock::new();
     *MODE.get_or_init(|| {
         let mode = parse_mode_with_alias(
-            std::env::var("LARP_FRAME_WARP").ok().as_deref(),
-            std::env::var("LARP_REFLEX2").ok().as_deref(),
-            std::env::var("LARP_FRAME_WARP_BACKEND").ok().as_deref(),
+            std::env::var("SCARLETT_FRAME_WARP").ok().as_deref(),
+            std::env::var("SCARLETT_REFLEX2").ok().as_deref(),
+            std::env::var("SCARLETT_FRAME_WARP_BACKEND").ok().as_deref(),
         );
         match mode {
             Mode::Off => {}
@@ -88,11 +88,11 @@ fn mode() -> Mode {
     })
 }
 
-/// Whether Frame Warp runs alongside native Frame Generation (`LARP_FRAME_WARP_WITH_FG`, default on).
+/// Whether Frame Warp runs alongside native Frame Generation (`SCARLETT_FRAME_WARP_WITH_FG`, default on).
 #[inline]
 pub fn with_fg() -> bool {
     static WITH_FG: OnceLock<bool> = OnceLock::new();
-    *WITH_FG.get_or_init(|| parse_with_fg(std::env::var("LARP_FRAME_WARP_WITH_FG").ok().as_deref()))
+    *WITH_FG.get_or_init(|| parse_with_fg(std::env::var("SCARLETT_FRAME_WARP_WITH_FG").ok().as_deref()))
 }
 
 /// Enabled once at startup. The disabled path does not read guest input or create GPU work.
@@ -184,10 +184,10 @@ pub(crate) fn ngx_dir() -> Option<std::path::PathBuf> {
     }
     static DIR: OnceLock<Option<std::path::PathBuf>> = OnceLock::new();
     DIR.get_or_init(|| {
-        let latewarp_env = std::env::var_os("LARP_LATEWARP_PATH")
+        let latewarp_env = std::env::var_os("SCARLETT_LATEWARP_PATH")
             .filter(|v| !v.is_empty())
             .map(std::path::PathBuf::from);
-        let dlss_env = std::env::var_os("LARP_DLSS_PATH")
+        let dlss_env = std::env::var_os("SCARLETT_DLSS_PATH")
             .filter(|v| !v.is_empty())
             .map(std::path::PathBuf::from);
         let exe_dir = std::env::current_exe()
@@ -205,7 +205,7 @@ pub(crate) fn ngx_dir() -> Option<std::path::PathBuf> {
         );
         if resolved.is_none() {
             tracing::warn!(
-                "Reflex 2 Frame Warp: nvngx_latewarp.dll not found in LARP_LATEWARP_PATH, bin\\reflex2, bin\\dlss, bin\\streamline, <exe>, or ProgramData\\NVIDIA\\NGX\\models\\latewarp; using native Frame Warp backend"
+                "Reflex 2 Frame Warp: nvngx_latewarp.dll not found in SCARLETT_LATEWARP_PATH, bin\\reflex2, bin\\dlss, bin\\streamline, <exe>, or ProgramData\\NVIDIA\\NGX\\models\\latewarp; using native Frame Warp backend"
             );
         }
         resolved
@@ -258,7 +258,7 @@ fn max_degrees() -> f64 {
     static LIMIT: OnceLock<Option<f64>> = OnceLock::new();
     LIMIT
         .get_or_init(|| {
-            std::env::var("LARP_FRAME_WARP_MAX_DEG")
+            std::env::var("SCARLETT_FRAME_WARP_MAX_DEG")
                 .ok()
                 .and_then(|v| v.parse::<f64>().ok())
                 .filter(|f| (0.1..=10.0).contains(f))
@@ -284,7 +284,7 @@ fn report(ngx: bool, prediction: &pose::Prediction) {
     let angle = (prediction.degrees * 1_000.0).round() as u64;
     TELEMETRY.store((age << 32) | (angle << 2) | active, Relaxed);
     static TRACE: OnceLock<bool> = OnceLock::new();
-    if *TRACE.get_or_init(|| std::env::var_os("LARP_FRAME_WARP_TRACE").is_some_and(|v| v == "1")) {
+    if *TRACE.get_or_init(|| std::env::var_os("SCARLETT_FRAME_WARP_TRACE").is_some_and(|v| v == "1")) {
         tracing::debug!(
             active,
             source = if prediction.used_mouse { "mouse" } else { "stick" },

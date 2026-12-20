@@ -130,7 +130,7 @@ const UNITS: u32 = ((LARGE - TAIL) / UNIT) as u32;
 /// Match the dedicated-memory threshold in `sparse::Sparse::new`.
 const WARM_SPARE_VRAM: u64 = 19_968 << 20;
 const WARM_SPARE_GRACE: Duration = Duration::from_secs(5);
-const RECLAIM_FLAG: &str = "LARP_PIECES_RECLAIM";
+const RECLAIM_FLAG: &str = "SCARLETT_PIECES_RECLAIM";
 static AMPLE_CARD: OnceLock<bool> = OnceLock::new();
 /// A piece over this many bytes gets a buffer of its own.
 const OWN: u64 = LARGE / 2;

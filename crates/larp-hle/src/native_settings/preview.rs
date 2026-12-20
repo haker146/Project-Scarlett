@@ -70,11 +70,27 @@ pub(super) fn is_active() -> bool {
     PREVIEW.get().is_some_and(Preview::active)
 }
 
+/// Authoritative Settings-open check: when `PREVIEW` is installed, trust the live
+/// title component state (`settings_active`) over the sticky `SETTINGS_OPEN_ACTIVE`
+/// latch so exiting Settings via any non-`close()` path never traps DLSS-G in
+/// `status=paused_menu`.
+fn resolve_settings_open(latch: bool, live_component_active: Option<bool>) -> bool {
+    match live_component_active {
+        Some(active) => active,
+        None => latch,
+    }
+}
+
 pub(super) fn settings_open() -> bool {
-    SETTINGS_OPEN_ACTIVE.load(Ordering::Acquire)
-        || PREVIEW
-            .get()
-            .is_some_and(|p| p.provider().is_some_and(|prov| p.settings_active(prov)))
+    let latch = SETTINGS_OPEN_ACTIVE.load(Ordering::Acquire);
+    let live = PREVIEW
+        .get()
+        .map(|p| p.provider().is_some_and(|prov| p.settings_active(prov)));
+    let open = resolve_settings_open(latch, live);
+    if live == Some(false) && latch {
+        SETTINGS_OPEN_ACTIVE.store(false, Ordering::Release);
+    }
+    open
 }
 
 pub(super) fn active_for(provider: usize) -> bool {
@@ -360,8 +376,6 @@ fn is_calibration(subscreen: u32) -> bool {
 }
 
 unsafe extern "system" fn settings_open_hook(this: *mut u8, arg2: *const u32, arg3: u32) -> u32 {
-    SETTINGS_OPEN_ACTIVE.store(true, Ordering::Release);
-    super::sync_menu_fg_pause();
     struct ResetOpen(bool);
     impl Drop for ResetOpen {
         fn drop(&mut self) {
@@ -371,7 +385,13 @@ unsafe extern "system" fn settings_open_hook(this: *mut u8, arg2: *const u32, ar
     let _guard = ResetOpen(IN_SETTINGS_OPEN.replace(true));
     let original =
         unsafe { std::mem::transmute::<usize, SettingsOpen>(ORIGINAL_OPEN.load(Ordering::Acquire)) };
-    unsafe { original(this, arg2, arg3) }
+    let result = unsafe { original(this, arg2, arg3) };
+    let live = PREVIEW
+        .get()
+        .map(|p| p.provider().is_some_and(|prov| p.settings_active(prov)));
+    SETTINGS_OPEN_ACTIVE.store(live.unwrap_or(true), Ordering::Release);
+    super::sync_menu_fg_pause();
+    result
 }
 
 unsafe extern "system" fn ui_fade_set(obj: usize, channel: u32, duration: f32) {
@@ -390,9 +410,10 @@ unsafe extern "system" fn update(component: *mut u8) {
     let original =
         unsafe { std::mem::transmute::<usize, Lifecycle>(ORIGINAL_UPDATE.load(Ordering::Acquire)) };
     unsafe { original(component) };
-    SETTINGS_OPEN_ACTIVE.store(true, Ordering::Release);
-    super::sync_menu_fg_pause();
     let provider = component.wrapping_add(COMPONENT_PROVIDER) as usize;
+    let live = PREVIEW.get().map(|p| p.settings_active(provider));
+    SETTINGS_OPEN_ACTIVE.store(live.unwrap_or(true), Ordering::Release);
+    super::sync_menu_fg_pause();
     if !larp_gpu::frame::window_focused() {
         larp_gpu::frame::heal_window_focus();
     }
@@ -563,7 +584,7 @@ pub(super) unsafe fn install(image: &LoadedImage) {
             return;
         }
     }
-    if !std::env::var("LARP_PREVIEW_HDR_PRED").is_ok_and(|s| s.trim() == "0") {
+    if !std::env::var("SCARLETT_PREVIEW_HDR_PRED").is_ok_and(|s| s.trim() == "0") {
         let result = verified(image, HDR_PREDICATE, &HDR_PREDICATE_PROLOGUE).and_then(|site| {
             unsafe {
                 detour(
@@ -730,7 +751,7 @@ mod tests {
         assert_eq!(scene.content_area[85], 1, "SFZ_ContentArea (0x04260720) must stay visible");
         assert_eq!(scene.extra[85], 1, "unrequested node must stay visible");
 
-        // 2. Runtime LARP_DEV_UI_OVERRIDE override/extend swaps active backdrop targets live
+        // 2. Runtime SCARLETT_DEV_UI_OVERRIDE override/extend swaps active backdrop targets live
         //    while still refusing protected IDs.
         dev_override::apply_parsed(dev_override::parse_override_toml(
             r#"[preview]
@@ -872,5 +893,19 @@ backdrop_hide_ids = ["0x14f5fcdc", "0x04260720", "0x914c47bc", "0xaaaa1111"]"#,
         assert!(!preview_dyn.postfx_stopped.load(Ordering::Relaxed));
         assert_eq!(STOPS.with(Cell::get), 1);
         assert_eq!(STARTS.with(Cell::get), 0);
+    }
+
+    #[test]
+    fn stuck_settings_open_latch_clears_when_component_inactive() {
+        // When the live title component reports inactive, a sticky latch must NOT
+        // keep Frame Generation trapped in `status=paused_menu`.
+        assert!(!resolve_settings_open(true, Some(false)));
+        assert!(!resolve_settings_open(false, Some(false)));
+        // When the live component is genuinely open, FG pauses as intended.
+        assert!(resolve_settings_open(false, Some(true)));
+        assert!(resolve_settings_open(true, Some(true)));
+        // Without an installed Preview probe, fall back to the latch.
+        assert!(resolve_settings_open(true, None));
+        assert!(!resolve_settings_open(false, None));
     }
 }

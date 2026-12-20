@@ -94,7 +94,7 @@ pub(crate) fn class(pool: Pool) -> Class {
     }
 }
 
-/// Share of the card's dedicated memory the budget is held to (`LARP_CARD_BUDGET_PERCENT`,
+/// Share of the card's dedicated memory the budget is held to (`SCARLETT_CARD_BUDGET_PERCENT`,
 /// `vram_limit` in settings.ini): 0 = none, else 50..=90.
 static PERCENT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 
@@ -860,17 +860,17 @@ static PRESSURE: Mutex<(Pressure, u64)> = Mutex::new((Pressure::NEW, 0));
 
 fn parse_pressure(value: Option<&std::ffi::OsStr>) -> bool {
     !matches!(
-        larp_core::switch::word_in("LARP_VRAM_PRESSURE", value, &["0", "off", "false", "no", "1", "on", "true", "yes"]),
+        larp_core::switch::word_in("SCARLETT_VRAM_PRESSURE", value, &["0", "off", "false", "no", "1", "on", "true", "yes"]),
         Some("0" | "off" | "false" | "no")
     )
 }
 
-/// `LARP_VRAM_PRESSURE=0` (or `off`/`false`/`no`): the pressure is never
+/// `SCARLETT_VRAM_PRESSURE=0` (or `off`/`false`/`no`): the pressure is never
 /// stepped and every band keeps the player's texture detail alone.
 fn pressure_on() -> bool {
     static ON: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| {
-        let on = parse_pressure(std::env::var_os("LARP_VRAM_PRESSURE").as_deref());
-        tracing::info!(on, "card memory: streaming pressure (LARP_VRAM_PRESSURE)");
+        let on = parse_pressure(std::env::var_os("SCARLETT_VRAM_PRESSURE").as_deref());
+        tracing::info!(on, "card memory: streaming pressure (SCARLETT_VRAM_PRESSURE)");
         on
     });
     *ON
@@ -999,7 +999,7 @@ pub(crate) fn may_grow(bytes: u64) -> bool {
 
 /// Headroom inside the 80% placement cap for frame-generation input copies
 /// and runtime working memory (PR #150). Phase 1 extends the default to
-/// budgets under 16 GiB; LARP_UPSCALER_ROOM_MB can set it at any budget.
+/// budgets under 16 GiB; SCARLETT_UPSCALER_ROOM_MB can set it at any budget.
 const UPSCALER_ROOM: u64 = 512 << 20;
 
 fn upscaler_room(budget: u64, asked: Option<u64>) -> u64 {
@@ -1017,16 +1017,16 @@ fn parse_upscaler_room_mb(value: Option<&std::ffi::OsStr>) -> Option<u64> {
 
 fn upscaler_room_asked() -> Option<u64> {
     static ASKED: std::sync::LazyLock<Option<u64>> = std::sync::LazyLock::new(|| {
-        let value = std::env::var_os("LARP_UPSCALER_ROOM_MB");
+        let value = std::env::var_os("SCARLETT_UPSCALER_ROOM_MB");
         let asked = parse_upscaler_room_mb(value.as_deref());
         match (&value, asked) {
             (Some(_), Some(bytes)) => tracing::info!(
                 room_mb = bytes >> 20,
-                "card memory: frame generation headroom under the placement cap (LARP_UPSCALER_ROOM_MB)"
+                "card memory: frame generation headroom under the placement cap (SCARLETT_UPSCALER_ROOM_MB)"
             ),
             (Some(v), None) => tracing::warn!(
                 value = ?v,
-                "card memory: LARP_UPSCALER_ROOM_MB is not a whole number of MB; the default headroom holds"
+                "card memory: SCARLETT_UPSCALER_ROOM_MB is not a whole number of MB; the default headroom holds"
             ),
             (None, _) => {}
         }
@@ -1074,7 +1074,7 @@ pub(crate) enum LedgerMode {
 }
 
 fn parse_ledger_mode(value: Option<&std::ffi::OsStr>) -> LedgerMode {
-    match larp_core::switch::word_in("LARP_VRAM_LEDGER", value, &["0", "off", "false", "no", "warn", "enforce", "1", "on"]) {
+    match larp_core::switch::word_in("SCARLETT_VRAM_LEDGER", value, &["0", "off", "false", "no", "warn", "enforce", "1", "on"]) {
         Some("0" | "off" | "false" | "no") => LedgerMode::Off,
         Some("warn") => LedgerMode::Warn,
         _ => LedgerMode::Enforce,
@@ -1090,28 +1090,28 @@ pub(crate) fn ledger_mode() -> LedgerMode {
     if let Some(&mode) = MODE.get() {
         return mode;
     }
-    let asked = parse_ledger_mode(std::env::var_os("LARP_VRAM_LEDGER").as_deref());
+    let asked = parse_ledger_mode(std::env::var_os("SCARLETT_VRAM_LEDGER").as_deref());
     let dedicated = spill_dedicated();
     if dedicated == 0 && asked != LedgerMode::Off {
         return asked;
     }
     *MODE.get_or_init(|| {
         let mode = mode_for_card(asked, crate::heaps::large_card(dedicated));
-        tracing::info!(?mode, dedicated_mb = dedicated >> 20, "card memory: growth ledger (LARP_VRAM_LEDGER=0|warn|enforce)");
+        tracing::info!(?mode, dedicated_mb = dedicated >> 20, "card memory: growth ledger (SCARLETT_VRAM_LEDGER=0|warn|enforce)");
         mode
     })
 }
 
 fn parse_mid_tier(value: Option<&std::ffi::OsStr>) -> bool {
     !matches!(
-        larp_core::switch::word_in("LARP_MID_TIER_COMPACT", value, &["0", "off", "false", "no", "1", "on", "true", "yes"]),
+        larp_core::switch::word_in("SCARLETT_MID_TIER_COMPACT", value, &["0", "off", "false", "no", "1", "on", "true", "yes"]),
         Some("0" | "off" | "false" | "no")
     )
 }
 
 pub(crate) fn mid_tier() -> bool {
     static ON: std::sync::LazyLock<bool> =
-        std::sync::LazyLock::new(|| parse_mid_tier(std::env::var_os("LARP_MID_TIER_COMPACT").as_deref()));
+        std::sync::LazyLock::new(|| parse_mid_tier(std::env::var_os("SCARLETT_MID_TIER_COMPACT").as_deref()));
     *ON
 }
 
@@ -1334,7 +1334,7 @@ pub(crate) fn large_card_now() -> bool {
 /// budget is under [`share_under`], and from the first placement of the pool
 /// whose members need it ([`share_pool_of`]). Sharing saves memory and
 /// nothing else, so a card with room keeps a host copy of its own for each
-/// resource. `LARP_ALIAS_SHARE=1` or `0` (also `true`/`on`/`yes` or
+/// resource. `SCARLETT_ALIAS_SHARE=1` or `0` (also `true`/`on`/`yes` or
 /// `false`/`off`/`no`) says it for the run, whatever the card.
 pub(crate) fn share_pool() -> bool {
     share_pool_why().is_some()
@@ -1370,14 +1370,14 @@ fn by_card() -> Option<&'static str> {
     *DECIDED.get_or_init(|| {
         match decision.source {
             ShareSource::Override => tracing::info!(
-                "alias pool: host memory sharing {} (LARP_ALIAS_SHARE)",
+                "alias pool: host memory sharing {} (SCARLETT_ALIAS_SHARE)",
                 if decision.share { "on" } else { "off" }
             ),
             ShareSource::Uma => {
-                tracing::info!("alias pool: host memory sharing on (UMA host); LARP_ALIAS_SHARE=0 turns it off");
+                tracing::info!("alias pool: host memory sharing on (UMA host); SCARLETT_ALIAS_SHARE=0 turns it off");
             }
             ShareSource::Budget { budget, threshold } => tracing::info!(
-                "alias pool: host memory sharing {} (card budget {} MB, threshold {} MB, wine {}){};                  LARP_ALIAS_SHARE=1 or 0 sets it",
+                "alias pool: host memory sharing {} (card budget {} MB, threshold {} MB, wine {}){};                  SCARLETT_ALIAS_SHARE=1 or 0 sets it",
                 if decision.share { "on" } else { "off" },
                 budget >> 20,
                 threshold >> 20,
@@ -1393,10 +1393,10 @@ fn by_card() -> Option<&'static str> {
     })
 }
 
-/// What `LARP_ALIAS_SHARE` says, if anything.
+/// What `SCARLETT_ALIAS_SHARE` says, if anything.
 fn share_asked() -> Option<bool> {
     static ASKED: std::sync::LazyLock<Option<bool>> =
-        std::sync::LazyLock::new(|| parse_alias_share_override(std::env::var_os("LARP_ALIAS_SHARE").as_deref()));
+        std::sync::LazyLock::new(|| parse_alias_share_override(std::env::var_os("SCARLETT_ALIAS_SHARE").as_deref()));
     *ASKED
 }
 
@@ -1471,7 +1471,7 @@ enum ShareSource {
 impl ShareSource {
     fn why(self) -> &'static str {
         match self {
-            ShareSource::Override => "LARP_ALIAS_SHARE",
+            ShareSource::Override => "SCARLETT_ALIAS_SHARE",
             ShareSource::Uma => "the card's memory is the system's",
             ShareSource::Budget { threshold: SHARE_UNDER_WINE, .. } => "the card's budget is under 16 GB",
             ShareSource::Budget { .. } => "the card's budget is under 10 GB",
@@ -1499,7 +1499,7 @@ fn share_decision(asked: Option<bool>, uma: bool, budget: Option<u64>, wine: boo
 }
 
 fn parse_alias_share_override(value: Option<&std::ffi::OsStr>) -> Option<bool> {
-    match larp_core::switch::word_in("LARP_ALIAS_SHARE", value, &["1", "true", "on", "yes", "0", "false", "off", "no"]) {
+    match larp_core::switch::word_in("SCARLETT_ALIAS_SHARE", value, &["1", "true", "on", "yes", "0", "false", "off", "no"]) {
         Some("1" | "true" | "on" | "yes") => Some(true),
         Some("0" | "false" | "off" | "no") => Some(false),
         _ => None,
@@ -1675,7 +1675,7 @@ mod share_tests {
         isolated_gpu_test_env(
             concat!(module_path!(), "::native_headroom_and_wine_budget_policy_keep_their_own_lifetimes"),
             None,
-            &[("LARP_ALIAS_SHARE", None), ("LARP_UMA", Some("0"))],
+            &[("SCARLETT_ALIAS_SHARE", None), ("SCARLETT_UMA", Some("0"))],
             || {
                 let wine = crate::host::on_wine();
                 let budget = 14_500 << 20;
@@ -1704,7 +1704,7 @@ mod share_tests {
         let why = |asked, uma, budget, wine| {
             share_decision(asked, uma, budget, wine).filter(|d| d.share).map(|d| d.source.why())
         };
-        assert_eq!(why(Some(true), false, None, false), Some("LARP_ALIAS_SHARE"));
+        assert_eq!(why(Some(true), false, None, false), Some("SCARLETT_ALIAS_SHARE"));
         assert_eq!(why(None, true, None, false), Some("the card's memory is the system's"));
         assert_eq!(why(None, false, Some(gib(8)), false), Some("the card's budget is under 10 GB"));
         assert_eq!(why(None, false, Some(gib(12)), true), Some("the card's budget is under 16 GB"));
@@ -1883,7 +1883,7 @@ mod room_tests {
         super::isolated_gpu_test_env(
             concat!(module_path!(), "::the_upscaler_room_override_is_read_from_its_variable"),
             None,
-            &[("LARP_UPSCALER_ROOM_MB", Some("256"))],
+            &[("SCARLETT_UPSCALER_ROOM_MB", Some("256"))],
             || assert_eq!(super::upscaler_room_asked(), Some(256 * MB)),
         );
     }
@@ -1893,7 +1893,7 @@ mod room_tests {
         super::isolated_gpu_test_env(
             concat!(module_path!(), "::the_upscaler_room_default_holds_with_the_variable_unset"),
             None,
-            &[("LARP_UPSCALER_ROOM_MB", None)],
+            &[("SCARLETT_UPSCALER_ROOM_MB", None)],
             || assert_eq!(super::upscaler_room_asked(), None),
         );
     }
@@ -1925,15 +1925,15 @@ mod room_tests {
 /// DXGI still reports the real adapter's system budget and usage.
 pub(crate) fn effective_dedicated_vram(actual: u64) -> u64 {
     #[cfg(test)]
-    if let Some(bytes) = std::env::var("LARP_SIM_VRAM_MB").ok().as_deref().and_then(dedicated_mb_to_bytes) {
+    if let Some(bytes) = std::env::var("SCARLETT_SIM_VRAM_MB").ok().as_deref().and_then(dedicated_mb_to_bytes) {
         return bytes;
     }
 
     static OVERRIDE: std::sync::OnceLock<Option<u64>> = std::sync::OnceLock::new();
     OVERRIDE.get_or_init(|| {
-        let value = std::env::var_os("LARP_TEST_DEDICATED_MB")?;
+        let value = std::env::var_os("SCARLETT_TEST_DEDICATED_MB")?;
         let Some(bytes) = value.to_str().and_then(|mb| dedicated_mb_to_bytes(mb.trim())) else {
-            tracing::warn!("card memory: ignoring invalid LARP_TEST_DEDICATED_MB; expected whole MiB");
+            tracing::warn!("card memory: ignoring invalid SCARLETT_TEST_DEDICATED_MB; expected whole MiB");
             return None;
         };
         if bytes == 0 {
@@ -1941,7 +1941,7 @@ pub(crate) fn effective_dedicated_vram(actual: u64) -> u64 {
         }
         tracing::warn!(
             dedicated_mb = bytes >> 20,
-            "card memory: LARP_TEST_DEDICATED_MB is emulating the adapter's dedicated VRAM"
+            "card memory: SCARLETT_TEST_DEDICATED_MB is emulating the adapter's dedicated VRAM"
         );
         Some(bytes)
     }).unwrap_or(actual)
@@ -1964,7 +1964,7 @@ pub(crate) fn isolated_gpu_test_env(
     env: &[(&str, Option<&str>)],
     test: impl FnOnce(),
 ) {
-    const CHILD: &str = "LARP_TEST_GPU_POLICY_CHILD";
+    const CHILD: &str = "SCARLETT_TEST_GPU_POLICY_CHILD";
     // libtest names omit the crate prefix included by module_path!().
     let name = name.split_once("::").expect("fully qualified test name").1;
     if std::env::var(CHILD).as_deref() == Ok(name) {
@@ -1973,9 +1973,9 @@ pub(crate) fn isolated_gpu_test_env(
     }
     let mut child = std::process::Command::new(std::env::current_exe().expect("test executable"));
     child.args(["--exact", name, "--include-ignored", "--nocapture"]).env(CHILD, name);
-    child.env_remove("LARP_SIM_VRAM_MB").env_remove("LARP_TEST_DEDICATED_MB");
+    child.env_remove("SCARLETT_SIM_VRAM_MB").env_remove("SCARLETT_TEST_DEDICATED_MB");
     if let Some(mb) = simulated_mb {
-        child.env("LARP_SIM_VRAM_MB", mb);
+        child.env("SCARLETT_SIM_VRAM_MB", mb);
     }
     for &(key, value) in env {
         match value {
@@ -2007,7 +2007,7 @@ mod sim_vram_tests {
     #[test]
     fn dedicated_mb_override_preserves_actual_or_emulates_the_requested_tier() {
         const ACTUAL: u64 = (32 << 30) + 159;
-        const EXPECTED: &str = "LARP_TEST_EXPECTED_DEDICATED_BYTES";
+        const EXPECTED: &str = "SCARLETT_TEST_EXPECTED_DEDICATED_BYTES";
         if let Ok(expected) = std::env::var(EXPECTED) {
             let expected = expected.parse::<u64>().unwrap();
             assert_eq!(effective_dedicated_vram(ACTUAL), expected);
@@ -2028,7 +2028,7 @@ mod sim_vram_tests {
             isolated_gpu_test_env(
                 concat!(module_path!(), "::dedicated_mb_override_preserves_actual_or_emulates_the_requested_tier"),
                 None,
-                &[("LARP_TEST_DEDICATED_MB", input), (EXPECTED, Some(&expected.to_string()))],
+                &[("SCARLETT_TEST_DEDICATED_MB", input), (EXPECTED, Some(&expected.to_string()))],
                 || unreachable!("child checks the expected bytes before starting another process"),
             );
         }
@@ -2082,7 +2082,7 @@ mod share_hardware_tests {
         crate::cardmem::isolated_gpu_test(
             concat!(module_path!(), "::d3d12_alias_pool_shares_by_need_under_12gb_budget"), None, || {
                 // SAFETY: changes belong to this isolated child, before host setup.
-                unsafe { std::env::remove_var("LARP_ALIAS_SHARE") };
+                unsafe { std::env::remove_var("SCARLETT_ALIAS_SHARE") };
                 crate::cardmem::ask(Some(12 << 30));
                 let host = crate::host::host().expect("real D3D12 host");
                 let figures = crate::cardmem::figures().expect("DXGI video-memory info");
@@ -2320,7 +2320,7 @@ mod ledger_tests {
         super::isolated_gpu_test_env(
             concat!(module_path!(), "::a_reservation_refunds_unless_committed"),
             None,
-            &[("LARP_VRAM_LEDGER", Some("enforce"))],
+            &[("SCARLETT_VRAM_LEDGER", Some("enforce"))],
             || {
                 let budget = 8 * GIB;
                 let target = figures(budget, 0, [0, 0]).target();
@@ -2351,7 +2351,7 @@ mod ledger_tests {
         super::isolated_gpu_test_env(
             concat!(module_path!(), "::a_large_card_ledger_warns_and_never_refuses"),
             None,
-            &[("LARP_VRAM_LEDGER", None)],
+            &[("SCARLETT_VRAM_LEDGER", None)],
             || {
                 let budget = 30 * GIB;
                 super::use_test_card([32 * GIB, budget, budget]);
@@ -2585,7 +2585,7 @@ mod pressure_tests {
         use std::sync::atomic::{AtomicU32, AtomicU64, Ordering::Relaxed};
         use super::{LookState, Pressure, RAISE_FRAMES, pressure_tick_with};
 
-        // Disabled (LARP_VRAM_PRESSURE=0): 100 frames of PastBudget + refusals do nothing.
+        // Disabled (SCARLETT_VRAM_PRESSURE=0): 100 frames of PastBudget + refusals do nothing.
         let last_off = AtomicU64::new(u64::MAX);
         let pressure_off = Mutex::new((Pressure::NEW, 0u64));
         let level_off = AtomicU32::new(0);
@@ -2602,9 +2602,9 @@ mod pressure_tests {
                 || wakes_off += 1,
             );
         }
-        assert_eq!(level_off.load(Relaxed), 0, "LARP_VRAM_PRESSURE=0 must hold level at 0");
+        assert_eq!(level_off.load(Relaxed), 0, "SCARLETT_VRAM_PRESSURE=0 must hold level at 0");
         assert_eq!(pressure_off.lock().unwrap().0.level, 0);
-        assert_eq!(wakes_off, 0, "LARP_VRAM_PRESSURE=0 must never wake trim");
+        assert_eq!(wakes_off, 0, "SCARLETT_VRAM_PRESSURE=0 must never wake trim");
 
         // Enabled: RAISE_FRAMES of PastBudget steps to level 1 and wakes trim immediately.
         let last_on = AtomicU64::new(u64::MAX);

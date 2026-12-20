@@ -448,13 +448,13 @@ struct FormatCase {
 fn s3_blackwell_same_list_uav_canary_discard_partial_write_readback() {
     assert!(
         s3_fast_clear_enabled(),
-        "run with LARP_S3_FAST_CLEAR=1 (default)"
+        "run with SCARLETT_S3_FAST_CLEAR=1 (default)"
     );
     crate::host::on_failure(|msg| panic!("HOST FAIL: {msg}"));
     // Exercise committed clearless UAV zeroing explicitly. Narrowed Auto skips it.
     unsafe {
-        std::env::set_var("LARP_ALIAS_SHARE", "0");
-        std::env::set_var("LARP_DISCARD_ZERO", "all");
+        std::env::set_var("SCARLETT_ALIAS_SHARE", "0");
+        std::env::set_var("SCARLETT_DISCARD_ZERO", "all");
     }
     let host = host().expect("D3D12 host with enhanced barriers");
     eprintln!(
@@ -922,13 +922,13 @@ fn readback_bytes(host: &Host, tex: &AliasTex, from_state: (u32, u32, u32)) -> V
 fn s3_known_zero_birth_elision_stays_disabled_on_hardware() {
     assert!(
         s3_fast_clear_enabled(),
-        "run with LARP_S3_FAST_CLEAR=1 (default)"
+        "run with SCARLETT_S3_FAST_CLEAR=1 (default)"
     );
     crate::host::on_failure(|msg| panic!("HOST FAIL: {msg}"));
     // Exercise committed clearless UAV zeroing explicitly. Narrowed Auto skips it.
     unsafe {
-        std::env::set_var("LARP_ALIAS_SHARE", "0");
-        std::env::set_var("LARP_DISCARD_ZERO", "all");
+        std::env::set_var("SCARLETT_ALIAS_SHARE", "0");
+        std::env::set_var("SCARLETT_DISCARD_ZERO", "all");
     }
     let host = host().expect("D3D12 host with enhanced barriers");
     static ERROR: AtomicI32 = AtomicI32::new(-1);
@@ -1047,20 +1047,20 @@ fn s3_known_zero_birth_elision_stays_disabled_on_hardware() {
     eprintln!("[S3-VERIFY] KnownZero birth elision disabled with zero and non-zero clear colors: PASS");
 }
 
-/// Verifies `LARP_S3_FAST_CLEAR=0` disables RTV upgrade & KnownZero and keeps
+/// Verifies `SCARLETT_S3_FAST_CLEAR=0` disables RTV upgrade & KnownZero and keeps
 /// the legacy UAV-only `Taken::Copied` (`ZeroCopyPlan`) path cleanly.
 #[test]
-#[ignore = "run in a dedicated process with LARP_S3_FAST_CLEAR=0"]
+#[ignore = "run in a dedicated process with SCARLETT_S3_FAST_CLEAR=0"]
 fn s3_disabled_fallback_keeps_uav_only_copy_path() {
     if s3_fast_clear_enabled() {
-        eprintln!("skip: run this test with LARP_S3_FAST_CLEAR=0");
+        eprintln!("skip: run this test with SCARLETT_S3_FAST_CLEAR=0");
         return;
     }
     crate::host::on_failure(|msg| panic!("HOST FAIL: {msg}"));
     // Exercise committed clearless UAV zeroing explicitly. Narrowed Auto skips it.
     unsafe {
-        std::env::set_var("LARP_ALIAS_SHARE", "0");
-        std::env::set_var("LARP_DISCARD_ZERO", "all");
+        std::env::set_var("SCARLETT_ALIAS_SHARE", "0");
+        std::env::set_var("SCARLETT_DISCARD_ZERO", "all");
     }
     let host = host().expect("D3D12 host with enhanced barriers");
     static ERROR: AtomicI32 = AtomicI32::new(-1);
@@ -1131,24 +1131,24 @@ fn s3_disabled_fallback_keeps_uav_only_copy_path() {
     if let Some(cb) = &callback {
         cb.assert_clean();
     }
-    eprintln!("[S3-VERIFY] LARP_S3_FAST_CLEAR=0 fallback (Taken::Copied): PASS");
+    eprintln!("[S3-VERIFY] SCARLETT_S3_FAST_CLEAR=0 fallback (Taken::Copied): PASS");
 }
 
 
 /// Hardware regression test for pooled alias siblings and pending barriers:
-/// 1. Pooled alias siblings (`LARP_ALIAS_SHARE=1`): A enters UAV -> SRV, pooled
+/// 1. Pooled alias siblings (`SCARLETT_ALIAS_SHARE=1`): A enters UAV -> SRV, pooled
 ///    sibling B on the exact same heap bytes enters RT and clears to non-zero,
 ///    then A re-enters UAV via DISCARD in the SAME command list without calling
 ///    `flush()` after intermediate barriers (exercising pending-barrier flush +
 ///    pooled `Ambiguous` fallback -> `FLUSH_FOR_RT_CLEAR` + `UNDEFINED/DISCARD -> RT`).
 #[test]
-#[ignore = "requires hardware/Wine D3D12 enhanced barriers; run in isolation with LARP_ALIAS_SHARE=1"]
+#[ignore = "requires hardware/Wine D3D12 enhanced barriers; run in isolation with SCARLETT_ALIAS_SHARE=1"]
 fn s3_pooled_alias_sibling_same_list_reentry_and_pending_barriers() {
     crate::host::on_failure(|msg| panic!("HOST FAIL: {msg}"));
-    assert!(s3_fast_clear_enabled(), "run with LARP_S3_FAST_CLEAR=1");
+    assert!(s3_fast_clear_enabled(), "run with SCARLETT_S3_FAST_CLEAR=1");
     unsafe {
-        std::env::set_var("LARP_ALIAS_SHARE", "1");
-        std::env::set_var("LARP_DISCARD_ZERO", "auto");
+        std::env::set_var("SCARLETT_ALIAS_SHARE", "1");
+        std::env::set_var("SCARLETT_DISCARD_ZERO", "auto");
     }
     let host = host().expect("D3D12 host with enhanced barriers");
     static ERROR: AtomicI32 = AtomicI32::new(-1);
@@ -1250,9 +1250,9 @@ fn store_provenance_direct_dispatch_canary() {
     use larp_shader::emit::StoreProvenance;
 
     larp_core::logging::init();
-    assert!(crate::perf_flags::deep_barriers(), "run with LARP_DEEP_BARRIERS=1");
-    let dir = std::path::PathBuf::from(std::env::var_os("LARP_STORE_PROVENANCE_FIXTURES").unwrap());
-    if std::env::var_os("LARP_STORE_PROVENANCE_AGILITY").is_some() {
+    assert!(crate::perf_flags::deep_barriers(), "run with SCARLETT_DEEP_BARRIERS=1");
+    let dir = std::path::PathBuf::from(std::env::var_os("SCARLETT_STORE_PROVENANCE_FIXTURES").unwrap());
+    if std::env::var_os("SCARLETT_STORE_PROVENANCE_AGILITY").is_some() {
         let mut sdk: Option<ID3D12SDKConfiguration1> = None;
         unsafe {
             D3D12GetInterface(&CLSID_D3D12SDKConfiguration, &mut sdk).unwrap();
@@ -1280,7 +1280,7 @@ fn store_provenance_direct_dispatch_canary() {
     assert!(srv_reader.1.is_read_only() && srv_reader.1.accesses_resources);
     assert!(local_only.1.is_read_only() && !local_only.1.accesses_resources);
     assert!(buffer_writer.1.writes_any_unknown_buffer());
-    assert!(matches!(std::env::var("LARP_STORE_PROVENANCE").as_deref(), Ok("0" | "1")));
+    assert!(matches!(std::env::var("SCARLETT_STORE_PROVENANCE").as_deref(), Ok("0" | "1")));
     assert_eq!(image_writer.1.store_flags, StoreProvenance::STORES_DYNAMIC_HEAP_IMG);
     let use_provenance = crate::perf_flags::store_provenance();
     let before_elided = super::STORE_PROV_UAV_BARRIERS_ELIDED.load(Relaxed);

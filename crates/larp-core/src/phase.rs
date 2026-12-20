@@ -1,6 +1,6 @@
-//! Opt-in per-frame phase timeline probe (`LARP_PHASE_LOG=<path>`).
+//! Opt-in per-frame phase timeline probe (`SCARLETT_PHASE_LOG=<path>`).
 //!
-//! Zero overhead when `LARP_PHASE_LOG` is unset (one relaxed atomic load per
+//! Zero overhead when `SCARLETT_PHASE_LOG` is unset (one relaxed atomic load per
 //! event). When enabled, captures exact microsecond timestamps of Update,
 //! Reflex sleep, frameheap flip, Render (`run_phases`), all 8 Subrender
 //! workers (including per-worker imbalance and heaviest render phase vtable),
@@ -147,7 +147,7 @@ struct State {
 
 /// Call once at process startup (before hooks are installed).
 pub fn init() {
-    let Ok(path) = std::env::var("LARP_PHASE_LOG") else {
+    let Ok(path) = std::env::var("SCARLETT_PHASE_LOG") else {
         return;
     };
     let path = path.trim();
@@ -201,7 +201,7 @@ pub fn enable_run_phases_tracking() {
 }
 
 /// Returns `true` while any thread is inside `run_phases` (the render half),
-/// when tracking has been enabled independently of `LARP_PHASE_LOG`.
+/// when tracking has been enabled independently of `SCARLETT_PHASE_LOG`.
 #[inline]
 pub fn in_run_phases() -> bool {
     RUN_PHASES_DEPTH.load(Ordering::Acquire) != 0
@@ -439,7 +439,7 @@ pub fn present_end(draws: u64) {
         let idx = s.frame_idx;
         static GANTT_TARGET: OnceLock<u64> = OnceLock::new();
         let gantt_target = *GANTT_TARGET.get_or_init(|| {
-            std::env::var("LARP_GANTT_FRAME")
+            std::env::var("SCARLETT_GANTT_FRAME")
                 .ok()
                 .and_then(|v| v.trim().parse::<u64>().ok())
                 .unwrap_or(0)
@@ -583,7 +583,7 @@ pub fn present_end(draws: u64) {
 }
 
 // ============================================================================
-// Lighting Split Command-Stream Parity Verifier (`LARP_LIGHTING_PARITY=<path>`)
+// Lighting Split Command-Stream Parity Verifier (`SCARLETT_LIGHTING_PARITY=<path>`)
 // ============================================================================
 
 #[derive(Clone, Copy)]
@@ -613,7 +613,7 @@ thread_local! {
 
 pub fn parity_init() {
     PARITY_INIT.get_or_init(|| {
-        if let Ok(path) = std::env::var("LARP_LIGHTING_PARITY") {
+        if let Ok(path) = std::env::var("SCARLETT_LIGHTING_PARITY") {
             let p = path.trim();
             if !p.is_empty() {
                 let _ = PARITY_PATH.set(p.to_owned());

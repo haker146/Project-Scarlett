@@ -209,7 +209,7 @@ fn place_pool(base: usize, parts: usize) {
 /// of it, before a host copy of any member is made; a placement after one
 /// that shares does too.
 #[test]
-#[ignore = "requires a discrete NVIDIA card with a budget of 10 GiB to under 16 GiB on Windows; run in isolation without LARP_ALIAS_SHARE"]
+#[ignore = "requires a discrete NVIDIA card with a budget of 10 GiB to under 16 GiB on Windows; run in isolation without SCARLETT_ALIAS_SHARE"]
 fn a_placement_of_the_pool_shares_by_its_need_on_hardware() {
     if host().is_none() {
         eprintln!("skipped: no D3D12 host with enhanced barriers here");
@@ -221,7 +221,7 @@ fn a_placement_of_the_pool_shares_by_its_need_on_hardware() {
     };
     if !crate::cardmem::may_share_by_need() || !(10 << 30..16 << 30).contains(&budget) {
         eprintln!(
-            "skipped: needs a discrete NVIDIA card with a budget of 10 GiB to under 16 GiB on Windows,              without LARP_ALIAS_SHARE (budget here: {} MB)",
+            "skipped: needs a discrete NVIDIA card with a budget of 10 GiB to under 16 GiB on Windows,              without SCARLETT_ALIAS_SHARE (budget here: {} MB)",
             budget >> 20
         );
         return;
@@ -274,7 +274,7 @@ fn a_placement_of_the_pool_shares_by_its_need_on_hardware() {
 #[ignore = "requires hardware D3D12 enhanced barriers and LARP_D3D12_DEBUG=1; run in isolation"]
 fn a_pooled_texture_discarded_for_shaders_reads_zero_on_hardware() {
     // Read once, at the first host copy in a pool. (Run in isolation.)
-    unsafe { std::env::set_var("LARP_ALIAS_SHARE", "1") };
+    unsafe { std::env::set_var("SCARLETT_ALIAS_SHARE", "1") };
     let host = host().expect("D3D12 host with enhanced barriers");
     eprintln!("D3D12 adapter: {}", wait_test_support::adapter_name(host));
     static ERROR: AtomicI32 = AtomicI32::new(-1);
@@ -464,7 +464,7 @@ fn a_pooled_texture_discarded_for_shaders_reads_zero_on_hardware() {
 fn a_replaced_pool_goes_once_no_live_view_shows_it_on_hardware() {
     use crate::{descriptor, hostmem};
     // Read once, at the first host copy in a pool. (Run in isolation.)
-    unsafe { std::env::set_var("LARP_ALIAS_SHARE", "1") };
+    unsafe { std::env::set_var("SCARLETT_ALIAS_SHARE", "1") };
     let host = host().expect("D3D12 host with enhanced barriers");
     const HALF: usize = 64 << 20;
     // Never given back: the title's memory outlives its resources.
@@ -634,7 +634,7 @@ fn a_replaced_pool_goes_once_no_live_view_shows_it_on_hardware() {
 #[test]
 #[ignore = "requires hardware D3D12 enhanced barriers; run in isolation"]
 fn w5b_cached_discard_zero_rtv_and_copy_plan_zeroes_on_hardware() {
-    unsafe { std::env::set_var("LARP_ALIAS_SHARE", "1") };
+    unsafe { std::env::set_var("SCARLETT_ALIAS_SHARE", "1") };
     let host = host().expect("D3D12 host with enhanced barriers");
     eprintln!("D3D12 adapter: {}", wait_test_support::adapter_name(host));
     static ERROR: AtomicI32 = AtomicI32::new(-1);

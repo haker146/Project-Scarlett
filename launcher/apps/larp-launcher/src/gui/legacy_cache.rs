@@ -3,7 +3,7 @@ use std::{ffi::OsStr, sync::atomic::AtomicBool, thread::JoinHandle, time::Durati
 
 const OLD: &str = "cache-w5-experimental";
 const CURRENT: &str = "cache-v06";
-const KEY: &str = "LARP_CACHE_DIR";
+const KEY: &str = "SCARLETT_CACHE_DIR";
 
 pub(super) fn real_directory(path: &Path) -> bool {
     let Ok(meta) = fs::symlink_metadata(path) else {
@@ -383,7 +383,7 @@ mod tests {
         assert_eq!(fs::read(root.join(CURRENT).join("keep"))?, b"untouched");
         assert!(root.join("options.ini").is_file());
         assert!(root.join("data/1234ABCD/settings.ini").is_file());
-        assert!(!root.join("lmb.toml").exists());
+        assert!(!root.join("scarlett.toml").exists());
         Ok(())
     }
     #[test]
@@ -450,7 +450,7 @@ mod tests {
         fs::copy(std::env::current_exe()?, &exe)?;
         let mut child = std::process::Command::new(exe)
             .args(["--exact", "gui::smoke::idle_title_fixture"])
-            .env("LARP_IDLE_FIXTURE", "1")
+            .env("SCARLETT_IDLE_FIXTURE", "1")
             .stdin(std::process::Stdio::piped())
             .spawn()?;
         std::thread::sleep(Duration::from_millis(150));

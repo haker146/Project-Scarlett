@@ -1,6 +1,6 @@
-//! Ahead-of-frame view-heap buffer pass (`LARP_HEAP_AHEAD`, ported from bandaid/jaxe;
-//! default OFF to match `launch.ps1`; set `LARP_HEAP_AHEAD=1`/`on` to enable the
-//! background pass, or `LARP_HEAP_AHEAD=order` to run inline on a separate ordered host list).
+//! Ahead-of-frame view-heap buffer pass (`SCARLETT_HEAP_AHEAD`, ported from bandaid/jaxe;
+//! default OFF to match `launch.ps1`; set `SCARLETT_HEAP_AHEAD=1`/`on` to enable the
+//! background pass, or `SCARLETT_HEAP_AHEAD=order` to run inline on a separate ordered host list).
 //!
 //! Moves the once-per-frame 8–11 ms view-heap buffer refresh pass
 //! (`crate::draw::State::heap_buffers_pass`) off the title's recording threads onto
@@ -72,7 +72,7 @@ fn parse_mode(raw: Option<&str>) -> Mode {
         Some("order") => Mode::Order,
         Some("1" | "on" | "true" | "yes") => Mode::Ahead,
         Some(other) => {
-            tracing::warn!("heap ahead: unknown LARP_HEAP_AHEAD={other}; using off");
+            tracing::warn!("heap ahead: unknown SCARLETT_HEAP_AHEAD={other}; using off");
             Mode::Off
         }
     }
@@ -91,15 +91,15 @@ fn mode() -> Mode {
 #[inline(never)]
 fn mode_init(cell: &OnceLock<Mode>) -> Mode {
     *cell.get_or_init(|| {
-        let asked = parse_mode(std::env::var("LARP_HEAP_AHEAD").ok().as_deref());
+        let asked = parse_mode(std::env::var("SCARLETT_HEAP_AHEAD").ok().as_deref());
         match asked {
             Mode::Off => Mode::Off,
             Mode::Order => {
                 if !crate::host::late() {
-                    tracing::warn!("LARP_HEAP_AHEAD=order needs late submissions; disabled");
+                    tracing::warn!("SCARLETT_HEAP_AHEAD=order needs late submissions; disabled");
                     return Mode::Off;
                 }
-                tracing::info!("view-heap buffer pass: separate ordered list (LARP_HEAP_AHEAD=order)");
+                tracing::info!("view-heap buffer pass: separate ordered list (SCARLETT_HEAP_AHEAD=order)");
                 Mode::Order
             }
             Mode::Ahead => {
@@ -113,19 +113,19 @@ fn mode_init(cell: &OnceLock<Mode>) -> Mode {
     })
 }
 
-/// Whether the pass is made ahead of the frame on our background thread (`LARP_HEAP_AHEAD=1`).
+/// Whether the pass is made ahead of the frame on our background thread (`SCARLETT_HEAP_AHEAD=1`).
 #[inline]
 pub(crate) fn on() -> bool {
     mode() == Mode::Ahead
 }
 
-/// Whether `LARP_HEAP_AHEAD=order` is active.
+/// Whether `SCARLETT_HEAP_AHEAD=order` is active.
 #[inline]
 pub(crate) fn order() -> bool {
     mode() == Mode::Order
 }
 
-/// `LARP_HEAP_AHEAD=order`: runs the frame's pass inline into its own host list.
+/// `SCARLETT_HEAP_AHEAD=order`: runs the frame's pass inline into its own host list.
 pub(crate) fn made_in_order(
     heap: &crate::descriptor::Heap,
     host: &crate::descriptor::host::HostHeap,
@@ -172,7 +172,7 @@ pub(crate) fn made_in_order(
 
 fn started() -> bool {
     if !crate::host::late() {
-        tracing::warn!("LARP_HEAP_AHEAD=1 needs late submissions; pass stays inline");
+        tracing::warn!("SCARLETT_HEAP_AHEAD=1 needs late submissions; pass stays inline");
         return false;
     }
     let worker = || {
@@ -190,11 +190,11 @@ fn started() -> bool {
         }
     };
     if let Err(e) = std::thread::Builder::new().name("larp-heap-ahead".into()).spawn(worker) {
-        tracing::warn!(error = %e, "LARP_HEAP_AHEAD=1: failed to spawn worker; pass stays inline");
+        tracing::warn!(error = %e, "SCARLETT_HEAP_AHEAD=1: failed to spawn worker; pass stays inline");
         return false;
     }
     tracing::info!(
-        "view-heap buffer pass: running ahead of each frame on dedicated worker thread (LARP_HEAP_AHEAD=1)"
+        "view-heap buffer pass: running ahead of each frame on dedicated worker thread (SCARLETT_HEAP_AHEAD=1)"
     );
     true
 }
@@ -342,7 +342,7 @@ pub(crate) fn report(frames: f64) {
     }
     let v: Vec<f64> = STATS.iter().map(|a| a.swap(0, Relaxed) as f64).collect();
     tracing::debug!(
-        "heap ahead (LARP_HEAP_AHEAD) per frame: {:.2} passes ({:.2} ms each), {:.2} sent ahead, {:.2} dropped; \
+        "heap ahead (SCARLETT_HEAP_AHEAD) per frame: {:.2} passes ({:.2} ms each), {:.2} sent ahead, {:.2} dropped; \
          submit stood {:.2}x ({:.2} ms avg, {:.1} ms max); served={:.1} inline={:.1}",
         v[PASSES] / frames,
         if v[PASSES] > 0.0 { v[PASS_US] / 1000.0 / v[PASSES] } else { 0.0 },

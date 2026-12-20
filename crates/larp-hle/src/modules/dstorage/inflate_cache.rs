@@ -179,7 +179,7 @@ fn budget_mb(ram_mib: Option<u64>) -> usize {
 fn budget() -> usize {
     static BYTES: OnceLock<usize> = OnceLock::new();
     *BYTES.get_or_init(|| {
-        let mb = std::env::var("LARP_INFLATE_CACHE_MB")
+        let mb = std::env::var("SCARLETT_INFLATE_CACHE_MB")
             .ok()
             .and_then(|s| s.trim().parse::<usize>().ok())
             .unwrap_or_else(|| budget_mb(super::total_ram_mib()))
@@ -204,7 +204,7 @@ fn shard(key: &Key) -> &'static Mutex<Shard> {
 
 fn count(hit: bool, size: usize, memory: bool) {
     static REPORT: OnceLock<bool> = OnceLock::new();
-    if !*REPORT.get_or_init(|| std::env::var("LARP_INFLATE_STATS").as_deref() == Ok("1")) {
+    if !*REPORT.get_or_init(|| std::env::var("SCARLETT_INFLATE_STATS").as_deref() == Ok("1")) {
         return;
     }
     static REQUESTS: AtomicU64 = AtomicU64::new(0);

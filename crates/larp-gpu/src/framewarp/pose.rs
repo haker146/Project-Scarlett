@@ -1354,7 +1354,7 @@ mod tests {
         assert!(pred.active);
         assert!(
             !pred.parallax,
-            "1st-person must default to pure eye-rotation (!parallax) unless LARP_FRAME_WARP_PARALLAX=1"
+            "1st-person must default to pure eye-rotation (!parallax) unless SCARLETT_FRAME_WARP_PARALLAX=1"
         );
         assert_ne!(pred.ngx_cameras[0], pred.ngx_cameras[2]);
     }

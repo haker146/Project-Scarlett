@@ -50,7 +50,7 @@ impl ConstAssumptions {
 
 pub(crate) fn enabled() -> bool {
     static ENABLED: OnceLock<bool> = OnceLock::new();
-    crate::perf_flags::env_bool_default_off(&ENABLED, "LARP_UBER_PREDICATE_CBV", "single-bank W11 predicated twins")
+    crate::perf_flags::env_bool_default_off(&ENABLED, "SCARLETT_UBER_PREDICATE_CBV", "single-bank W11 predicated twins")
 }
 
 pub(crate) fn parse_predicate_cbv_env(raw: Option<&str>) -> bool {

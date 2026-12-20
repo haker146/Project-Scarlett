@@ -40,7 +40,7 @@ static ENABLED: AtomicBool = AtomicBool::new(false);
 static DUMP: Mutex<Option<Dump>> = Mutex::new(None);
 static ORIGINAL_POST: AtomicUsize = AtomicUsize::new(0);
 static ORIGINAL_APPLY: AtomicUsize = AtomicUsize::new(0);
-static LARP_ROWS: AtomicBool = AtomicBool::new(false);
+static SCARLETT_ROWS: AtomicBool = AtomicBool::new(false);
 
 mod phase2;
 
@@ -73,8 +73,8 @@ fn log_dir() -> std::io::Result<PathBuf> {
 }
 
 pub(super) unsafe fn install(image: &LoadedImage, text_installed: bool, apply_owned: bool) {
-    LARP_ROWS.store(apply_owned, Ordering::Release);
-    let Some(mode) = mode(std::env::var("LARP_UI_DUMP").ok().as_deref()) else {
+    SCARLETT_ROWS.store(apply_owned, Ordering::Release);
+    let Some(mode) = mode(std::env::var("SCARLETT_UI_DUMP").ok().as_deref()) else {
         return;
     };
     let dir = match log_dir() {
@@ -361,7 +361,7 @@ impl Dump {
 }
 
 fn larp_vtable(address: usize) -> Option<usize> {
-    if LARP_ROWS.load(Ordering::Acquire) {
+    if SCARLETT_ROWS.load(Ordering::Acquire) {
         super::rows::cloned_source(address)
     } else {
         None

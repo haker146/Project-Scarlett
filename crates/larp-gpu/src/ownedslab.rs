@@ -19,11 +19,11 @@
 //!    resource is returned to callers. `Host::flush_slab_zeros` flushes clears
 //!    in their own `ExecuteCommandLists` ahead of uploads and marks BOTH
 //!    `GRAPHICS` and `COMPUTE` queues (plus `CopyWaits::Untracked` under
-//!    `LARP_PRECISE_COPY_WAIT`) as requiring a wait on `copy_fence`.
+//!    `SCARLETT_PRECISE_COPY_WAIT`) as requiring a wait on `copy_fence`.
 //! 3. **A1 Ungated Growth (`41441a0`):** Refusing a 4 MiB slab falls back to
 //!    dozens of 64 KiB `CreateCommittedResource` allocations, fragmenting WDDM
 //!    worse than one placed slab. Budget gating stays opt-in
-//!    (`LARP_COPY_SLAB_BUDGET=1`).
+//!    (`SCARLETT_COPY_SLAB_BUDGET=1`).
 
 use std::collections::BTreeMap;
 use std::ffi::c_void;
@@ -39,7 +39,7 @@ use windows::Win32::Graphics::Direct3D12::{
     D3D12_HEAP_TYPE_DEFAULT, ID3D12Heap, ID3D12Resource,
 };
 
-/// Legacy bump-mode heap capacity (used only when `LARP_COPY_SLAB_REUSE=0`).
+/// Legacy bump-mode heap capacity (used only when `SCARLETT_COPY_SLAB_REUSE=0`).
 const HEAP: u64 = 16 << 20;
 /// Maximum buffer size eligible for placement (`1 MiB`).
 pub(crate) const LARGEST: u64 = 1 << 20;
@@ -80,7 +80,7 @@ impl Drop for Book {
     }
 }
 
-/// Lifetime charge for bump placements (`LARP_COPY_SLAB_REUSE=0`).
+/// Lifetime charge for bump placements (`SCARLETT_COPY_SLAB_REUSE=0`).
 /// Reusable slots are owned by the resource's private COM `SlotTag` so
 /// descriptor/list pins keep the range live until final COM release + `F1`
 /// fence retirement.
@@ -169,7 +169,7 @@ impl<H> Slabs<H> {
     }
 }
 
-/// Bump-mode allocator (`LARP_COPY_SLAB_REUSE=0`). Never holds the lock across
+/// Bump-mode allocator (`SCARLETT_COPY_SLAB_REUSE=0`). Never holds the lock across
 /// `CreateHeap` or final driver heap release.
 fn allocate<H: Clone>(
     slabs: &Mutex<Slabs<H>>,
@@ -305,7 +305,7 @@ fn reuse_capacity(tight: bool) -> u64 {
 
 // A1 (`41441a0`): refusing a 4 MiB slab sends each buffer to a separate
 // committed allocation, costing more WDDM overhead than growing even under a
-// tight budget. Only gate growth when `LARP_COPY_SLAB_BUDGET=1` is explicit.
+// tight budget. Only gate growth when `SCARLETT_COPY_SLAB_BUDGET=1` is explicit.
 fn growth_allowed(explicit: bool, cap: u64, may_grow: impl FnOnce(u64) -> bool) -> bool {
     !explicit || may_grow(cap)
 }
@@ -584,22 +584,22 @@ pub(crate) fn sweep() {
 
 fn enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    crate::perf_flags::env_bool_default_on(&ON, "LARP_COPY_SLAB", "owned-copy slab heaps")
+    crate::perf_flags::env_bool_default_on(&ON, "SCARLETT_COPY_SLAB", "owned-copy slab heaps")
 }
 
 fn reuse_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    crate::perf_flags::env_bool_default_on(&ON, "LARP_COPY_SLAB_REUSE", "reuse freed copy-slab slots")
+    crate::perf_flags::env_bool_default_on(&ON, "SCARLETT_COPY_SLAB_REUSE", "reuse freed copy-slab slots")
 }
 
 fn bins_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    crate::perf_flags::env_bool_default_off(&ON, "LARP_COPY_SLAB_BINS", "bin bump copy slabs by producer and size")
+    crate::perf_flags::env_bool_default_off(&ON, "SCARLETT_COPY_SLAB_BINS", "bin bump copy slabs by producer and size")
 }
 
 fn budget_gate_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    crate::perf_flags::env_bool_default_off(&ON, "LARP_COPY_SLAB_BUDGET", "gate copy slab growth on card budget")
+    crate::perf_flags::env_bool_default_off(&ON, "SCARLETT_COPY_SLAB_BUDGET", "gate copy slab growth on card budget")
 }
 
 pub(crate) fn log_mode() {

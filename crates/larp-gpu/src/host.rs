@@ -145,7 +145,7 @@ pub(crate) struct Host {
     adapter: Option<IDXGIAdapter3>,
     /// Whether `copy_send_refs` batches overlapping runs into one list with a
     /// `D3D12_BARRIER_TYPE_GLOBAL` enhanced barrier (`false` on AMD `0x1002`
-    /// by default to prevent SDMA `0x887A0006` hangs; overrideable via `LARP_COPY_ENHANCED_BARRIER`).
+    /// by default to prevent SDMA `0x887A0006` hangs; overrideable via `SCARLETT_COPY_ENHANCED_BARRIER`).
     copy_enhanced_barrier: bool,
     budget_zeros: OnceLock<Option<ID3D12Resource>>,
     t4_queue: OnceLock<Option<crate::t4::Queue>>,
@@ -716,7 +716,7 @@ fn precise_copy_line() {
         precise_copy_skipped = skipped,
         precise_copy_partial = partial,
         precise_copy_transitive = transitive,
-        "LARP_PRECISE_COPY_WAIT: copy waits"
+        "SCARLETT_PRECISE_COPY_WAIT: copy waits"
     );
 }
 
@@ -736,7 +736,7 @@ pub(crate) fn copy_line(frames: f64) {
     let mb = |v: u64| v as f64 / 1e6 / frames;
     let class = |k: CopyClass| (n(c[2 * k as usize]), mb(c[2 * k as usize + 1]));
     let [h, o, t, w] = [CopyClass::Heap, CopyClass::Object, CopyClass::Taken, CopyClass::Pieces].map(class);
-    // With `LARP_CARD_TIMES` an INFO line: what the copy queue carries over the bus each frame.
+    // With `SCARLETT_CARD_TIMES` an INFO line: what the copy queue carries over the bus each frame.
     macro_rules! copy_say {
         ($($t:tt)*) => {
             if crate::cardzones::times() { tracing::info!($($t)*) } else { tracing::debug!($($t)*) }
@@ -906,17 +906,17 @@ pub(crate) fn ram_idle_ms(avail_phys: Option<u64>) -> u64 {
 }
 
 /// The least free physical RAM, in MiB, for making new host copies
-/// (`LARP_HOST_RAM_FLOOR_MB`, default 768; `0` turns the gate off).
+/// (`SCARLETT_HOST_RAM_FLOOR_MB`, default 768; `0` turns the gate off).
 /// Host RAM floor guard: prevents OOM deaths when a run
 /// `E_OUTOFMEMORY` with commit still showing 1,682 MB free but only
 /// 147 MB of RAM resident — commit charge is not the resource that ran
 /// out.
 fn host_ram_floor_mb() -> u64 {
     static FLOOR: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
-    *FLOOR.get_or_init(|| host_ram_floor_from(std::env::var("LARP_HOST_RAM_FLOOR_MB").ok().as_deref()))
+    *FLOOR.get_or_init(|| host_ram_floor_from(std::env::var("SCARLETT_HOST_RAM_FLOOR_MB").ok().as_deref()))
 }
 
-/// `LARP_HOST_RAM_FLOOR_MB`'s value: the megabyte count it parses to
+/// `SCARLETT_HOST_RAM_FLOOR_MB`'s value: the megabyte count it parses to
 /// (default 768, junk reads as the default).
 fn host_ram_floor_from(value: Option<&str>) -> u64 {
     value
@@ -1006,10 +1006,10 @@ impl Drop for SweepGuard<'_> {
 fn ended_view_sweep_on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        let on = !std::env::var("LARP_ENDED_VIEW_SWEEP")
+        let on = !std::env::var("SCARLETT_ENDED_VIEW_SWEEP")
             .ok()
             .is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false"));
-        tracing::info!(on, "host: O(ended) ended-view descriptor sweep (LARP_ENDED_VIEW_SWEEP)");
+        tracing::info!(on, "host: O(ended) ended-view descriptor sweep (SCARLETT_ENDED_VIEW_SWEEP)");
         on
     })
 }
@@ -1020,7 +1020,7 @@ fn per_slot_view_sweep_enabled(value: Option<&str>) -> bool {
 
 pub(crate) fn per_slot_view_sweep() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| per_slot_view_sweep_enabled(std::env::var("LARP_PER_SLOT_VIEW_SWEEP").ok().as_deref()))
+    *ON.get_or_init(|| per_slot_view_sweep_enabled(std::env::var("SCARLETT_PER_SLOT_VIEW_SWEEP").ok().as_deref()))
 }
 
 fn ended_view_sweep_allowed(per_slot: bool, started: u64, finished: u64) -> bool {
@@ -1066,7 +1066,7 @@ fn ended_view_sweep_kill_switch_requires_global_quiescence() {
     crate::cardmem::isolated_gpu_test_env(
         concat!(module_path!(), "::ended_view_sweep_kill_switch_requires_global_quiescence"),
         None,
-        &[("LARP_PER_SLOT_VIEW_SWEEP", Some("0"))],
+        &[("SCARLETT_PER_SLOT_VIEW_SWEEP", Some("0"))],
         || {
             assert!(ended_view_sweep_allowed(per_slot_view_sweep_enabled(None), 12, 11));
             assert!(ended_view_sweep_allowed(per_slot_view_sweep_enabled(Some("1")), 12, 11));
@@ -1221,21 +1221,21 @@ pub(crate) fn d3d12_debug_on() -> bool {
     *ON.get_or_init(|| larp_core::switch::on("LARP_D3D12_DEBUG"))
 }
 
-/// `LARP_D3D12_GBV`: whether GPU-based validation is asked for, which acts
+/// `SCARLETT_D3D12_GBV`: whether GPU-based validation is asked for, which acts
 /// only with the debug layer on ([`d3d12_debug_on`]). Read once per run.
 pub(crate) fn d3d12_gbv_on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| d3d12_debug_on() && larp_core::switch::on("LARP_D3D12_GBV"))
+    *ON.get_or_init(|| d3d12_debug_on() && larp_core::switch::on("SCARLETT_D3D12_GBV"))
 }
 
-/// `LARP_NOTE_BUFFERS=1`: whether host objects of 1 MiB or more are
+/// `SCARLETT_NOTE_BUFFERS=1`: whether host objects of 1 MiB or more are
 /// logged as they are made and as they go ([`note_buffer`], [`note_texture`]).
 fn notes_on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| std::env::var_os("LARP_NOTE_BUFFERS").is_some_and(|v| v == "1"))
+    *ON.get_or_init(|| std::env::var_os("SCARLETT_NOTE_BUFFERS").is_some_and(|v| v == "1"))
 }
 
-/// `LARP_NOTE_BUFFERS=1`: a log line for each host buffer of 1 MiB or
+/// `SCARLETT_NOTE_BUFFERS=1`: a log line for each host buffer of 1 MiB or
 /// more as it is made (what it is for, its size, its address on the card),
 /// and one as the host destroys it ([`Gone`]), to name the objects whose
 /// memory a fault report's address lay in: the report lists every range
@@ -1250,7 +1250,7 @@ pub(crate) fn note_buffer(what: &'static str, buffer: &ID3D12Resource, size: u64
     Gone::attach(buffer, what, format!("size={size} at={at:#x}"));
 }
 
-/// `LARP_NOTE_BUFFERS=1`: as [`note_buffer`], for a host texture of 1 MiB
+/// `SCARLETT_NOTE_BUFFERS=1`: as [`note_buffer`], for a host texture of 1 MiB
 /// or more (by the host's allocation size). D3D12 gives a texture no address
 /// on the card: the fault report names its range by the image's size, levels
 /// and format, so its line gives those.
@@ -1720,7 +1720,7 @@ fn bury_released(finished: u64) {
 }
 
 /// Immediately offloads an already-settled release-only object to `larp-reaper`
-/// when `LARP_OPT_RELEASE_HELD` is active and within budget; else drops inline.
+/// when `SCARLETT_OPT_RELEASE_HELD` is active and within budget; else drops inline.
 pub(crate) fn reap_now<T: Send + 'static>(bytes: usize, object: T) {
     if crate::perf_flags::opt_release_held()
         && let Some(reaper) = completion_reaper()
@@ -1978,7 +1978,7 @@ static TOTAL_CARD_IDLE_US: std::sync::atomic::AtomicU64 =
 static COPY_BACK: [std::sync::atomic::AtomicU64; 2] =
     [std::sync::atomic::AtomicU64::new(0), std::sync::atomic::AtomicU64::new(0)];
 
-/// With LARP_CARD_CLOCK on, the card's clock for the frame line, in
+/// With SCARLETT_CARD_CLOCK on, the card's clock for the frame line, in
 /// microseconds since the last one: how long the card had nothing of ours
 /// queued on either host queue; how much of that while the thread that
 /// holds the submission lock was working (the card idle behind us:
@@ -2033,7 +2033,7 @@ fn stood(since: std::time::Instant) {
 #[inline]
 fn card_clock_enabled() -> bool {
     static CARD_CLOCK: OnceLock<bool> = OnceLock::new();
-    crate::perf_flags::env_bool_default_off(&CARD_CLOCK, "LARP_CARD_CLOCK", "the card's fence clock")
+    crate::perf_flags::env_bool_default_off(&CARD_CLOCK, "SCARLETT_CARD_CLOCK", "the card's fence clock")
 }
 
 /// What [`CARD_CLOCK_US`] is measured with.
@@ -2693,7 +2693,7 @@ fn create() -> windows::core::Result<Host> {
                 },
                 Err(e) => tracing::warn!(error = %e, "D3D12 debug layer: not available (LARP_D3D12_DEBUG)"),
             }
-            // GPU-based validation (`LARP_D3D12_GBV`): out-of-range
+            // GPU-based validation (`SCARLETT_D3D12_GBV`): out-of-range
             // descriptor heap indices and the like become messages naming
             // the command instead of page faults. Without state tracking
             // (directly indexed textures are not transitioned).
@@ -2702,10 +2702,10 @@ fn create() -> windows::core::Result<Host> {
             {
                 if let Ok(d1) = l.cast::<ID3D12Debug1>() {
                     d1.SetEnableGPUBasedValidation(true);
-                    tracing::info!("D3D12 debug layer: GPU-based validation on (LARP_D3D12_GBV)");
+                    tracing::info!("D3D12 debug layer: GPU-based validation on (SCARLETT_D3D12_GBV)");
                 } else {
                     tracing::warn!(
-                        "D3D12 debug layer: GPU-based validation not available (LARP_D3D12_GBV)"
+                        "D3D12 debug layer: GPU-based validation not available (SCARLETT_D3D12_GBV)"
                     );
                 }
                 if let Ok(d2) = l.cast::<ID3D12Debug2>() {
@@ -2724,9 +2724,9 @@ fn create() -> windows::core::Result<Host> {
             {
                 dred.SetAutoBreadcrumbsEnablement(D3D12_DRED_ENABLEMENT_FORCED_ON);
                 dred.SetPageFaultEnablement(D3D12_DRED_ENABLEMENT_FORCED_ON);
-                tracing::info!("device-removed data on (LARP_D3D12_DRED): breadcrumbs and page faults");
+                tracing::info!("device-removed data on (SCARLETT_D3D12_DRED): breadcrumbs and page faults");
             } else {
-                tracing::warn!("device-removed data asked (LARP_D3D12_DRED) but this D3D12 gave no settings for it");
+                tracing::warn!("device-removed data asked (SCARLETT_D3D12_DRED) but this D3D12 gave no settings for it");
             }
         }
         if !crate::xefg::on() {
@@ -2750,8 +2750,8 @@ fn create() -> windows::core::Result<Host> {
         // Disable D3D12 / driver background shader recompilation ("D3D Background Thread"s)
         // by default: on CPU-bound systems (0 ms GPU wait), NVIDIA's background compiler threads
         // burn 15-35% of all CPU across 3-6 cores for minutes during gameplay, causing heavy
-        // frame-time drops and stutters. Set `LARP_D3D_BG_WORK=1` to keep driver background work on.
-        if !std::env::var_os("LARP_D3D_BG_WORK").is_some_and(|v| v == "1") {
+        // frame-time drops and stutters. Set `SCARLETT_D3D_BG_WORK=1` to keep driver background work on.
+        if !std::env::var_os("SCARLETT_D3D_BG_WORK").is_some_and(|v| v == "1") {
             use windows::Win32::Graphics::Direct3D12::{
                 D3D12_BACKGROUND_PROCESSING_MODE_DISABLE_BACKGROUND_WORK,
                 D3D12_MEASUREMENTS_ACTION_KEEP_ALL, ID3D12Device6,
@@ -2800,13 +2800,13 @@ fn create() -> windows::core::Result<Host> {
         }
         // Shader model 6.10 (0x6A): ray queries give a triangle hit's corners, which the
         // replacements compiled at that model read in place of the layer's copies. A runtime or
-        // driver without it refuses or answers lower. `LARP_SM_6_10=0` keeps the copies.
+        // driver without it refuses or answers lower. `SCARLETT_SM_6_10=0` keeps the copies.
         let mut model = D3D12_FEATURE_DATA_SHADER_MODEL { HighestShaderModel: D3D_SHADER_MODEL(0x6A) };
         let corners = device
             .CheckFeatureSupport(D3D12_FEATURE_SHADER_MODEL, (&raw mut model).cast(), size_of_val(&model) as u32)
             .is_ok()
             && model.HighestShaderModel.0 >= 0x6A
-            && !std::env::var("LARP_SM_6_10").is_ok_and(|v| v.trim() == "0");
+            && !std::env::var("SCARLETT_SM_6_10").is_ok_and(|v| v.trim() == "0");
         crate::shader_replace::set_triangle_positions(corners);
         // Native 16-bit shader ops (SM 6.2 `half` ALU for exact f16 add/sub/mul).
         let mut o4 = D3D12_FEATURE_DATA_D3D12_OPTIONS4::default();
@@ -2888,7 +2888,7 @@ fn create() -> windows::core::Result<Host> {
         }
         let copy_enhanced_barrier = copy_enhanced_barrier_for_vendor(
             vendor_id.unwrap_or(0),
-            std::env::var("LARP_COPY_ENHANCED_BARRIER").ok().as_deref(),
+            std::env::var("SCARLETT_COPY_ENHANCED_BARRIER").ok().as_deref(),
         );
         tracing::info!(
             enabled = copy_enhanced_barrier,
@@ -2899,7 +2899,7 @@ fn create() -> windows::core::Result<Host> {
             set_windows_identity(adapter.as_ref().and_then(|adapter| windows_pipeline_identity(adapter, pix)));
         }
         let dynamic_depth_bias = dynamic_depth_bias
-            && std::env::var("LARP_DYNAMIC_DEPTH_BIAS")
+            && std::env::var("SCARLETT_DYNAMIC_DEPTH_BIAS")
                 .ok()
                 .is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "on" | "true" | "yes"));
         tracing::info!(dynamic_depth_bias, "host device: D3D12 device made");
@@ -3102,7 +3102,7 @@ const HELD_LATELY: usize = 64;
 
 fn held_lately_64() -> bool {
     static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ENABLED.get_or_init(|| std::env::var("LARP_HELD_LATELY_64").as_deref() != Ok("0"))
+    *ENABLED.get_or_init(|| std::env::var("SCARLETT_HELD_LATELY_64").as_deref() != Ok("0"))
 }
 
 /// A host command list, recorded from allocators of the threads that open
@@ -3153,7 +3153,7 @@ pub(crate) struct HostList {
     pass_state: std::sync::atomic::AtomicU8,
     views_bound: Mutex<Option<std::sync::Arc<PlaneRing>>>,
     /// True if any draw/dispatch/barrier on this list may access dynamic/aliased
-    /// buffers outside `copies_held`/`reads`/`writes` (`LARP_PRECISE_COPY_WAIT`).
+    /// buffers outside `copies_held`/`reads`/`writes` (`SCARLETT_PRECISE_COPY_WAIT`).
     open_picks: std::sync::atomic::AtomicBool,
     /// How often the last use of a texture the list names changed
     /// ([`HostList::uses_key`]), and how often to one that writes it
@@ -3247,7 +3247,7 @@ pub(crate) struct HostList {
     /// (for device-removed data without marker texts), with the host GPU
     /// range a copy reads.
     notes: Mutex<Vec<Note>>,
-    /// With `LARP_GPU_TIMING` (diagnostics) or on-demand `Ctrl+F12` Mini-PIX:
+    /// With `SCARLETT_GPU_TIMING` (diagnostics) or on-demand `Ctrl+F12` Mini-PIX:
     /// lazily allocated GPU timestamp heap and read-back buffer (0 cost when idle).
     stamps: OnceLock<Option<(ID3D12QueryHeap, ID3D12Resource)>>,
     /// QPC tick recorded when this list opened during an armed Mini-PIX burst (0 when idle).
@@ -3889,7 +3889,7 @@ fn record_plane_pass(
 #[cfg(feature = "diagnostics")]
 fn depth_twin_stats() -> bool {
     static ENABLED: OnceLock<bool> = OnceLock::new();
-    crate::perf_flags::env_bool_default_off(&ENABLED, "LARP_DEPTH_TWIN_STATS", "depth twin copy census")
+    crate::perf_flags::env_bool_default_off(&ENABLED, "SCARLETT_DEPTH_TWIN_STATS", "depth twin copy census")
 }
 
 #[cfg(feature = "diagnostics")]
@@ -4150,7 +4150,7 @@ fn record_twin_copy(
     }
 }
 
-/// Whether device-removed data is on (`LARP_D3D12_DRED`, in every
+/// Whether device-removed data is on (`SCARLETT_D3D12_DRED`, in every
 /// build): the runtime keeps each list's commands by kind and how far the
 /// card came in it, and names what a faulting address lies in. A diagnostics
 /// build notes every command for it ([`HostList::note_op`]); a build
@@ -4159,7 +4159,7 @@ fn record_twin_copy(
 /// the card stood in.
 pub(crate) fn dred_on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| dred_asked(std::env::var_os("LARP_D3D12_DRED").as_deref().map(std::ffi::OsStr::to_string_lossy).as_deref()))
+    *ON.get_or_init(|| dred_asked(std::env::var_os("SCARLETT_D3D12_DRED").as_deref().map(std::ffi::OsStr::to_string_lossy).as_deref()))
 }
 
 fn dred_asked(value: Option<&str>) -> bool {
@@ -4205,7 +4205,7 @@ mod budget_zero_at_close_tests {
     const SENTINEL: u32 = 0x5E17_0001;
 
     fn run_in_child(test: &str) -> bool {
-        const CHILD: &str = "LARP_TEST_BUDGET_ZERO_CHILD";
+        const CHILD: &str = "SCARLETT_TEST_BUDGET_ZERO_CHILD";
         if std::env::var(CHILD).as_deref() == Ok(test) {
             return false;
         }
@@ -4216,7 +4216,7 @@ mod budget_zero_at_close_tests {
         let status = std::process::Command::new(std::env::current_exe().expect("test executable"))
             .args(["--exact", &name, "--test-threads=1", "--nocapture"])
             .env(CHILD, test)
-            .env("LARP_TEST_BUDGET_FORCE_WBI", if test == "late_close_uses_wbi_and_primes_only_a_zeroed_submission" { "1" } else { "0" })
+            .env("SCARLETT_TEST_BUDGET_FORCE_WBI", if test == "late_close_uses_wbi_and_primes_only_a_zeroed_submission" { "1" } else { "0" })
             .status()
             .expect("budget zero test child");
         assert!(status.success(), "budget zero test child: {test}: {status}");
@@ -4393,7 +4393,7 @@ mod budget_zero_at_close_tests {
             eprintln!("skip: no D3D12 adapter available");
             return;
         };
-        crate::perf_flags::with_forced("LARP_CARD_CLOCK", false, || {
+        crate::perf_flags::with_forced("SCARLETT_CARD_CLOCK", false, || {
             assert!(!card_clock_enabled());
             let cold = gpu.host.new_list().unwrap();
             assert!(cold.stamps().is_none());
@@ -4647,8 +4647,8 @@ static BUDGET_SPENT: [std::sync::atomic::AtomicU64; 2] = [const { std::sync::ato
 static CLAMP_NOTES: [std::sync::atomic::AtomicU64; 2] = [const { std::sync::atomic::AtomicU64::new(0) }; 2];
 
 /// Whether each list of a submission runs and is timed on its own, slow
-/// ones logged with their commands (`LARP_GPU_TIMING`, diagnostics
-/// builds; the commands are noted with `LARP_D3D12_DRED` on).
+/// ones logged with their commands (`SCARLETT_GPU_TIMING`, diagnostics
+/// builds; the commands are noted with `SCARLETT_D3D12_DRED` on).
 #[cfg(feature = "diagnostics")]
 fn timing() -> bool {
     gpu_timing_run()
@@ -4664,7 +4664,7 @@ fn gpu_timing_asked(value: Option<&std::ffi::OsStr>) -> bool {
 
 fn gpu_timing_run() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| gpu_timing_asked(std::env::var_os("LARP_GPU_TIMING").as_deref()))
+    *ON.get_or_init(|| gpu_timing_asked(std::env::var_os("SCARLETT_GPU_TIMING").as_deref()))
 }
 
 #[cfg(test)]
@@ -4737,7 +4737,7 @@ pub(crate) fn heap_kind(resource: &ID3D12Resource) -> String {
 /// Whether host objects are named: with device-removed data on, whose
 /// report names the allocations a page fault hit; with NVIDIA's Aftermath
 /// on (`crate::aftermath`, a build with the `aftermath` feature), whose dump names the resource a faulting
-/// address lay in, alive or destroyed; or with `LARP_NAME_OBJECTS` set
+/// address lay in, alive or destroyed; or with `SCARLETT_NAME_OBJECTS` set
 /// (in every build), for a report taken outside the program: the same dump
 /// through Nsight's crash-dump monitor (under vkd3d-proton the names reach
 /// the driver only with `debug_utils` in `VKD3D_CONFIG`).
@@ -4764,7 +4764,7 @@ pub(crate) fn names_on() -> bool {
 fn init_names_on(state: &std::sync::atomic::AtomicU8) -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     let on = *ON.get_or_init(|| {
-        dred_on() || aftermath_wanted() || std::env::var_os("LARP_NAME_OBJECTS").is_some()
+        dred_on() || aftermath_wanted() || std::env::var_os("SCARLETT_NAME_OBJECTS").is_some()
     });
     state.store(if on { 2 } else { 1 }, Ordering::Relaxed);
     on
@@ -5088,7 +5088,7 @@ static BIND_TRIMMED_BYTES: std::sync::atomic::AtomicU64 = std::sync::atomic::Ato
 
 fn bind_spare_trim_on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    crate::perf_flags::env_bool_default_on(&ON, "LARP_BIND_SPARE_TRIM", "off-thread idle Bind scratch trim")
+    crate::perf_flags::env_bool_default_on(&ON, "SCARLETT_BIND_SPARE_TRIM", "off-thread idle Bind scratch trim")
 }
 
 fn trim_scratch<T>(
@@ -5243,14 +5243,14 @@ fn pooled_bind_size(size: u64) -> bool {
 
 fn bind_pool_on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    crate::perf_flags::env_bool_default_on(&ON, "LARP_BIND_POOL", "idle list bind slab reuse")
+    crate::perf_flags::env_bool_default_on(&ON, "SCARLETT_BIND_POOL", "idle list bind slab reuse")
 }
 
 fn promoted_enhanced_barrier_on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     crate::perf_flags::env_bool_default_on(
         &ON,
-        "LARP_PROMOTED_ENHANCED_BARRIER",
+        "SCARLETT_PROMOTED_ENHANCED_BARRIER",
         "scoped promoted constant copy barriers",
     )
 }
@@ -5551,11 +5551,11 @@ mod bind_tests {
     fn run_child(test: &str, mode: &str) {
         let status = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", test, "--test-threads=1"])
-            .env("LARP_TEST_BIND_CHILD", "1")
-            .env("LARP_BIND_POOL", mode)
-            .env("LARP_PROMOTED_ENHANCED_BARRIER", mode)
-            .env("LARP_DEEP_BARRIERS", "1")
-            .env("LARP_OPT_RELEASE_HELD", "0")
+            .env("SCARLETT_TEST_BIND_CHILD", "1")
+            .env("SCARLETT_BIND_POOL", mode)
+            .env("SCARLETT_PROMOTED_ENHANCED_BARRIER", mode)
+            .env("SCARLETT_DEEP_BARRIERS", "1")
+            .env("SCARLETT_OPT_RELEASE_HELD", "0")
             .status()
             .expect("start isolated bind pool test");
         assert!(status.success(), "bind pool mode {mode}: {status}");
@@ -5563,7 +5563,7 @@ mod bind_tests {
 
     #[test]
     fn kill_switch_words() {
-        if std::env::var_os("LARP_TEST_BIND_CHILD").is_none() {
+        if std::env::var_os("SCARLETT_TEST_BIND_CHILD").is_none() {
             for mode in ["0", " OFF ", "False", "no"] {
                 run_child("host::bind_tests::kill_switch_words", mode);
             }
@@ -5585,7 +5585,7 @@ mod bind_tests {
 
     #[test]
     fn lists_return_slabs_and_reuse_the_latest_across_reset_and_drop() {
-        if std::env::var_os("LARP_TEST_BIND_CHILD").is_none() {
+        if std::env::var_os("SCARLETT_TEST_BIND_CHILD").is_none() {
             for mode in ["1", "0"] {
                 run_child("host::bind_tests::lists_return_slabs_and_reuse_the_latest_across_reset_and_drop", mode);
             }
@@ -5595,11 +5595,11 @@ mod bind_tests {
             eprintln!("skip: no D3D12 adapter available");
             return;
         };
-        let pooled = std::env::var("LARP_BIND_POOL").unwrap() == "1";
+        let pooled = std::env::var("SCARLETT_BIND_POOL").unwrap() == "1";
         assert_eq!(bind_pool_on(), pooled);
         assert_eq!(promoted_enhanced_barrier_on(), pooled);
-        crate::perf_flags::with_forced("LARP_DEEP_BARRIERS", false, || assert_eq!(promoted_enhanced_barrier_on(), pooled));
-        crate::perf_flags::with_forced("LARP_PROMOTED_ENHANCED_BARRIER", false, || assert!(!promoted_enhanced_barrier_on()));
+        crate::perf_flags::with_forced("SCARLETT_DEEP_BARRIERS", false, || assert_eq!(promoted_enhanced_barrier_on(), pooled));
+        crate::perf_flags::with_forced("SCARLETT_PROMOTED_ENHANCED_BARRIER", false, || assert!(!promoted_enhanced_barrier_on()));
         let before = bind_bytes();
         let source = host.uav_buffer(Pool::ReadBack, BIND_CHUNK).unwrap();
         let shadow = crate::shadow::Shadow::pieces(source.clone(), 0x10000, BIND_CHUNK);
@@ -5719,21 +5719,21 @@ mod bind_tests {
         let mut child = std::process::Command::new(std::env::current_exe().unwrap());
         child
             .args(["--exact", test, "--ignored", "--test-threads=1"])
-            .env("LARP_TEST_BIND_CHILD", "1")
-            .env("LARP_TEST_BIND_DEEP", if deep { "1" } else { "0" })
-            .env_remove("LARP_BIND_POOL")
-            .env_remove("LARP_PROMOTED_ENHANCED_BARRIER");
+            .env("SCARLETT_TEST_BIND_CHILD", "1")
+            .env("SCARLETT_TEST_BIND_DEEP", if deep { "1" } else { "0" })
+            .env_remove("SCARLETT_BIND_POOL")
+            .env_remove("SCARLETT_PROMOTED_ENHANCED_BARRIER");
         if deep {
-            child.env("LARP_DEEP_BARRIERS", "1");
+            child.env("SCARLETT_DEEP_BARRIERS", "1");
         } else {
-            child.env_remove("LARP_DEEP_BARRIERS");
+            child.env_remove("SCARLETT_DEEP_BARRIERS");
         }
         let status = child.status().expect("start isolated bind slab hardware test");
         assert!(status.success(), "bind slabs with deep barriers {deep}: {status}");
     }
 
     fn in_hardware_child(test: &str, deep: bool) -> bool {
-        if std::env::var_os("LARP_TEST_BIND_CHILD").is_some() {
+        if std::env::var_os("SCARLETT_TEST_BIND_CHILD").is_some() {
             return true;
         }
         run_hardware_child(test, deep);
@@ -5787,7 +5787,7 @@ mod bind_tests {
     }
 
     fn exercise_bind_slabs_on_hardware(host: &Host) {
-        let deep = std::env::var("LARP_TEST_BIND_DEEP").expect("run through in_hardware_child") == "1";
+        let deep = std::env::var("SCARLETT_TEST_BIND_DEEP").expect("run through in_hardware_child") == "1";
         assert!(bind_pool_on());
         assert_eq!(crate::perf_flags::deep_barriers(), deep);
         assert!(promoted_enhanced_barrier_on());
@@ -5895,7 +5895,7 @@ mod bind_tests {
         let words = read_back(1);
         assert_eq!(words[..32], ramp(301, 32), "written source staged with no card constants copy before it");
         assert_eq!(words[32..], [0u32; 32], "written source stage zero tail");
-        for flag in ["LARP_PROMOTED_ENHANCED_BARRIER", "LARP_DEEP_BARRIERS"] {
+        for flag in ["SCARLETT_PROMOTED_ENHANCED_BARRIER", "SCARLETT_DEEP_BARRIERS"] {
             crate::perf_flags::with_forced(flag, false, || {
                 let staged = list.stage_promoted_cbv(&upload, 0, 256, 256, None).unwrap();
                 read(&outputs[0], staged);
@@ -6707,7 +6707,7 @@ impl std::ops::DerefMut for PendingBarriersGuard<'_> {
 struct Deferred {
     /// Destination, source, bytes.
     copies: Vec<Step>,
-    /// Lazily boxed off-lock write-watch span snapshot (`LARP_HOST_OFFLOCK_PREP`).
+    /// Lazily boxed off-lock write-watch span snapshot (`SCARLETT_HOST_OFFLOCK_PREP`).
     refresh_prep: Option<Box<RefreshPrep>>,
     /// Runs once behind the successful queue signal for this recording.
     after_signal: Vec<AfterSignal>,
@@ -6737,7 +6737,7 @@ struct Deferred {
     /// address, bytes): refreshing them again would find the same bytes.
     refreshed: FastSet<(usize, usize, usize)>,
     /// Table constant fills deduplicated since the last title-memory write
-    /// (`LARP_CONSTANTS_ONCE`, on by default): `(src, len) -> (buffer_raw, offset)`.
+    /// (`SCARLETT_CONSTANTS_ONCE`, on by default): `(src, len) -> (buffer_raw, offset)`.
     /// The backing scratch chunk or upload buffer is held by this `HostList`
     /// until `HostList::clear`.
     table_constants: FastMap<(usize, usize), (usize, u64)>,
@@ -7317,7 +7317,7 @@ fn read_now(frame: u64) -> crate::hdrshot::Reads {
 }
 
 /// Whether a queue's submissions go to the card without a wait for each:
-/// always but in the timing run (`LARP_GPU_TIMING`, which waits for
+/// always but in the timing run (`SCARLETT_GPU_TIMING`, which waits for
 /// every list on its own).
 ///
 /// Every submission was prepared, sent, waited for and copied back before
@@ -8251,7 +8251,7 @@ impl CopyWaits {
 
     fn slab_zeros_sent(&mut self) {
         self.slab_zeros_pending = true;
-        // Mark the pending batch Untracked so `LARP_PRECISE_COPY_WAIT=1` never
+        // Mark the pending batch Untracked so `SCARLETT_PRECISE_COPY_WAIT=1` never
         // skips the zero-fill barrier on either `GRAPHICS` or `COMPUTE`.
         self.sent([None]);
     }
@@ -10248,7 +10248,7 @@ pub fn log_native_fence_wait_summary() {
         fallback_in_hand = FALLBACK_IN_HAND.load(Ordering::Relaxed),
         late_wakes_emitted = LATE_WAKES_EMITTED.load(Ordering::Relaxed),
         late_wakes_elided = LATE_WAKES_ELIDED.load(Ordering::Relaxed),
-        "queues: LARP_NATIVE_FENCE_WAIT session totals"
+        "queues: SCARLETT_NATIVE_FENCE_WAIT session totals"
     );
 }
 
@@ -11107,7 +11107,7 @@ impl Host {
     /// behind every compute flight the card may still run: the layer copies
     /// it back behind its writers, and no rule of the title's read so far
     /// orders a CPU write into it against that.
-    /// Unified path (`LARP_OPT_COPY_BATCH`): drains disjoint `pieces_send`,
+    /// Unified path (`SCARLETT_OPT_COPY_BATCH`): drains disjoint `pieces_send`,
     /// `small_send` (non-readback), and `heapfeed` copies into a single
     /// `copy_send_refs` submission with zero per-copy COM clones and batched retirement.
     #[inline(never)]
@@ -12136,7 +12136,7 @@ impl Host {
         for handle in drained.mirrors {
             crate::descriptor::remake(handle, crate::descriptor::host::By::Drain);
         }
-        // (`LARP_FILLED_LEVELS`) Slots whose texture's first level with bytes changed.
+        // (`SCARLETT_FILLED_LEVELS`) Slots whose texture's first level with bytes changed.
         for handle in drained.remakes {
             crate::descriptor::remake(handle, crate::descriptor::host::By::Drain);
         }
@@ -12450,7 +12450,7 @@ impl Host {
         // staged mip views outside it without bumping global buffer `stage::SEQ`.
         crate::texevents::handles_sent(&shows);
         let handles: Vec<u64> = shows.iter().map(|(h, _)| *h).collect();
-        // P0-M1: under `LARP_WDDM_BATCH`, the upload list sits in `gfx_batch` until
+        // P0-M1: under `SCARLETT_WDDM_BATCH`, the upload list sits in `gfx_batch` until
         // actual `ExecuteCommandLists`; defer `mips::sent` until submission so a
         // concurrent `mips::level_image()` reads the immutable CPU upload buffer instead
         // of issuing a card readback ahead of the queued upload.
@@ -14552,7 +14552,7 @@ impl Host {
     /// ([`late`] lists those points); their host lists are reset and kept
     /// for reuse then, as a queue does for the lists it ran.
     /// Common outer entry point for direct queue late submissions (`queue.rs`), giving both
-    /// split (`LARP_SENDPREP=1`) and unsplit (`LARP_SENDPREP=0`) paths an identical logical
+    /// split (`SCARLETT_SENDPREP=1`) and unsplit (`SCARLETT_SENDPREP=0`) paths an identical logical
     /// timing boundary covering detachment, sweep, lock, preparation, registration, and
     /// `LATE_MOST` backpressure under one `slow_submit::Stages` object.
     pub(crate) fn execute_late_lists(&self, lists: &[crate::object::This], queue: usize) {
@@ -15121,7 +15121,7 @@ impl Host {
             working(was_working);
             return Some((own_lock, sent));
         }
-        // Diagnostics: each list on its own, timed (`LARP_GPU_TIMING`).
+        // Diagnostics: each list on its own, timed (`SCARLETT_GPU_TIMING`).
         #[cfg(feature = "diagnostics")]
         let groups: Vec<&[Option<ID3D12CommandList>]> = if timing() {
             firsts
@@ -15900,7 +15900,7 @@ impl Host {
         fail(format_args!("a host queue fence reads {:#x}, the device-removed value, at {what}", u64::MAX))
     }
 
-    /// With `LARP_D3D12_DRED`: the faulting address and the allocations
+    /// With `SCARLETT_D3D12_DRED`: the faulting address and the allocations
     /// it lies in (by the names we give them) or the title memory copy just
     /// below it; for each list that did not finish, the command it stopped
     /// at and what the draws and dispatches in flight there run (the whole
@@ -15954,7 +15954,7 @@ impl Host {
                 // (0x887A0004), which reads like the removal's reason: it is not.
                 Err(_) if !dred_on() => {
                     text.push_str(
-                        "; no breadcrumbs: device-removed data is off (LARP_D3D12_DRED=1 records the command \
+                        "; no breadcrumbs: device-removed data is off (SCARLETT_D3D12_DRED=1 records the command \
                          each list stopped at and the faulting address)",
                     );
                     return text;
@@ -17937,7 +17937,7 @@ impl HostList {
     }
 
     /// Table constant buffer bytes at `(src, len)` backed by this list's scratch
-    /// memory (`LARP_CONSTANTS_ONCE`, on by default; `0` disables). Reuses the
+    /// memory (`SCARLETT_CONSTANTS_ONCE`, on by default; `0` disables). Reuses the
     /// same `(buffer, offset)` whenever `(src, len)` is requested again before
     /// the list records a title-memory write (`defer_copy`/`defer`), eliminating
     /// redundant scratch allocations and submission/close-time memcpys.
@@ -17948,7 +17948,7 @@ impl HostList {
     ) -> Option<(windows::core::InterfaceRef<'_, ID3D12Resource>, u64, bool)> {
         static ONCE: OnceLock<bool> = OnceLock::new();
         let dedup = *ONCE.get_or_init(|| {
-            !std::env::var("LARP_CONSTANTS_ONCE")
+            !std::env::var("SCARLETT_CONSTANTS_ONCE")
                 .is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false" | "no"))
         });
         let key = (src as usize, len);
@@ -18388,7 +18388,7 @@ impl HostList {
     }
 
     /// A mapped upload buffer of `size` bytes, alive until the list is
-    /// reset. Pooled through `UPLOAD_POOL` (Loom C60) when `LARP_UPLOAD_POOL`
+    /// reset. Pooled through `UPLOAD_POOL` (Loom C60) when `SCARLETT_UPLOAD_POOL`
     /// is ON.
     pub(crate) fn upload(&self, host: &Host, size: u64) -> Option<(ID3D12Resource, *mut u8)> {
         let (buffer, data, cap, pooled) = take_pooled_upload(host, Pool::Upload, size)?;
@@ -18645,7 +18645,7 @@ impl HostList {
                     self.zero_card_budget(card);
                     self.deferred().budget_state = BUDGET_STATE_UAV;
                 } else {
-                    // Primed steady-state (`LARP_BUDGET_ZERO_AT_CLOSE=1`): `card` is
+                    // Primed steady-state (`SCARLETT_BUDGET_ZERO_AT_CLOSE=1`): `card` is
                     // already `COMMON` and zeroed from the prior submission's close.
                     // Record no mid-list `COMMON -> UAV` barrier (avoiding a mid-P1
                     // compute wave drain); the first recorded clamp `Dispatch`
@@ -19491,7 +19491,7 @@ struct Gathered {
     to: usize,
     /// The ranges to bring up to date exactly (`Step::Exact`).
     exact: Vec<(usize, usize)>,
-    /// With `LARP_ASK_WHY=1`: the plain refreshes (address, bytes, who
+    /// With `SCARLETT_ASK_WHY=1`: the plain refreshes (address, bytes, who
     /// asked) and the exact ones (`crate::askwhy`), in order.
     #[cfg(feature = "diagnostics")]
     members: Vec<(usize, usize, Ask)>,
@@ -19880,7 +19880,7 @@ fn flights_of(line: &Line) -> Vec<&Flight> {
 /// pipelines (the title's programs it binds, and of the layer's own passes
 /// the host ray-tracing builds and position copies) and, for the
 /// first `noted` flights in a diagnostics build, the commands it noted
-/// (`LARP_D3D12_DRED`). `what` heads every line; `error` says them as
+/// (`SCARLETT_D3D12_DRED`). `what` heads every line; `error` says them as
 /// errors, else as warnings.
 fn say_flights(flights: &[&Flight], what: &str, noted: usize, error: bool) {
     macro_rules! say {
@@ -20389,12 +20389,12 @@ fn frame_generation_off() -> bool {
 fn asked_buffers() -> u32 {
     static ASKED: OnceLock<u32> = OnceLock::new();
     *ASKED.get_or_init(|| {
-        let buffers = parse_swapchain_buffers(std::env::var("LARP_SWAPCHAIN_BUFFERS").ok().as_deref());
+        let buffers = parse_swapchain_buffers(std::env::var("SCARLETT_SWAPCHAIN_BUFFERS").ok().as_deref());
         if buffers != BUFFERS {
             tracing::info!(
                 buffers,
                 in_flight = buffers - BUFFERS,
-                "swap chain: back buffers asked for (LARP_SWAPCHAIN_BUFFERS); presents in flight are capped while \
+                "swap chain: back buffers asked for (SCARLETT_SWAPCHAIN_BUFFERS); presents in flight are capped while \
                  Reflex and frame generation are off"
             );
         }
@@ -20561,7 +20561,7 @@ mod driving_tests {
             }),
             None
         );
-        assert!(!asked_called, "Streamline must never invoke asked_buffers() or emit misleading LARP_SWAPCHAIN_BUFFERS log");
+        assert!(!asked_called, "Streamline must never invoke asked_buffers() or emit misleading SCARLETT_SWAPCHAIN_BUFFERS log");
         // With FG off and Reflex off, ask() IS consulted and returns asked - 2.
         assert_eq!(
             super::paced_in_flight_with(false, true, 0, || {
@@ -20600,7 +20600,7 @@ pub(crate) fn tearing_allowed() -> bool {
     TEARING.load(Ordering::Relaxed) && !vsync_on()
 }
 
-/// Whether explicit VSync is requested (`LARP_VSYNC=1`).
+/// Whether explicit VSync is requested (`SCARLETT_VSYNC=1`).
 pub(crate) fn vsync_on() -> bool {
     vsync_setting().load(Ordering::Relaxed)
 }
@@ -20608,7 +20608,7 @@ pub(crate) fn vsync_on() -> bool {
 fn vsync_setting() -> &'static std::sync::atomic::AtomicBool {
     static ON: OnceLock<std::sync::atomic::AtomicBool> = OnceLock::new();
     ON.get_or_init(|| matches!(
-        std::env::var("LARP_VSYNC").ok().as_deref().map(str::trim),
+        std::env::var("SCARLETT_VSYNC").ok().as_deref().map(str::trim),
         Some("1" | "true" | "on" | "yes")
     ).into())
 }
@@ -21344,7 +21344,7 @@ impl PgoResetGate {
 fn pgo_reset_after_compile_enabled() -> bool {
     static ARMED: OnceLock<bool> = OnceLock::new();
     *ARMED.get_or_init(|| {
-        std::env::var_os("LARP_PGO_RESET_AFTER_COMPILE")
+        std::env::var_os("SCARLETT_PGO_RESET_AFTER_COMPILE")
             .and_then(|v| v.to_str().map(|s| s.trim() == "1"))
             .unwrap_or(false)
     })
@@ -21382,7 +21382,7 @@ pub fn record_bench_input_activity(is_pan_motion: bool, is_pan_release: bool) {
 }
 
 /// Latches `true` on the first steady post-compile gameplay meter tick (`draws >= 500`, `dropped < 1`, `making <= 4`),
-/// or — when `LARP_BENCH_DIRECTOR=v4` is active — exclusively on `the benchmark bridge`'s latched `GAMEPLAY_T0_QPC`.
+/// or — when `SCARLETT_BENCH_DIRECTOR=v4` is active — exclusively on `the benchmark bridge`'s latched `GAMEPLAY_T0_QPC`.
 pub fn gameplay_ready() -> bool {
     if bench_frame_v4::director_enabled() {
         return bench_frame_v4::poll_director_gameplay_t0().is_some();
@@ -21390,7 +21390,7 @@ pub fn gameplay_ready() -> bool {
     GAMEPLAY_READY.load(Ordering::Acquire)
 }
 
-/// Authoritative `GAMEPLAY_T0_QPC` published by `the benchmark bridge` v4 when `LARP_BENCH_DIRECTOR=v4` is active.
+/// Authoritative `GAMEPLAY_T0_QPC` published by `the benchmark bridge` v4 when `SCARLETT_BENCH_DIRECTOR=v4` is active.
 pub fn gameplay_t0_qpc() -> Option<i64> {
     if bench_frame_v4::director_enabled() {
         bench_frame_v4::poll_director_gameplay_t0()
@@ -21419,7 +21419,7 @@ fn emit_pgo_reset(draws: u64, dropped: u64, making: u64) {
             "pgo-reset: noop, this build is not instrumented"
         ),
         None => tracing::warn!(
-            "pgo-reset: LARP_PGO_RESET_AFTER_COMPILE=1 armed but reset hook not registered"
+            "pgo-reset: SCARLETT_PGO_RESET_AFTER_COMPILE=1 armed but reset hook not registered"
         ),
     }
 }
@@ -21472,8 +21472,8 @@ fn pgo_maybe_reset_after_compile(draws: f64, dropped: f64, making: u64) {
 /// (`Local\LarpBenchEventV4_<pid>`).
 ///
 /// Strictly dormant (zero syscalls, zero memory maps, one relaxed `OnceLock`
-/// check per frame) unless `LARP_BENCH_EVENT_PATH` is non-empty or
-/// `LARP_BENCH_DIRECTOR` is enabled. NEVER consumes `crate::draw::take_dropped()`.
+/// check per frame) unless `SCARLETT_BENCH_EVENT_PATH` is non-empty or
+/// `SCARLETT_BENCH_DIRECTOR` is enabled. NEVER consumes `crate::draw::take_dropped()`.
 mod bench_frame_v4 {
     use std::ffi::c_void;
     use std::sync::atomic::{AtomicI64, AtomicU32, AtomicU64, Ordering};
@@ -21550,8 +21550,8 @@ mod bench_frame_v4 {
     }
 
     // Publisher uses the exact same activation predicate as `the benchmark bridge` v4 so
-    // `LARP_BENCH_PROFILE=off` + `LARP_BENCH_DIRECTOR=v4` or `LARP_BENCH_DIRECTOR=off`
-    // + `LARP_BENCH_EVENT_PATH` never arms telemetry while the mod stays dormant.
+    // `SCARLETT_BENCH_PROFILE=off` + `SCARLETT_BENCH_DIRECTOR=v4` or `SCARLETT_BENCH_DIRECTOR=off`
+    // + `SCARLETT_BENCH_EVENT_PATH` never arms telemetry while the mod stays dormant.
 
     fn parse_director_explicit_off(raw: Option<&str>) -> bool {
         raw.is_some_and(|v| {
@@ -21642,11 +21642,11 @@ mod bench_frame_v4 {
         static ON: OnceLock<bool> = OnceLock::new();
         *ON.get_or_init(|| {
             parse_director_active(
-                std::env::var("LARP_BENCH_DIRECTOR_DISABLE").ok().as_deref(),
-                std::env::var_os("LARP_BENCH_ROUTE").is_some_and(|v| !v.is_empty()),
-                std::env::var("LARP_BENCH_PROFILE").ok().as_deref(),
-                std::env::var("LARP_BENCH_EVENT_PATH").ok().as_deref(),
-                std::env::var("LARP_BENCH_DIRECTOR").ok().as_deref(),
+                std::env::var("SCARLETT_BENCH_DIRECTOR_DISABLE").ok().as_deref(),
+                std::env::var_os("SCARLETT_BENCH_ROUTE").is_some_and(|v| !v.is_empty()),
+                std::env::var("SCARLETT_BENCH_PROFILE").ok().as_deref(),
+                std::env::var("SCARLETT_BENCH_EVENT_PATH").ok().as_deref(),
+                std::env::var("SCARLETT_BENCH_DIRECTOR").ok().as_deref(),
             )
         })
     }
@@ -21710,7 +21710,7 @@ mod bench_frame_v4 {
         if MARKED.load(Ordering::Acquire) {
             return;
         }
-        let name = wide_nul("LARP_BENCH_W4_EXE");
+        let name = wide_nul("SCARLETT_BENCH_W4_EXE");
         let val = wide_nul("1");
         // SAFETY: kernel32 SetEnvironmentVariableW acquires the OS PEB lock and expects NUL-terminated UTF-16.
         if unsafe { SetEnvironmentVariableW(name.as_ptr(), val.as_ptr()) } != 0 {
@@ -22457,7 +22457,7 @@ mod meter_tests {
     #[test]
     fn card_clock_leaves_submission_time_unknown_when_disabled() {
         let _serial = serial();
-        crate::perf_flags::with_forced("LARP_CARD_CLOCK", false, || {
+        crate::perf_flags::with_forced("SCARLETT_CARD_CLOCK", false, || {
             assert!(!card_clock_enabled());
             let worked_before = WORKING[0].load(Ordering::Relaxed);
             let stood_before = CARD_CLOCK_US[2].load(Ordering::Relaxed);
@@ -22477,7 +22477,7 @@ mod meter_tests {
     #[test]
     fn card_clock_counts_submission_time_when_enabled() {
         let _serial = serial();
-        crate::perf_flags::with_forced("LARP_CARD_CLOCK", true, || {
+        crate::perf_flags::with_forced("SCARLETT_CARD_CLOCK", true, || {
             assert!(card_clock_enabled());
             let worked_before = WORKING[0].load(Ordering::Relaxed);
             let stood_before = CARD_CLOCK_US[2].load(Ordering::Relaxed);
@@ -22656,7 +22656,7 @@ mod meter_tests {
     #[test]
     fn counters_taken_by_logged_lines_are_per_frame_since_the_last_line() {
         // The meter consumes process-wide counters that other GPU tests also update.
-        const CHILD: &str = "LARP_TEST_METER_COUNTERS_CHILD";
+        const CHILD: &str = "SCARLETT_TEST_METER_COUNTERS_CHILD";
         if std::env::var_os(CHILD).is_none() {
             let name = concat!(module_path!(), "::counters_taken_by_logged_lines_are_per_frame_since_the_last_line")
                 .split_once("::").unwrap().1;
@@ -23231,7 +23231,7 @@ impl Host {
                     std::mem::size_of::<windows::core::BOOL>() as u32,
                 )
             });
-            let no_tearing = std::env::var("LARP_NO_TEARING")
+            let no_tearing = std::env::var("SCARLETT_NO_TEARING")
                 .ok()
                 .is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "on" | "true"));
             // Also disable ALLOW_TEARING automatically if swap chain exceeds monitor resolution
@@ -23303,7 +23303,7 @@ impl Host {
                 };
                 Ok((chain, own_pq))
             };
-            // Intel XeSS FG swap chain when LARP_XESS_FG=2..4, else Streamline
+            // Intel XeSS FG swap chain when SCARLETT_XESS_FG=2..4, else Streamline
             // proxy swap chain, else plain swap chain. Dedicated PresentQueue
             // ownership is recorded strictly on the native swap-chain instance.
             let (swap_chain, present_queue) = if let Some(intel) =
@@ -23348,10 +23348,10 @@ impl Host {
             let fg = GetForegroundWindow();
             let initially_focused = fg.0.is_null() || fg == hwnd;
             crate::frame::set_window_focused(initially_focused);
-            // Apply startup display mode (`LARP_DISPLAY_MODE=borderless|fullscreen|windowed`)
+            // Apply startup display mode (`SCARLETT_DISPLAY_MODE=borderless|fullscreen|windowed`)
             // asynchronously via PostMessageW to the window thread so we never deadlock the
             // Win32 message loop from the render thread (Issue #31 & Wine PR #23).
-            let display_mode = std::env::var("LARP_DISPLAY_MODE")
+            let display_mode = std::env::var("SCARLETT_DISPLAY_MODE")
                 .unwrap_or_default()
                 .trim()
                 .to_ascii_lowercase();
@@ -23767,8 +23767,8 @@ impl Host {
         static UMA: OnceLock<bool> = OnceLock::new();
         *UMA.get_or_init(|| {
             if let Some(word) = larp_core::switch::word_in(
-                "LARP_UMA",
-                std::env::var_os("LARP_UMA").as_deref(),
+                "SCARLETT_UMA",
+                std::env::var_os("SCARLETT_UMA").as_deref(),
                 &["1", "true", "on", "yes", "0", "false", "off", "no"],
             ) {
                 return matches!(word, "1" | "true" | "on" | "yes");
@@ -24143,7 +24143,7 @@ impl Host {
 
     /// [`Host::card_mapped_buffer`], with `uav` one shaders may also write
     /// (unordered access). Uses `D3D12_HEAP_TYPE_GPU_UPLOAD` when advertised,
-    /// or verified opt-in NVAPI CPU-visible VRAM (`nvapi_cvv = on` / `LARP_CVV=1`) on
+    /// or verified opt-in NVAPI CPU-visible VRAM (`nvapi_cvv = on` / `SCARLETT_CVV=1`) on
     /// discrete NVIDIA cards whose BAR1 exceeds 256 MiB (e.g. Windows 10 or
     /// pre-24H2 Windows 11 ReBAR RTX 30/40/50).
     pub(crate) fn card_mapped_buffer_as(
@@ -24476,7 +24476,7 @@ impl Host {
 
 /// For adapters without device-removed data (the software one): the last
 /// commands each list of the failed submission noted (with
-/// `LARP_D3D12_DRED`).
+/// `SCARLETT_D3D12_DRED`).
 fn last_notes(runs: &[&HostList]) -> String {
     let mut text = String::new();
     for (i, r) in runs.iter().enumerate() {
@@ -24767,10 +24767,10 @@ static WINDOWED: Mutex<Option<Windowed>> = Mutex::new(None);
 /// monitor ([`Borderless::stays_short`]).
 #[derive(Clone, Copy)]
 struct Borderless {
-    /// `LARP_BORDERLESS_EXACT`: always cover the whole monitor.
+    /// `SCARLETT_BORDERLESS_EXACT`: always cover the whole monitor.
     exact: bool,
-    /// A swap chain bigger than the monitor, or `LARP_NO_TEARING` /
-    /// `LARP_BORDERLESS_COMPOSED`.
+    /// A swap chain bigger than the monitor, or `SCARLETT_NO_TEARING` /
+    /// `SCARLETT_BORDERLESS_COMPOSED`.
     composed: bool,
     /// Running under Wine ([`on_wine`]).
     wine: bool,
@@ -24826,9 +24826,9 @@ fn switch_borderless(hwnd: HWND) {
         SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex_style & !edges);
         let m = monitor.rcMonitor;
         // Only trim 1px off borderless height when the swap chain exceeds the monitor's
-        // dimensions (or opted in via LARP_NO_TEARING=1 / LARP_BORDERLESS_COMPOSED=1),
+        // dimensions (or opted in via SCARLETT_NO_TEARING=1 / SCARLETT_BORDERLESS_COMPOSED=1),
         // keeping full monitor height for normal native-resolution / G-SYNC setups
-        // (avoids Windows 11 taskbar auto-hide regressions). Opt out with LARP_BORDERLESS_EXACT=1.
+        // (avoids Windows 11 taskbar auto-hide regressions). Opt out with SCARLETT_BORDERLESS_EXACT=1.
         // Never under Wine, where the trim stops the window counting as full-screen
         // ([`Borderless::stays_short`]); the three switches are then ignored.
         let env_on = |name: &str| {
@@ -24837,10 +24837,10 @@ fn switch_borderless(hwnd: HWND) {
                 .is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "on" | "true"))
         };
         let composed = OVERSIZED_SWAPCHAIN.load(Ordering::Relaxed)
-            || env_on("LARP_NO_TEARING")
-            || env_on("LARP_BORDERLESS_COMPOSED");
+            || env_on("SCARLETT_NO_TEARING")
+            || env_on("SCARLETT_BORDERLESS_COMPOSED");
         let short = Borderless {
-            exact: env_on("LARP_BORDERLESS_EXACT"),
+            exact: env_on("SCARLETT_BORDERLESS_EXACT"),
             composed,
             wine: on_wine(),
         }
@@ -25462,13 +25462,13 @@ mod copy_enhanced_barrier_tests {
     }
 }
 
-/// Opt-out switch (`LARP_TWIN_ASKED_GATE=0`) for skipping `twin_in` / `twin_out`
+/// Opt-out switch (`SCARLETT_TWIN_ASKED_GATE=0`) for skipping `twin_in` / `twin_out`
 /// transfers on depth-twin resources that shaders never bound for unordered access.
 #[inline]
 fn twin_asked_gate() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        !std::env::var("LARP_TWIN_ASKED_GATE")
+        !std::env::var("SCARLETT_TWIN_ASKED_GATE")
             .is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false" | "no"))
     })
 }
@@ -25599,7 +25599,7 @@ fn wddm_batch_defers_mips_sent_until_batch_enters_queue() {
     assert_eq!(published, vec![0x1001]);
     assert!(pending.is_empty());
 
-    // Batched path (LARP_WDDM_BATCH=1) must NOT publish before actual queue submission,
+    // Batched path (SCARLETT_WDDM_BATCH=1) must NOT publish before actual queue submission,
     // so concurrent `mips::level_image()` keeps reading the immutable CPU upload buffer.
     publish_or_defer_mips_sent(true, &[0x2001, 0x2002], &mut pending, |hs| published.extend_from_slice(hs));
     assert_eq!(published, vec![0x1001], "P0-M1: premature mips::sent before gfx_batch submit");
@@ -26795,7 +26795,7 @@ void main(uint3 id : SV_DispatchThreadID) {
         unsafe { list.list.Close() }.expect("close");
     }
 
-    const REQUIRE_GPU: &str = "LARP_TEST_REQUIRE_GPU";
+    const REQUIRE_GPU: &str = "SCARLETT_TEST_REQUIRE_GPU";
     const LAYER_UNIT: f32 = 1_048_576.0;
 
     fn skipped(why: &str) {
@@ -27304,7 +27304,7 @@ void main(uint3 id : SV_DispatchThreadID) {
         debug_layer_clean(host);
     }
 
-    const NO_OVERFLOW_CHILD: &str = "LARP_TEST_PLANE_NO_OVERFLOW_HEAP_CHILD";
+    const NO_OVERFLOW_CHILD: &str = "SCARLETT_TEST_PLANE_NO_OVERFLOW_HEAP_CHILD";
     const NO_OVERFLOW_NAME: &str =
         "host::plane_main_heap_tests::a_pass_past_both_rings_without_an_overflow_heap_ends_the_run_before_its_list_can_be_sent";
     const NO_OVERFLOW_EXIT: i32 = 86;
@@ -27807,7 +27807,7 @@ mod uber_predicate_tests {
 
     #[test]
     fn selected_arm_reads_the_submit_time_upload_word_and_repeat_uses_generic() {
-        const CHILD: &str = "LARP_TEST_UBER_CHILD";
+        const CHILD: &str = "SCARLETT_TEST_UBER_CHILD";
         if std::env::var_os(CHILD).is_none() {
             let status = std::process::Command::new(std::env::current_exe().expect("test executable"))
                 .args([
@@ -27817,7 +27817,7 @@ mod uber_predicate_tests {
                     "--nocapture",
                 ])
                 .env(CHILD, "1")
-                .env("LARP_UBER_PREDICATE_CBV", "1")
+                .env("SCARLETT_UBER_PREDICATE_CBV", "1")
                 .status()
                 .expect("predication test child");
             assert!(status.success());
@@ -28116,7 +28116,7 @@ fn host_list_fused_recorder_guard_borrow_safety_and_close_reset_handoff() {
     // Run live D3D12 HostList creation in an isolated child process (matching
     // `bind_tests` and `budget_zero_at_close_tests`) so `allocators::Taken`
     // teardown cannot collide with another test's global `tracing` init.
-    const CHILD: &str = "LARP_TEST_FUSED_HOST_CHILD";
+    const CHILD: &str = "SCARLETT_TEST_FUSED_HOST_CHILD";
     if std::env::var_os(CHILD).is_none() {
         let status = std::process::Command::new(std::env::current_exe().expect("test executable"))
             .args([

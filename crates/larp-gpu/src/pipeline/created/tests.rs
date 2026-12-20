@@ -138,7 +138,7 @@ fn check_registered_shader_payloads() {
     // synthetic containers to the background translator.
     #[cfg(windows)]
     unsafe {
-        std::env::set_var("LARP_PIPELINE_DEMAND_ONLY", "1");
+        std::env::set_var("SCARLETT_PIPELINE_DEMAND_ONLY", "1");
     }
     let dir = TestDir::new();
     super::super::blobs::use_pipeline_cache(dir.0.clone());

@@ -10,7 +10,7 @@
 //! `0xc0000005 (read 0x28)`.
 //!
 //! This skips such a child instead: nothing is called on it and nothing is
-//! written to it. Off with `LARP_CHILD_GUARD=0`. RVAs are from the preferred
+//! written to it. Off with `SCARLETT_CHILD_GUARD=0`. RVAs are from the preferred
 //! base `0x140000000`; the image's BLAKE3 hash is checked, and the bytes of
 //! each site before anything is written.
 
@@ -59,7 +59,7 @@ fn guard_enabled(raw: Option<&str>) -> bool {
 /// # Safety
 /// `base` is the mapped title image and no title thread runs yet.
 pub unsafe fn install(blake3_hex: &str, base: usize) {
-    if !guard_enabled(std::env::var("LARP_CHILD_GUARD").ok().as_deref()) {
+    if !guard_enabled(std::env::var("SCARLETT_CHILD_GUARD").ok().as_deref()) {
         return;
     }
     if !blake3_hex.to_ascii_lowercase().starts_with(KNOWN_BUILD) {
@@ -72,7 +72,7 @@ pub unsafe fn install(blake3_hex: &str, base: usize) {
     let second = unsafe { larp_loader::call_stub(base + ASK, &ASK_OLD, &ASK_STUB) };
     match (first, second) {
         (Ok(()), Ok(())) => tracing::info!(
-            "child guard: a child entity with no vtable is skipped (LARP_CHILD_GUARD=0 turns it off)"
+            "child guard: a child entity with no vtable is skipped (SCARLETT_CHILD_GUARD=0 turns it off)"
         ),
         (a, b) => tracing::warn!(pass_on = ?a, ask = ?b, "child guard: not fully installed"),
     }

@@ -4,7 +4,7 @@
 
 ## TLSF lookup misses start at the end of the lists
 
-`BlockMetadata_TLSF::CreateAllocationRequest` initializes both list indices to `m_ListsCount`. A failed lookup leaves the index untouched. When the larger-bucket lookup misses, only the request's own bucket can fit, and the allocator has already walked it and checked the tail. The fallback walk then ends regardless of `LARP_TEXHEAP_FAST_SEARCH`.
+`BlockMetadata_TLSF::CreateAllocationRequest` initializes both list indices to `m_ListsCount`. A failed lookup leaves the index untouched. When the larger-bucket lookup misses, only the request's own bucket can fit, and the allocator has already walked it and checked the tail. The fallback walk then ends regardless of `SCARLETT_TEXHEAP_FAST_SEARCH`.
 
 ## Empty blocks stay until the layer releases them
 
