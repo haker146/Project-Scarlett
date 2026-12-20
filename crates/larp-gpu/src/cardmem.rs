@@ -188,7 +188,9 @@ impl Figures {
 }
 
 /// The budget under which [`Figures::tight_budget`] holds.
-const TIGHT_BUDGET: u64 = 10 << 30;
+/// Raised from 10 GiB to 12 GiB so 12 GB cards (e.g. RTX 5070 ~11.2 GiB DXGI
+/// budget) engage early 85% compaction before spilling over PCIe to DDR4.
+const TIGHT_BUDGET: u64 = 12 << 30;
 
 /// The use past which the idle and scratch pools trim: on a tight budget
 /// 85% of it, at most the target, so they give room back before the system
@@ -1507,10 +1509,9 @@ fn parse_alias_share_override(value: Option<&std::ffi::OsStr>) -> Option<bool> {
 }
 
 /// The budget under which the alias pool's host copies share memory natively
-/// ([`share_pool`]): as a Series S, with a host copy each, the layer held
-/// 9.4 to 9.7 GB on the card. (The system's budget is under the card's
-/// size: a card of 10 GB has about 9.)
-const SHARE_UNDER: u64 = 10 << 30;
+/// ([`share_pool`]): raised to 12 GiB so RTX 5070 (~11.2 GiB budget) avoids
+/// holding duplicate host copies alongside RT/RR/FG surfaces.
+const SHARE_UNDER: u64 = 12 << 30;
 
 /// The budget under which the alias pool's host copies share memory under
 /// Wine ([`share_pool`]). A 16 GB card's budget is under this line and shares.
@@ -2534,13 +2535,13 @@ mod pressure_tests {
 
     #[test]
     fn the_compaction_threshold_is_earlier_only_on_a_tight_budget() {
-        for budget in [6 * GIB, 8 * GIB, 10 * GIB - 1] {
+        for budget in [6 * GIB, 8 * GIB, 10 * GIB, 12 * GIB - 1] {
             let f = card(budget, 0);
             assert!(f.tight_budget());
             assert_eq!(compaction_threshold_for(f, true), (budget * 85 / 100).min(f.target()));
             assert!(compaction_threshold_for(f, true) < f.target(), "{budget}");
         }
-        for budget in [10 * GIB, 12 * GIB, 16 * GIB, 32 * GIB] {
+        for budget in [12 * GIB, 16 * GIB, 32 * GIB] {
             let f = card(budget, 0);
             assert!(!f.tight_budget());
             assert_eq!(compaction_threshold_for(f, false), f.target());

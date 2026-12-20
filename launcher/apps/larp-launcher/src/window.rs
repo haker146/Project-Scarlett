@@ -539,10 +539,10 @@ impl Surface {
                 (&dark as *const i32).cast(),
                 4,
             );
-            // Match Windows 11 native titlebar seamlessly to Project Scarlett header (#100e20).
-            let caption_color: u32 = 0x0020_0e10; // COLORREF BGR for #100e20
+            // Match Windows 11 native titlebar seamlessly to Project Scarlett obsidian (#14111b).
+            let caption_color: u32 = 0x001b_1114; // COLORREF BGR for #14111b
             let text_color: u32 = 0x00ff_faff; // COLORREF BGR for #fffaff
-            let border_color: u32 = 0x005f_414a; // COLORREF BGR for #4a415f
+            let border_color: u32 = 0x004f_373f; // COLORREF BGR for #3f374f
             let _ = DwmSetWindowAttribute(
                 hwnd,
                 DWMWINDOWATTRIBUTE(35), // DWMWA_CAPTION_COLOR

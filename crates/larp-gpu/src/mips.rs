@@ -343,6 +343,95 @@ struct Name {
 /// brought it.
 type Hashes = BTreeMap<(u32, u32), (u64, Kind, bool)>;
 
+/// Zero-dependency per-slice mip completion bitmask (VODKA `a39824e`).
+/// Keeps 4 slices inline with no heap allocation and uses checked level shifts.
+#[derive(Clone, Debug, Default)]
+struct PieceMasks {
+    inline: [u16; 4],
+    extra: Vec<u16>,
+}
+
+impl PieceMasks {
+    fn new() -> Self {
+        Self::default()
+    }
+
+    fn get(&self, slice: usize) -> u16 {
+        if slice < 4 {
+            self.inline[slice]
+        } else {
+            self.extra.get(slice - 4).copied().unwrap_or(0)
+        }
+    }
+
+    fn set_bit(&mut self, level: u32, slice: usize) {
+        let Some(bit) = 1u16.checked_shl(level) else {
+            return;
+        };
+        if slice < 4 {
+            self.inline[slice] |= bit;
+        } else {
+            let idx = slice - 4;
+            if idx >= self.extra.len() {
+                self.extra.resize(idx + 1, 0);
+            }
+            self.extra[idx] |= bit;
+        }
+    }
+
+    fn extend(&mut self, pieces: impl IntoIterator<Item = (u32, u32)>) {
+        for (level, slice) in pieces {
+            self.set_bit(level, slice as usize);
+        }
+    }
+
+    fn contains(&self, &(level, slice): &(u32, u32)) -> bool {
+        let Some(bit) = 1u16.checked_shl(level) else {
+            return false;
+        };
+        self.get(slice as usize) & bit != 0
+    }
+}
+
+/// Detiles CPU-readable mip 0 once into tight rows, then copies into the upload
+/// footprint (VODKA `3377e4e`), avoiding a redundant second detile pass.
+fn cpu_mip0(
+    layout: &larp_formats::texture::Layout,
+    tiled: &[u8],
+    part: &crate::texture::Part,
+    row_bytes: u64,
+    upload: &mut [std::mem::MaybeUninit<u8>],
+) -> Option<Vec<u8>> {
+    let m = layout.mips.first()?;
+    let f = part.footprint.Footprint;
+    let pitch = f.RowPitch as usize;
+    let row = m.width as usize * layout.desc.element_bytes as usize;
+    if layout.desc.dimension == larp_formats::texture::Dimension::Tex3d
+        || layout.desc.samples != 1
+        || f.Depth != 1
+        || part.rows != m.height
+        || row_bytes != row as u64
+        || pitch < row
+    {
+        return None;
+    }
+    let rows = m.height as usize;
+    let span = (rows - 1).checked_mul(pitch)?.checked_add(row)?;
+    let dst = upload.get_mut(..span)?;
+    let len = row.checked_mul(rows)?;
+    let mut image = vec![0; len];
+    layout.detile(tiled, 0, part.slice, &mut image, row, len).ok()?;
+    if pitch == row {
+        // SAFETY: u8 and MaybeUninit<u8> share identical layout; copy initializes `dst`.
+        unsafe { std::ptr::copy_nonoverlapping(image.as_ptr(), dst.as_mut_ptr().cast(), len) };
+    } else {
+        for (out, src) in dst.chunks_mut(pitch).zip(image.chunks_exact(row)) {
+            unsafe { std::ptr::copy_nonoverlapping(src.as_ptr(), out.as_mut_ptr().cast(), row) };
+        }
+    }
+    Some(image)
+}
+
 /// A change of a handle's level set ([`hand_out`], [`set_levels`]).
 struct Change {
     /// Its number in the handle's changes.
@@ -360,7 +449,7 @@ struct Change {
     open: u32,
     issued: bool,
     /// The new levels' pieces detiled from its buffers, (level, slice).
-    done: BTreeSet<(u32, u32)>,
+    done: PieceMasks,
     /// The name of its texture, if the handle's content has one.
     name: Option<Name>,
     /// Its texture was found in the store ([`Store::find`]): the change is
@@ -1051,7 +1140,7 @@ fn open_change(store: &mut Store, r: &mut Record, first: u32, new: (u32, u32)) {
         hosted,
         open: 0,
         issued: false,
-        done: BTreeSet::new(),
+        done: PieceMasks::new(),
         name,
         found,
         found_hashes,
@@ -1859,11 +1948,23 @@ fn detile(
         };
         let these: Vec<_> =
             parts.iter().filter(|p| p.1 == slice).collect();
-        let detile_parts: Vec<crate::texture::Part> = these
-            .iter()
-            .map(|&&(mip, _, _, footprint, rows, _, _)| crate::texture::Part { mip: mip - shift, slice: in_layout, footprint, rows })
-            .collect();
-        if !crate::texture::detile_into(r, bytes, data, &detile_parts) {
+        let mut cpu_image = None;
+        let mut detile_parts = Vec::with_capacity(these.len());
+        for &&(level, _, _, footprint, rows, row_bytes, n) in &these {
+            let part = crate::texture::Part { mip: level - shift, slice: in_layout, footprint, rows };
+            if cpu && level == 0 && shift == 0 {
+                // SAFETY: `data` reserves `n` bytes at `footprint.Offset` with no overlap.
+                let upload = unsafe {
+                    std::slice::from_raw_parts_mut(data.add(footprint.Offset as usize).cast(), n as usize)
+                };
+                cpu_image = cpu_mip0(r, bytes, &part, row_bytes, upload);
+                if cpu_image.is_some() {
+                    continue;
+                }
+            }
+            detile_parts.push(part);
+        }
+        if !detile_parts.is_empty() && !crate::texture::detile_into(r, bytes, data, &detile_parts) {
             add(NOT_DETILED, 1);
             continue;
         }
@@ -1879,8 +1980,10 @@ fn detile(
             f.Offset += at;
             copies.push((sub, f));
         }
-        // The title's CPU reads level 0: a plain image of it, tight rows.
-        if cpu && these.iter().any(|p| p.0 == 0) {
+        // Publish mip 0 CPU image once the entire slice succeeded.
+        if let Some(image) = cpu_image {
+            d.cpu.push((slice, image));
+        } else if cpu && these.iter().any(|p| p.0 == 0) {
             let m = &layout.mips[0];
             let row_bytes = m.width as usize * layout.desc.element_bytes as usize;
             let mut image = vec![0u8; row_bytes * m.height as usize];

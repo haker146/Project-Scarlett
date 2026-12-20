@@ -1491,6 +1491,30 @@ fn execute(request: &Request, into: Option<&Destination>) -> Result<Served, HRES
         if !matches!(into, Some(Destination::Title | Destination::Buffer(_))) {
             return Err(fail(E_INVALIDARG, "copying"));
         }
+        // A mip hold pins private, unguarded memory until landed(). Reading
+        // plain files directly into it avoids a redundant RAM scratch copy.
+        if options & MEMORY_SOURCE == 0 && matches!(into, Some(Destination::Buffer(_))) {
+            let file = request.file_source().ok_or(E_INVALIDARG)?;
+            // SAFETY: a file object held by this request.
+            let state = &unsafe { &*file }.state;
+            if size != 0 {
+                let length = state.length().map_err(|error| {
+                    fail_with_read(request, from_win32(&error), "querying file length", Some(0))
+                })?;
+                check_file_range(request.offset, size, length)
+                    .map_err(|hr| fail_with_read(request, hr, "source range past EOF", Some(0)))?;
+            }
+            return stats::timed(Phase::Write, || {
+                into_destination(request, into, size, |out| {
+                    if !out.is_empty() {
+                        read_into(request, out)?;
+                    }
+                    Ok(size)
+                })
+            })
+            .map(|()| Served::Plain)
+            .map_err(|hr| fail(hr, "copying"));
+        }
         // A file read into a title address is the kernel's write, and the
         // kernel does not fault into the GPU side's guard: a block guarded
         // again between `kernel_write_begins` and the read (the guard over all

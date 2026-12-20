@@ -250,6 +250,10 @@ const EIGHT_GB_AUTO_CEIL: u64 = 4000 << 20;
 /// Lower ceiling on <=8 GiB cards when frame generation is active at >=1440p,
 /// leaving ~800 MiB VRAM headroom for FG optical-flow & backbuffer surfaces.
 const EIGHT_GB_FG_HIGHRES_AUTO_CEIL: u64 = 3200 << 20;
+/// Lower ceiling on 10..12.5 GiB cards (e.g. RTX 5070 11.66 GiB) when FG is
+/// active at >=1440p, closing the 10..14 GiB threshold gap (~1.1 GiB headroom).
+const TWELVE_GB_FG_HIGHRES_AUTO_CEIL: u64 = 5120 << 20;
+const TWELVE_GB_VRAM_MAX: u64 = (12 << 30) + (512 << 20);
 /// Nominal 8 GiB VRAM upper bound (covers 8192 MiB cards with minor driver variance).
 const EIGHT_GB_VRAM_MAX: u64 = (8 << 30) + (512 << 20);
 /// Minimum host physical RAM required before `SCARLETT_STREAM_POOL_12G=1` may raise
@@ -274,7 +278,14 @@ fn auto_stream_budget_for(asked: u64, process_budget: u64, physical: u64, fg_hig
     if asked != 0 {
         return asked;
     }
-    if process_budget == 0 || !crate::heaps::low_end(physical) {
+    if process_budget == 0 {
+        return 0;
+    }
+    if fg_highres && physical >= (10 << 30) && physical <= TWELVE_GB_VRAM_MAX {
+        let target = (process_budget.min(physical) * 3 / 5).min(TWELVE_GB_FG_HIGHRES_AUTO_CEIL);
+        return target.max(AUTO_FLOOR.min(process_budget / 2)) & !0xFFFF;
+    }
+    if !crate::heaps::low_end(physical) {
         return 0;
     }
     let floor = AUTO_FLOOR.min(process_budget / 2);
@@ -2301,7 +2312,7 @@ mod tests {
         assert_eq!(normal, EIGHT_GB_AUTO_CEIL);
         assert_eq!(fg_1440p, EIGHT_GB_FG_HIGHRES_AUTO_CEIL);
         // 10 GiB card is unaffected (still returns 0 -> title budget stands).
-        assert_eq!(auto_stream_budget_for(0, 9 << 30, 10 << 30, true), 0);
+        assert_eq!(auto_stream_budget_for(0, 12 << 30, 14 << 30, true), 0);
         // Explicit user budget always wins.
         assert_eq!(auto_stream_budget_for(3500 * MIB, 7200 * MIB, 8192 * MIB, true), 3500 * MIB);
         // Resolution gate helper.

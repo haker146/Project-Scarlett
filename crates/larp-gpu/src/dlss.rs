@@ -1636,8 +1636,20 @@ fn sr_drain_notice() {
 }
 
 const SR_IDLE_GRACE_FRAMES: [u32; 3] = [180, 600, 1800];
+const SR_PRESSURE_GRACE_FRAMES: u32 = 90;
 const SR_FLIP_WINDOW: Duration = Duration::from_secs(60);
 const SR_FLIPS_TO_PIN: usize = 3;
+
+/// VODKA `dlss.rs`: keep a resident idle SR feature only while the adapter has
+/// at least a 10 GiB budget and at least 1 GiB of free headroom. Below 1 GiB
+/// (e.g. RTX 5070 at 10.5 / 11.2 GB), release idle SR promptly to avoid PCIe paging.
+pub(crate) fn keep_sr_room(budget: u64, used: u64) -> bool {
+    budget >= 10 << 30 && budget.saturating_sub(used) >= 1 << 30
+}
+
+fn sr_under_vram_pressure() -> bool {
+    crate::cardmem::figures().is_some_and(|f| f.budget != 0 && !keep_sr_room(f.budget, f.used))
+}
 
 static SR_BACKOFF: Mutex<SrBackoff> = Mutex::new(SrBackoff::new());
 
@@ -1737,8 +1749,9 @@ fn detach_idle_sr(
     }
     slot.idle.frames = slot.idle.frames.saturating_add(1);
     let backoff = backoff.lock().unwrap_or_else(|e| e.into_inner());
-    let grace = backoff.grace();
-    if backoff.pinned || slot.idle.frames < grace {
+    let under_pressure = sr_under_vram_pressure();
+    let grace = if under_pressure { SR_PRESSURE_GRACE_FRAMES } else { backoff.grace() };
+    if (!under_pressure && backoff.pinned) || slot.idle.frames < grace {
         return None;
     }
     let feature = slot.feature.take()?;
@@ -4675,6 +4688,18 @@ mod sr_idle_tests {
         assert_eq!(ctx.sr(Instant::now(), ASKED, true), None);
         assert_eq!(ctx.slot.lock().unwrap().idle.frames, 0);
         assert_eq!(ctx.until_release(10_000), Some(180));
+    }
+
+    #[test]
+    fn keep_sr_room_triggers_release_on_rtx_5070_pressure() {
+        const GIB: u64 = 1 << 30;
+        const MIB: u64 = 1 << 20;
+        // RTX 5070 observed: 10.5 GB used / 11.2 GB budget (0.7 GiB free < 1 GiB) -> release!
+        assert!(!keep_sr_room(11_468 * MIB, 10_752 * MIB));
+        // Plenty of free VRAM (>= 1 GiB on >= 10 GiB card) -> may keep resident.
+        assert!(keep_sr_room(11_468 * MIB, 9_500 * MIB));
+        // Sub-10 GiB budgets never hold idle SR alongside RR.
+        assert!(!keep_sr_room(8 * GIB, 5 * GIB));
     }
 
     #[test]

@@ -12,15 +12,15 @@ const PINK: Rgba = Rgba::hex(0xff5da2);
 const PINK_SOFT: Rgba = Rgba::hex(0xff94b8);
 const MINT: Rgba = Rgba::hex(0x2ee59d);
 const AMBER: Rgba = Rgba::hex(0xffc573);
-const BASE: Rgba = Rgba::hex(0x100e20);
-const PANEL: Rgba = Rgba::hex(0x1d1830);
-const LINE: Rgba = Rgba::hex(0x4a415f);
-const DARK: Rgba = Rgba::hex(0x14090c);
-const ALERT: Rgba = Rgba::hex(0x482239);
+const BASE: Rgba = Rgba::hex(0x14111b);
+const PANEL: Rgba = Rgba::hex(0x221e2b);
+const LINE: Rgba = Rgba::hex(0x3f374f);
+const DARK: Rgba = Rgba::hex(0x180a10);
+const ALERT: Rgba = Rgba::hex(0x462235);
 const GRAD: [Rgba; 3] = [
-    Rgba::hex(0xff5da2),
-    Rgba::hex(0xff9184),
-    Rgba::hex(0xffc573),
+    Rgba::hex(0xff4f8b),
+    Rgba::hex(0xff7f78),
+    Rgba::hex(0xffaa5e),
 ];
 const EMBEDDED_HERO: &[u8] = include_bytes!("../../../../assets/hero.jpg");
 const EMBEDDED_ICON: &[u8] = include_bytes!("../../../../assets/scarlett_icon.png");
@@ -75,10 +75,56 @@ fn shade(img: &mut image::RgbaImage, s: f32, x: f32, y: f32, left: f32, floor: f
         let a = ((u as f32 / s - x - left) / 430.).clamp(0., 1.);
         let b = ((v as f32 / s - y - 470.) / 290.).clamp(0., 1.);
         let f = (floor + (1. - floor) * a) * (1. - b * b * (3. - 2. * b));
-        for (c, k) in p.0[..3].iter_mut().zip([16., 14., 32.]) {
+        // Warm obsidian-plum vignette matching the Vice/Scarlett mockup (#14111b)
+        for (c, k) in p.0[..3].iter_mut().zip([20., 17., 27.]) {
             *c = (k + (*c as f32 - k) * f) as u8
         }
         p.0[3] = 255;
+    }
+}
+
+/// Draw crisp vector hardware silhouettes matching the Performance Profiles mockup.
+fn draw_profile_icon(p: &mut Painter, index: usize, cx: f32, cy: f32, ink: Rgba, accent: Rgba) {
+    match index {
+        0 => {
+            // Low-End PC: laptop silhouette
+            p.border(Rect::new(cx - 19., cy - 13., 38., 24.), ink, 2., 3., None);
+            p.rect(Rect::new(cx - 16., cy - 10., 32., 18.), ink.alpha(0.18), 2.);
+            p.rect(Rect::new(cx - 24., cy + 12., 48., 4.), ink, 2.);
+        }
+        1 => {
+            // Series S: vertical mini tower + controller badge
+            p.rect(Rect::new(cx - 12., cy - 17., 20., 34.), ink, 3.);
+            p.rect(Rect::new(cx - 8., cy - 13., 12., 12.), BASE, 6.);
+            p.rect(Rect::new(cx + 2., cy + 3., 17., 11.), accent, 5.);
+            p.rect(Rect::new(cx + 5., cy + 7., 3., 3.), BASE, 2.);
+            p.rect(Rect::new(cx + 12., cy + 7., 3., 3.), BASE, 2.);
+        }
+        2 => {
+            // Series X: monolith tower + controller
+            p.rect(Rect::new(cx - 13., cy - 18., 20., 35.), ink, 3.);
+            p.rect(Rect::new(cx - 8., cy - 14., 10., 3.), BASE.alpha(0.85), 1.);
+            p.rect(Rect::new(cx + 2., cy + 4., 18., 11.), ink, 5.);
+            p.rect(Rect::new(cx + 6., cy + 8., 3., 3.), BASE, 2.);
+            p.rect(Rect::new(cx + 13., cy + 8., 3., 3.), BASE, 2.);
+        }
+        3 => {
+            // PS5 Pro: tall curved blade + controller
+            p.rect(Rect::new(cx - 13., cy - 19., 4., 36.), ink, 2.);
+            p.rect(Rect::new(cx - 8., cy - 15., 7., 32.), ink.alpha(0.65), 1.);
+            p.rect(Rect::new(cx, cy - 19., 4., 36.), ink, 2.);
+            p.rect(Rect::new(cx + 3., cy + 5., 17., 10.), ink, 5.);
+            p.rect(Rect::new(cx + 7., cy + 8., 3., 3.), BASE, 2.);
+            p.rect(Rect::new(cx + 13., cy + 8., 3., 3.), BASE, 2.);
+        }
+        _ => {
+            // High-End PC: ATX glass tower
+            p.border(Rect::new(cx - 13., cy - 18., 26., 36.), ink, 2., 3., None);
+            p.rect(Rect::new(cx - 9., cy - 13., 13., 16.), accent.alpha(0.32), 2.);
+            p.rect(Rect::new(cx - 6., cy - 9., 7., 7.), accent, 4.);
+            p.rect(Rect::new(cx + 7., cy - 13., 3., 10.), ink.alpha(0.75), 1.);
+            p.rect(Rect::new(cx - 9., cy + 8., 18., 4.), ink.alpha(0.55), 1.);
+        }
     }
 }
 fn embedded_image(bytes: &[u8]) -> Option<DynamicImage> {
@@ -448,7 +494,7 @@ impl AppState {
         } else {
             p.rect(Rect::new(x, y, 54., 30.), LINE, 15.);
         }
-        let knob = if on { DARK } else { WHITE };
+        let knob = WHITE;
         p.rect(Rect::new(x + 4. + dx, y + 4., 22., 22.), knob, 11.)
     }
     fn back(&mut self, p: &mut Painter, x: f32, y: f32, title: &str) {
@@ -459,47 +505,53 @@ impl AppState {
         let selected = self.selected();
         let recommended = self.recommended();
         for (i, (_, name, subtitle)) in PRESETS.iter().enumerate() {
-            let r = Rect::new(x + i as f32 * 240., y, 226., 110.);
+            let r = Rect::new(x + i as f32 * 240., y, 226., 112.);
             let on = selected == Some(i);
             let rec = recommended == i;
-            p.rect(
-                r,
-                if on {
-                    Rgba::hex(0x2d1836).with_alpha(238)
-                } else {
-                    PANEL.with_alpha(224)
-                },
-                16.,
-            );
+            let bg = if rec {
+                Rgba::hex(0x2d241c).with_alpha(232)
+            } else if on {
+                Rgba::hex(0x2e1c2f).with_alpha(236)
+            } else {
+                PANEL.with_alpha(216)
+            };
+            p.rect(r, bg, 16.);
             p.border(
                 r,
                 if on {
                     PINK
                 } else if rec {
-                    AMBER.alpha(0.85)
+                    AMBER
                 } else {
                     LINE
                 },
                 if on || rec { 2. } else { 1. },
                 16.,
-                if on {
+                if rec {
+                    Some((AMBER.alpha(0.32), 7.))
+                } else if on {
                     Some((PINK.alpha(0.28), 6.))
                 } else {
                     None
                 },
             );
             if rec {
-                label(p, "RECOMMENDED", r.x + 17., y + 26., 12., AMBER);
+                let pill = Rect::new(r.x + (r.w - 118.) * 0.5, y - 11., 118., 22.);
+                p.rect(pill, AMBER, 11.);
+                p.text_center("RECOMMENDED", pill.x + pill.w * 0.5, pill.y + 15.5, ty(12.0), DARK);
             }
             if on {
-                p.rect(Rect::new(r.right() - 28., y + 15., 11., 11.), PINK, 6.);
+                p.rect(Rect::new(r.right() - 22., y + 12., 10., 10.), PINK, 5.);
             }
-            label(p, name, r.x + 17., y + 59., 19., WHITE);
-            let mut token = ty(13.5);
-            while token.size > 12. && p.measure(subtitle, token, false) > r.w - 26. {
+            let icon_ink = if rec { AMBER } else if on { PINK_SOFT } else { SUB };
+            let icon_accent = if rec { AMBER } else { PINK };
+            draw_profile_icon(p, i, r.x + r.w * 0.5, y + 34., icon_ink, icon_accent);
+            p.text_center(name, r.x + r.w * 0.5, y + 74., ty(16.5), WHITE);
+            let mut token = ty(12.0);
+            while token.size > 11.5 && p.measure(subtitle, token, false) > r.w - 20. {
                 token.size -= 0.5;
             }
-            p.text(subtitle, r.x + 17., y + 88., token, SUB, false);
+            p.text_center(subtitle, r.x + r.w * 0.5, y + 96., token, SUB);
             if enabled {
                 p.hit(PRESET + i as u32, Part::Button, r);
                 self.mark(p, PRESET + i as u32, r);
@@ -1485,13 +1537,22 @@ impl AppState {
             );
         }
         p.text(
-            "Config: scarlett.toml · Auto-save enabled",
+            "Config: scarlett.toml · Auto-save",
             r.x + 20.,
             r.bottom() - 18.,
-            ty(12.5),
+            ty(12.0),
             MINT,
             false,
         );
+        if self.undo.is_some() {
+            self.button(
+                p,
+                UNDO,
+                Rect::new(r.right() - 88., r.bottom() - 36., 70., 26.),
+                "Undo",
+                false,
+            );
+        }
         if self.page == Page::Display {
             let pr = Rect::new(x + SIDE_X, r.bottom() + 18., SIDE_W, 186.);
             boxy(p, pr, PANEL.with_alpha(230));
@@ -1542,16 +1603,34 @@ impl AppState {
             };
             p.rect(Rect::new(pr.x + 20., pr.y + 44., 10., 10.), col, 5.);
             label(p, st, pr.x + 38., pr.y + 54., 15., col);
-            // Vector DualSense outline silhouette
+            // Detailed DualSense vector silhouette matching the mockup (no fake latency number)
             let cx = pr.x + pr.w * 0.5;
-            let cy = pr.y + 114.;
-            let shell = if ds { PINK.alpha(0.75) } else { LINE };
-            p.border(Rect::new(cx - 72., cy - 26., 144., 46.), shell, 2., 18., None);
-            p.border(Rect::new(cx - 84., cy + 4., 40., 46.), shell, 2., 16., None);
-            p.border(Rect::new(cx + 44., cy + 4., 40., 46.), shell, 2., 16., None);
-            p.rect(Rect::new(cx - 32., cy - 18., 64., 22.), if ds { PINK.alpha(0.18) } else { BASE }, 6.);
-            p.rect(Rect::new(cx - 26., cy + 12., 16., 16.), shell, 8.);
-            p.rect(Rect::new(cx + 10., cy + 12., 16., 16.), shell, 8.);
+            let cy = pr.y + 118.;
+            let shell = if ds { PINK.alpha(0.85) } else { LINE };
+            let glow = if ds { Some((PINK.alpha(0.24), 6.)) } else { None };
+            // Grips + main body
+            p.rect(Rect::new(cx - 86., cy + 4., 40., 46.), BASE.with_alpha(230), 16.);
+            p.rect(Rect::new(cx + 46., cy + 4., 40., 46.), BASE.with_alpha(230), 16.);
+            p.rect(Rect::new(cx - 72., cy - 28., 144., 50.), BASE.with_alpha(230), 18.);
+            p.border(Rect::new(cx - 86., cy + 4., 40., 46.), shell, 1.5, 16., glow);
+            p.border(Rect::new(cx + 46., cy + 4., 40., 46.), shell, 1.5, 16., glow);
+            p.border(Rect::new(cx - 72., cy - 28., 144., 50.), shell, 1.5, 18., glow);
+            // Touchpad with lightbar strip
+            p.rect(Rect::new(cx - 32., cy - 22., 64., 24.), if ds { Rgba::hex(0x2d1c34) } else { PANEL }, 6.);
+            p.rect(Rect::new(cx - 28., cy - 22., 56., 2.5), if ds { PINK } else { LINE }, 1.);
+            // D-pad (left)
+            p.rect(Rect::new(cx - 57., cy - 10., 6., 18.), SUB.alpha(0.8), 2.);
+            p.rect(Rect::new(cx - 63., cy - 4., 18., 6.), SUB.alpha(0.8), 2.);
+            // Face buttons (right) in PlayStation colors
+            p.rect(Rect::new(cx + 47., cy - 13., 7., 7.), MINT, 4.); // △
+            p.rect(Rect::new(cx + 55., cy - 5., 7., 7.), PINK, 4.); // ○
+            p.rect(Rect::new(cx + 47., cy + 3., 7., 7.), CYAN, 4.); // ×
+            p.rect(Rect::new(cx + 39., cy - 5., 7., 7.), Rgba::hex(0xc084fc), 4.); // □
+            // Twin analog sticks
+            p.border(Rect::new(cx - 32., cy + 9., 18., 18.), shell, 1.5, 9., None);
+            p.border(Rect::new(cx + 14., cy + 9., 18., 18.), shell, 1.5, 9., None);
+            p.rect(Rect::new(cx - 27., cy + 14., 8., 8.), SUB.alpha(0.75), 4.);
+            p.rect(Rect::new(cx + 19., cy + 14., 8., 8.), SUB.alpha(0.75), 4.);
             p.text(
                 "Haptics & adaptive triggers via USB / HID",
                 pr.x + 20.,
