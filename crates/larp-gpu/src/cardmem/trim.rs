@@ -181,7 +181,10 @@ pub(crate) fn step(
     }
 
     let was = state.tier;
-    let tier = load.map_or(Tier::Calm, |l| rules::tier(&l, was));
+    // Preserve the current tier when a non-blocking sample is temporarily unavailable
+    // (`figures_readonly(false)` returned `None` under lock contention); otherwise the
+    // next tick jumps `Calm -> Warm` and forces an unnecessary trim pass & heap drain.
+    let tier = load.map_or(was, |l| rules::tier(&l, was));
     state.tier = tier;
     let mut out = Tick {
         tier: Some(tier),
@@ -411,7 +414,9 @@ impl Sources for Live {
         let texheap_keep = if tier >= Tier::Warm { 0 } else { super::spare_least() };
         let _ = crate::texheap::drain_spare(texheap_keep);
         if tier >= Tier::Warm || freed_bytes > 0 {
-            let card_keep = if tier >= Tier::Warm { 0 } else { 1 };
+            // Keep 1 spare empty 128 MiB card heap while Warm (80..87%) to curb WDDM
+            // heap create/destroy thrashing; drain to 0 once Critical (>= 88%).
+            let card_keep = if tier >= Tier::Critical { 0 } else { 1 };
             let _ = crate::heaps::drain_empty_card_heaps(card_keep);
             crate::rt::trim_spare_slabs();
         }
@@ -476,7 +481,7 @@ fn live_tick(at_once: bool, said: &mut Said) {
     let anything = Kind::ALL
         .iter()
         .any(|&k| TOTAL[k as usize][LET_GO].load(Ordering::Relaxed) != said.totals[k as usize][0]);
-    if changed || (said.ticks >= 30_000 / rules::TICK_MS && (anything || tier != Tier::Calm)) {
+    if load.is_some() && (changed || (said.ticks >= 30_000 / rules::TICK_MS && (anything || tier != Tier::Calm))) {
         said.ticks = 0;
         log_periodic(tier, was, load, stretch, said);
     }

@@ -533,6 +533,33 @@ fn env_kill_switches_parse_default_on_and_off_words() {
 // =========================================================================
 
 #[test]
+fn missing_load_sample_preserves_tier_without_forcing_trim() {
+    let mut state = State::new();
+    let mut src = FakeSources::default();
+    let warm = Load { used: 8500 * MIB, kept: 400 * MIB, budget: 10_000 * MIB };
+
+    let first = step(&mut state, Some(warm), &mut src, false, 0);
+    assert_eq!(first.tier, Some(Tier::Warm));
+    assert_eq!(state.tier(), Tier::Warm);
+    let offers_after_first = src.offer_calls;
+
+    // A transient `None` sample must keep `Tier::Warm` and skip offering candidates.
+    let missing = step(&mut state, None, &mut src, false, 0);
+    assert_eq!(missing.tier, Some(Tier::Warm));
+    assert_eq!(missing.was, Some(Tier::Warm));
+    assert!(!missing.passed);
+    assert_eq!(state.tier(), Tier::Warm);
+    assert_eq!(src.offer_calls, offers_after_first);
+
+    // The following valid `Warm` sample on a non-regular tick must NOT look like `Warm > Calm`.
+    let resumed = step(&mut state, Some(warm), &mut src, false, 0);
+    assert_eq!(resumed.tier, Some(Tier::Warm));
+    assert_eq!(resumed.was, Some(Tier::Warm));
+    assert!(!resumed.passed);
+    assert_eq!(src.offer_calls, offers_after_first);
+}
+
+#[test]
 fn multithreaded_trim_remake_and_commit_retry_stress() {
     #[derive(Clone)]
     struct Entry {
