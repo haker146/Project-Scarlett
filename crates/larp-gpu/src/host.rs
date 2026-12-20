@@ -25052,7 +25052,7 @@ fn external_window_icon_path() -> Option<std::path::PathBuf> {
     sidecar.is_file().then_some(sidecar)
 }
 
-unsafe fn load_window_icons(instance: HINSTANCE) -> (HICON, HICON) {
+unsafe fn load_window_icons(instance: windows::Win32::Foundation::HINSTANCE) -> (HICON, HICON) {
     use std::os::windows::ffi::OsStrExt;
     if let Some(path) = external_window_icon_path() {
         let wide: Vec<u16> = path.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
