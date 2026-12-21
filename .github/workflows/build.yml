@@ -29,6 +29,9 @@ env:
   DLSS_VERSION: "310.9.16"
   STREAMLINE_VERSION: "2.14.16"
   STREAMLINE_SHA256: "32041e51db0cab709a271b72a352281b690c2abbd669a827809401a5dd23956b"
+  VIRAGE_VERSION: "0.7.3"
+  VIRAGE_PACKAGE: "virage-v0.7.3-win-x64"
+  VIRAGE_SHA256: "157326c0b9a89ea5d6f0e2a7c1322a75779559e3c521ba218e2f1e714ef6be3d"
 
 jobs:
   build-win64:
@@ -68,7 +71,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .ci-sdk-cache
-          key: win64-sdks-agility-${{ env.AGILITY_SDK_VERSION }}-dlss-${{ env.DLSS_VERSION }}-sl-${{ env.STREAMLINE_VERSION }}
+          key: win64-sdks-agility-${{ env.AGILITY_SDK_VERSION }}-dlss-${{ env.DLSS_VERSION }}-sl-${{ env.STREAMLINE_VERSION }}-virage-${{ env.VIRAGE_VERSION }}
 
       - name: Download & verify official redistributables (Agility SDK, DLSS, Streamline)
         run: |
@@ -185,6 +188,26 @@ jobs:
           $dlssLic = Get-ChildItem -Path $dlssEx -Recurse -Filter "LICENSE*" | Select-Object -First 1
           if ($dlssLic) { Copy-Item $dlssLic.FullName (Join-Path $outDlss "DLSS.license.txt") -Force }
 
+          # 4. Official VIrage Benchmark v0.7.3 (GitHub Release, pinned SHA-256, ~6.4 MiB)
+          $virageZip = Join-Path $cache "$env:VIRAGE_PACKAGE.zip"
+          if (-not (Test-Path $virageZip)) {
+            $url = "https://github.com/VIrage-bench/VIrage/releases/download/v$env:VIRAGE_VERSION/$env:VIRAGE_PACKAGE.zip"
+            Write-Host "Downloading VIrage from $url ..."
+            Invoke-WebRequest -Uri $url -OutFile $virageZip -UseBasicParsing
+          }
+          $virageHash = (Get-FileHash $virageZip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($virageHash -ne $env:VIRAGE_SHA256) {
+            Remove-Item $virageZip -Force
+            throw "VIrage SHA-256 mismatch: expected $env:VIRAGE_SHA256, got $virageHash"
+          }
+          $virageEx = Join-Path $staged "virage"
+          Expand-Archive -Path $virageZip -DestinationPath $virageEx -Force
+          $virageExe = Get-ChildItem -Path $virageEx -Recurse -Filter "virage.exe" | Select-Object -First 1
+          if (-not $virageExe) { throw "Missing virage.exe in $env:VIRAGE_PACKAGE.zip" }
+          $outVirage = Join-Path $staged "out\benchmark-tools\$env:VIRAGE_PACKAGE"
+          New-Item -ItemType Directory -Force -Path $outVirage | Out-Null
+          Copy-Item (Join-Path $virageExe.DirectoryName "*") $outVirage -Recurse -Force
+
       - name: Setup Rust toolchain (1.98.1)
         uses: dtolnay/rust-toolchain@master
         with:
@@ -247,6 +270,9 @@ jobs:
           Copy-Item ".ci-sdk-staged\out\D3D12" (Join-Path $bin "D3D12") -Recurse -Force
           Copy-Item ".ci-sdk-staged\out\dlss" (Join-Path $bin "dlss") -Recurse -Force
           Copy-Item ".ci-sdk-staged\out\streamline" (Join-Path $bin "streamline") -Recurse -Force
+          if (Test-Path ".ci-sdk-staged\out\benchmark-tools") {
+            Copy-Item ".ci-sdk-staged\out\benchmark-tools" (Join-Path $out "benchmark-tools") -Recurse -Force
+          }
           Copy-Item "tools\frame-report\frame_report.py" (Join-Path $out "frame_report.py")
           Copy-Item "README.md" (Join-Path $out "README.md")
           Copy-Item "CREDITS.md" (Join-Path $out "CREDITS.md")
@@ -264,7 +290,7 @@ jobs:
             "Commit: $sha"
             "Profile: release-znver3 (-C target-cpu=znver3, Fat LTO, codegen-units=1)"
             "Target: NVIDIA RTX 5070 (12 GB GDDR7) + AMD Ryzen 7 5700X3D (Zen 3)"
-            "Agility SDK: $env:AGILITY_SDK_VERSION | DLSS: $env:DLSS_VERSION | Streamline: $env:STREAMLINE_VERSION"
+            "Agility SDK: $env:AGILITY_SDK_VERSION | DLSS: $env:DLSS_VERSION | Streamline: $env:STREAMLINE_VERSION | VIrage: $env:VIRAGE_VERSION"
             "Build UTC: $([DateTime]::UtcNow.ToString('o'))"
           ) | Set-Content -Path (Join-Path $out "BUILD.txt") -Encoding UTF8
 

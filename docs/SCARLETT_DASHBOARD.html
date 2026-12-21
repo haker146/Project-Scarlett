@@ -565,6 +565,19 @@
       "detail": "launcher/apps/larp-launcher/src/large_pages.rs + Cargo.toml + lib.rs + main.rs (--grant-large-pages <SID>) + frontier.rs (MIMALLOC_ALLOW_LARGE_OS_PAGES=1 gdy !low_ram i >16 GiB RAM) + przycisk w zakładce Tools (zachowany obsidian-plum UI)."
     },
     {
+      "id": "sprint1-benchmarks",
+      "phase": "Benchmarking",
+      "sprint": "Sprint 1 (v0.7.1)",
+      "priority": "P1",
+      "category": "Infrastruktura",
+      "status": "done",
+      "cache": "NONE",
+      "source": "VIrage-bench/VIrage v0.7.3",
+      "title": "Wbudowany system benchmarków VIrage v0.7.3 (Tools → Benchmarks)",
+      "what": "Pobiera oficjalny VIrage v0.7.3 (6.4 MiB, SHA-256), odpala 10 gotowych tras na scarlett-znver3.exe z wyłączonym FG i porównuje wyniki A vs B z metrykami RTX 5070 / 5700X3D.",
+      "detail": "launcher/apps/larp-launcher/src/benchmark.rs + lib.rs + gui.rs + gui/paint.rs + .github/workflows/build.yml (pre-bundle w CI cache do benchmark-tools/virage-v0.7.3-win-x64/, SHA-256 157326c0..., zero binarek w Git; fallback pobierania w launcherze przez WinHttpClient), --env-prefix SCARLETT_/LARP_, --load-dlls-env SCARLETT_LOAD_DLLS, parser play.log.err + fix nawiasu w dlss.rs:3282."
+    },
+    {
       "id": "lmb081-thin",
       "phase": "LMB v0.8.1",
       "sprint": "Sprint 2 (v0.7.2)",
@@ -758,6 +771,19 @@
       "title": "Audyt untile_sw4kb.rs vs VODKA detile_gpu.rs (SW_64KB_S)",
       "what": "Sprawdza, czy przeniesienie detilingu tekstur SW_64KB_S (BC4/BC5 512x512 array) na GPU przyspieszy ładowanie i zmniejszy zacięcia CPU.",
       "detail": "Pozycja przeniesiona z poprzedniego planu; zweryfikować pod kątem wpływu na shaders/ (Cache: FULL)."
+    },
+    {
+      "id": "scarlett-installer-updater",
+      "phase": "Dystrybucja",
+      "sprint": "Backlog / R&D",
+      "priority": "P2",
+      "category": "Infrastruktura",
+      "status": "planned",
+      "cache": "NONE",
+      "source": "Scarlett",
+      "title": "Instalator Project Scarlett + auto-updater z GitHub Releases",
+      "what": "Lekki instalator jednoklikowy oraz automatyczne pobieranie aktualizacji bin/ i scarlett-launcher.exe wprost z haker146/Project-Scarlett (bez nadpisywania data/ i scarlett.toml).",
+      "detail": "Przepiąć istniejący launcher/apps/larp-launcher/src/updater.rs (WinHttpClient + SHA-256 + --finish-update) z repo larp-more-better na haker146/Project-Scarlett/releases; osobny lekki bootstrapper/instalator zachowujący save'y."
     },
     {
       "id": "ui-perf-hud",

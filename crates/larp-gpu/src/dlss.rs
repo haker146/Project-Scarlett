@@ -3278,8 +3278,7 @@ pub extern "system" fn dispatch(context: *mut *mut c_void, desc: *const u8) -> u
                 crate::barriers::compute_uav(list);
             }
             healthy
-        });
-        });
+        }));
         // Restore the reactive mask to the title's state before sharpening/FG.
         drop(restore_mask);
         crate::flicker::upscaled(active_rr, evaluated.map(|(rr, _)| rr), rr_why);

@@ -281,6 +281,7 @@ pub fn lock(dir: &Path, name: &str) -> Result<fs::File> {
     Ok(file)
 }
 pub mod art;
+pub mod benchmark;
 pub mod discover;
 pub mod large_pages;
 pub mod launch;

@@ -1,8 +1,8 @@
 #![cfg_attr(not(windows), allow(dead_code))]
 use anyhow::{Context, Result, bail, ensure};
 use larp_launcher::{
-    self as core, discover, frontier, large_pages, launch, migrate, nv_heap, preflight, report,
-    saves, steam_shortcut as steam, store, updater,
+    self as core, benchmark, discover, frontier, large_pages, launch, migrate, nv_heap, preflight,
+    report, saves, steam_shortcut as steam, store, updater,
 };
 use larp_settings::{legacy, lmb_config::LmbConfig};
 use larp_ui::{
@@ -107,6 +107,13 @@ const REPORT_REVEAL: u32 = 80;
 const UPDATE_DISMISS: u32 = 81;
 const OLD_CACHE: u32 = 82;
 const LARGE_PAGES: u32 = 83;
+const BENCHMARKS: u32 = 84;
+const BENCH_INSTALL: u32 = 85;
+const BENCH_RUN: u32 = 86;
+const BENCH_TRACK_PREV: u32 = 87;
+const BENCH_TRACK_NEXT: u32 = 88;
+const BENCH_UNCAPPED: u32 = 89;
+const BENCH_OPEN_DIR: u32 = 90;
 const ROW: u32 = 100;
 const TITLE: u32 = 300;
 const RESTORE: u32 = 500;
@@ -133,6 +140,7 @@ pub(crate) enum Page {
     Display,
     Controls,
     Tools,
+    Benchmarks,
     Shader,
     Saves,
     Snapshots,
@@ -147,7 +155,12 @@ impl Page {
             Page::Graphics => Some(1),
             Page::Display => Some(2),
             Page::Controls => Some(3),
-            Page::Tools | Page::Shader | Page::Saves | Page::Snapshots | Page::Overlay => Some(4),
+            Page::Tools
+            | Page::Benchmarks
+            | Page::Shader
+            | Page::Saves
+            | Page::Snapshots
+            | Page::Overlay => Some(4),
             _ => None,
         }
     }
@@ -203,6 +216,8 @@ enum Job {
     Report(PathBuf),
     Heap(nv_heap::Record),
     LargePages(large_pages::EnableOutcome),
+    VirageInstalled,
+    BenchmarkDone(benchmark::RunEntry),
     Updated(updater::UpdateApplyReport),
     Cache(u64),
     OldCache(u64),
@@ -290,6 +305,10 @@ pub struct AppState {
     heap: Option<nv_heap::Record>,
     heap_status: String,
     large_pages: large_pages::LargePageStatus,
+    virage_installed: bool,
+    bench_track: usize,
+    bench_uncapped: bool,
+    bench_runs: Vec<benchmark::RunEntry>,
     probe: Option<std::thread::JoinHandle<Result<HeapReading>>>,
     snapshots: Vec<store::SnapshotInfo>,
     save_sources: Vec<saves::SaveSource>,
@@ -429,6 +448,8 @@ impl AppState {
             })
             .collect();
         let hw = discover::hardware();
+        let virage_installed = benchmark::is_installed(&root);
+        let bench_runs = benchmark::list_runs(&root);
         let mut s = Self {
             local_app_data: if smoke {
                 Some(root.join("fixture-local"))
@@ -487,6 +508,10 @@ impl AppState {
             include_save: false,
             heap: None,
             large_pages: large_pages::detect_status(),
+            virage_installed,
+            bench_track: 0,
+            bench_uncapped: true,
+            bench_runs,
             probe: None,
             snapshots: vec![],
             save_sources: vec![],
@@ -1072,6 +1097,7 @@ impl AppState {
             Page::Setup(_) => PRESET + self.recommended() as u32,
             Page::Graphics | Page::Display | Page::Controls | Page::Overlay => self.first_row(),
             Page::Tools => SHADERS,
+            Page::Benchmarks => BENCH_RUN,
             Page::Shader => CACHE_PICK,
             Page::Saves => SAVE_BACKUP,
             Page::Launching => CANCEL,
@@ -1210,6 +1236,26 @@ impl AppState {
                     self.toast("Large Pages setup canceled".into(), None);
                 }
             },
+            Job::VirageInstalled => {
+                self.virage_installed = benchmark::is_installed(&self.root);
+                self.toast(
+                    format!("VIrage v{} installed", benchmark::VIRAGE_VERSION),
+                    None,
+                );
+            }
+            Job::BenchmarkDone(entry) => {
+                self.virage_installed = benchmark::is_installed(&self.root);
+                self.bench_runs = benchmark::list_runs(&self.root);
+                let msg = match (&entry.summary, &entry.meta.message) {
+                    (Some(s), _) => format!(
+                        "Benchmark {} · {:.1} FPS (p95 {:.1} ms)",
+                        entry.meta.track, s.fps_mean, s.frametime_p95_ms
+                    ),
+                    (None, Some(err)) => format!("Benchmark {} · {err}", entry.meta.status),
+                    (None, None) => format!("Benchmark {}", entry.meta.status),
+                };
+                self.toast(msg, None);
+            }
             Job::Updated(r) => {
                 if r.awaiting_exit {
                     return Ok(Action::Quit);
@@ -1551,7 +1597,7 @@ impl AppState {
             BACK if self.page == Setup(1) && !self.cfg.meta.setup_done => return Ok(Action::Quit),
             BACK => self.goto(match self.page {
                 Setup(n) if n > 1 => Setup(n - 1),
-                Shader | Saves | Snapshots | Overlay => Tools,
+                Shader | Saves | Snapshots | Overlay | Benchmarks => Tools,
                 _ => Home,
             }),
             PLAY | DONE => {
@@ -1682,6 +1728,49 @@ impl AppState {
                 return self.crash_fix(fix);
             }
             SHADERS => self.goto(Shader),
+            BENCHMARKS => {
+                self.virage_installed = benchmark::is_installed(&root);
+                self.bench_runs = benchmark::list_runs(&root);
+                self.goto(Benchmarks)
+            }
+            BENCH_TRACK_PREV => {
+                let n = benchmark::TRACKS.len();
+                self.bench_track = (self.bench_track + n - 1) % n;
+            }
+            BENCH_TRACK_NEXT => {
+                self.bench_track = (self.bench_track + 1) % benchmark::TRACKS.len();
+            }
+            BENCH_UNCAPPED => self.bench_uncapped = !self.bench_uncapped,
+            BENCH_OPEN_DIR => {
+                let dir = benchmark::runs_dir(&root);
+                let _ = fs::create_dir_all(&dir);
+                return Ok(Action::Open(dir));
+            }
+            BENCH_INSTALL => {
+                let http = self.http.clone();
+                self.start("Downloading VIrage v0.7.3", move |_| {
+                    benchmark::install_virage(&root, http.as_ref())?;
+                    Ok(Job::VirageInstalled)
+                })?;
+            }
+            BENCH_RUN => {
+                let game = self.game.clone().context("Choose your game folder first")?;
+                let cache = self.cache_dir();
+                let track = benchmark::TRACKS[self.bench_track];
+                let uncapped = self.bench_uncapped;
+                let http = self.http.clone();
+                self.start("Running VIrage benchmark", move |_| {
+                    let entry = benchmark::run_benchmark(
+                        &root,
+                        &game,
+                        &cache,
+                        track,
+                        uncapped,
+                        http.as_ref(),
+                    )?;
+                    Ok(Job::BenchmarkDone(entry))
+                })?;
+            }
             SAVES => {
                 self.refresh_saves();
                 self.goto(Saves)

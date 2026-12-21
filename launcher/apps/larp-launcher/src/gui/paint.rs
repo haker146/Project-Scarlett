@@ -601,6 +601,7 @@ impl AppState {
                     self.list(&mut p, x + slide, y)
                 }
                 Page::Tools => self.tools(&mut p, x + slide, y),
+                Page::Benchmarks => self.benchmarks_view(&mut p, x + slide, y),
                 Page::Shader => self.shader(&mut p, x + slide, y),
                 Page::Saves => self.saves(&mut p, x + slide, y),
                 Page::Snapshots => self.history(&mut p, x + slide, y),
@@ -1820,16 +1821,190 @@ impl AppState {
             lp_label,
             lp_active,
         );
+        let bench_label = if self.virage_installed {
+            "Benchmarks (VIrage v0.7.3)"
+        } else {
+            "Benchmarks · Setup VIrage"
+        };
+        self.button(
+            p,
+            BENCHMARKS,
+            Rect::new(x + 48., below + 54., 382., 44.),
+            bench_label,
+            false,
+        );
         if let Some(path) = self.last_report.clone() {
-            let t = fit(p, &format!("Last report · {}", path.display()), 860., 15.);
-            label(p, &t, x + 48., below + 76., 15., SUB);
+            let t = fit(p, &format!("Last report · {}", path.display()), 580., 15.);
+            label(p, &t, x + 446., below + 82., 15., SUB);
             self.button(
                 p,
                 REPORT_REVEAL,
-                Rect::new(x + 1064., below + 50., 168., 40.),
+                Rect::new(x + 1064., below + 54., 168., 44.),
                 "Show file",
                 false,
             );
+        }
+    }
+    fn benchmarks_view(&mut self, p: &mut Painter, x: f32, y: f32) {
+        self.back(p, x, y, "Benchmarks · VIrage");
+        let card = Rect::new(x + 48., y + 170., 1184., 136.);
+        boxy(p, card, PANEL.with_alpha(235));
+        let status_text = if self.virage_installed {
+            format!(
+                "VIrage v{} installed · 10 official tracks ready · Frame Generation forced OFF",
+                benchmark::VIRAGE_VERSION
+            )
+        } else {
+            format!(
+                "VIrage v{} not installed (~6.4 MiB, SHA-256 verified from github.com/VIrage-bench/VIrage)",
+                benchmark::VIRAGE_VERSION
+            )
+        };
+        label(
+            p,
+            &status_text,
+            card.x + 24.,
+            card.y + 34.,
+            15.,
+            if self.virage_installed { MINT } else { AMBER },
+        );
+        let track = benchmark::TRACKS[self.bench_track % benchmark::TRACKS.len()];
+        self.button(
+            p,
+            BENCH_TRACK_PREV,
+            Rect::new(card.x + 24., card.y + 62., 46., 44.),
+            "<",
+            false,
+        );
+        let track_box = Rect::new(card.x + 78., card.y + 62., 320., 44.);
+        p.rect(track_box, BASE.with_alpha(220), 10.);
+        p.border(track_box, LINE, 1., 10., None);
+        label(p, track, track_box.x + 16., track_box.y + 28., 15., WHITE);
+        self.button(
+            p,
+            BENCH_TRACK_NEXT,
+            Rect::new(card.x + 406., card.y + 62., 46., 44.),
+            ">",
+            false,
+        );
+        label(p, "Uncapped", card.x + 476., card.y + 90., 15., SUB);
+        let uncapped = self.bench_uncapped;
+        self.toggle(p, BENCH_UNCAPPED, card.x + 560., card.y + 68., uncapped);
+        if self.virage_installed {
+            self.button(
+                p,
+                BENCH_OPEN_DIR,
+                Rect::new(card.right() - 390., card.y + 62., 160., 44.),
+                "Open folder",
+                false,
+            );
+            self.button(
+                p,
+                BENCH_RUN,
+                Rect::new(card.right() - 216., card.y + 62., 192., 44.),
+                "Run benchmark",
+                true,
+            );
+        } else {
+            self.button(
+                p,
+                BENCH_INSTALL,
+                Rect::new(card.right() - 266., card.y + 62., 242., 44.),
+                "Install VIrage v0.7.3",
+                true,
+            );
+        }
+
+        let mut list_y = card.bottom() + 20.;
+        if let Some(cmp) = benchmark::latest_comparison(&self.bench_runs) {
+            let banner = Rect::new(x + 48., list_y, 1184., 54.);
+            boxy(p, banner, PANEL.with_alpha(235));
+            let fps_part = cmp
+                .delta_fps_pct
+                .map(|d| format!("FPS {d:+.1}%"))
+                .unwrap_or_else(|| "FPS —".into());
+            let p95_part = cmp
+                .delta_p95_ms
+                .map(|d| format!("p95 {d:+.1} ms"))
+                .unwrap_or_else(|| "p95 —".into());
+            let vram_part = cmp
+                .delta_vram_mb
+                .map(|d| format!("VRAM {d:+.0} MB"))
+                .unwrap_or_else(|| "VRAM —".into());
+            let accent = if cmp.delta_fps_pct.unwrap_or(0.0) >= 0.0 {
+                MINT
+            } else {
+                AMBER
+            };
+            label(
+                p,
+                &format!(
+                    "Latest A vs B ({}) · {fps_part} · {p95_part} · {vram_part}",
+                    cmp.track
+                ),
+                banner.x + 24.,
+                banner.y + 33.,
+                15.,
+                accent,
+            );
+            list_y = banner.bottom() + 14.;
+        }
+
+        let table = Rect::new(x + 48., list_y, 1184., 320.);
+        boxy(p, table, PANEL.with_alpha(220));
+        label(
+            p,
+            "Recent runs (newest first)",
+            table.x + 24.,
+            table.y + 30.,
+            15.,
+            SUB,
+        );
+        if self.bench_runs.is_empty() {
+            label(
+                p,
+                "No benchmark runs yet. Pick a track above and click Run benchmark.",
+                table.x + 24.,
+                table.y + 84.,
+                15.,
+                SUB,
+            );
+        } else {
+            for (i, run) in self.bench_runs.iter().take(7).enumerate() {
+                let ry = table.y + 62. + i as f32 * 36.;
+                let fps = run
+                    .summary
+                    .as_ref()
+                    .map(|s| format!("{:.1} FPS", s.fps_mean))
+                    .unwrap_or_else(|| "—".into());
+                let p95 = run
+                    .summary
+                    .as_ref()
+                    .map(|s| format!("p95 {:.1} ms", s.frametime_p95_ms))
+                    .unwrap_or_else(|| "—".into());
+                let p99 = run
+                    .summary
+                    .as_ref()
+                    .map(|s| format!("p99 {:.1} ms", s.frametime_p99_ms))
+                    .unwrap_or_else(|| "—".into());
+                let vram = run
+                    .meta
+                    .metrics
+                    .vram_used_mb
+                    .map(|v| format!("{v:.0} MB"))
+                    .unwrap_or_else(|| "—".into());
+                let col = match run.meta.status.as_str() {
+                    "completed" => MINT,
+                    "running" => CYAN,
+                    _ => AMBER,
+                };
+                let line = format!(
+                    "{}  ·  {}  ·  {}  ·  {fps}  ·  {p95}  ·  {p99}  ·  VRAM {vram}",
+                    run.meta.scarlett_version, run.meta.track, run.meta.status
+                );
+                let fitted = fit(p, &line, table.w - 48., 14.);
+                label(p, &fitted, table.x + 24., ry, 14., col);
+            }
         }
     }
     fn shader(&mut self, p: &mut Painter, x: f32, y: f32) {
