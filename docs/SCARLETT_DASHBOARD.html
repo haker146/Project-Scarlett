@@ -682,6 +682,19 @@
       "detail": "PS5 Pro.ini — texture_streaming_quality=high, ped/ped_prop=ultra, weapon=high, max_tex_upgrades_per_frame=20."
     },
     {
+      "id": "shader-epoch-notice",
+      "phase": "Cache / UX",
+      "sprint": "Sprint 2 (v0.7.2)",
+      "priority": "P1",
+      "category": "Interfejs",
+      "status": "planned",
+      "cache": "NONE",
+      "source": "Scarlett",
+      "title": "Baner aktualizacji wymagającej rebuilda shaderów (shader_epoch)",
+      "what": "Gdy nowa wersja Scarlett faktycznie zmienia translator shaderów (Cache: FULL), launcher informuje o tym, pokazuje rozmiar starego cache i pozwala go bezpiecznie usunąć przed startem.",
+      "detail": "Dodać pole shader_epoch (+ opcjonalne cache_note) do bin/version.json w build.yml oraz zapamiętywanie last_shader_epoch w launcherze. Kasować wyłącznie przy zmianie epoki (shaders/ i pipelines/blobs/ przy nieaktywnej grze, zachowując data/ i scarlett.toml); nigdy nie osłabiać PR #376 scoping w blobs.rs."
+    },
+    {
       "id": "lmb081-blackwell",
       "phase": "Phase 5 + 1B",
       "sprint": "Sprint 3 (v0.8.0)",
