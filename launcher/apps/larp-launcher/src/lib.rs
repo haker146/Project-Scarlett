@@ -282,6 +282,7 @@ pub fn lock(dir: &Path, name: &str) -> Result<fs::File> {
 }
 pub mod art;
 pub mod discover;
+pub mod large_pages;
 pub mod launch;
 pub mod migrate;
 pub mod nv_heap;

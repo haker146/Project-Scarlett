@@ -279,6 +279,18 @@ pub(crate) fn render_scale() -> f32 {
     })
 }
 
+/// Whether DLSS Ray Reconstruction is requested for this run or actively watching the G-buffer.
+pub(crate) fn rr_requested() -> bool {
+    ASKED_UPSCALER.load(Relaxed) == DLSS_RR || crate::gbuffer::watching()
+}
+
+/// Whether this host can run DLSS Ray Reconstruction either now or after a live SR->RR toggle.
+/// Used by `poolheap` so full-res RGBA8 RT targets stay unpooled (`pooled == false`) even when
+/// booted in SR and switched to RR mid-session without restart.
+pub(crate) fn rr_capable() -> bool {
+    rr_requested() || NGX.get().is_some_and(|ngx| ngx.rr)
+}
+
 /// Whether DLSS Ray Reconstruction is actively denoising this run (G-buffer watched and not broken).
 pub fn rr_active() -> bool {
     crate::gbuffer::watching() && !RR_BROKEN.load(Relaxed)
@@ -2036,6 +2048,9 @@ pub extern "system" fn create_context(context: *mut *mut c_void, desc: *const u8
         xess,
         rr: upscaler == DLSS_RR,
     };
+    if ctx.fsr.is_none() && ctx.xess.is_none() {
+        crate::sharpen::prewarm_in_background(ctx.flags & FFX_HDR != 0);
+    }
     if ctx.rr {
         crate::rrdecode::prepare();
     }
@@ -2815,7 +2830,8 @@ pub extern "system" fn dispatch(context: *mut *mut c_void, desc: *const u8) -> u
                 },
             );
             if let Some(out_raw) = output(list, out) {
-                crate::sharpen::record(list, state, out_raw, ctx.flags & FFX_HDR != 0);
+                let target = crate::sharpen::prepare(list, out_raw, upscale, ctx.flags & FFX_HDR != 0, false);
+                crate::sharpen::record(list, state, target);
             }
         });
         if !ran {
@@ -2906,7 +2922,7 @@ pub extern "system" fn dispatch(context: *mut *mut c_void, desc: *const u8) -> u
                 crate::rrhit::invalidate();
             }
         }
-        let rr_inputs = active_rr.then(|| rr_inputs(render, planes, fov, depth_inverted));
+        let rr_inputs = active_rr.then(|| rr_inputs(render, title_vectors as usize, title_depth as usize, planes, fov, depth_inverted));
         let rr_reason = rr_inputs.as_ref().and_then(|inputs| inputs.as_ref().err().copied());
         let rr_inputs = rr_inputs.and_then(Result::ok);
         let rr_host_textures = rr_inputs
@@ -3006,7 +3022,8 @@ pub extern "system" fn dispatch(context: *mut *mut c_void, desc: *const u8) -> u
         if active_rr {
             rr_fell_back(rr_why);
         }
-        let evaluated = evaluate_with_sr_fallback(try_rr, |rr| {
+        let sharpened = crate::sharpen::prepare(list, out, upscale, ctx.flags & FFX_HDR != 0, !crate::nr::on());
+        let evaluated = sharpened.evaluate(list, |ngx_out| evaluate_with_sr_fallback(try_rr, |rr| {
             let wanted_preset = current_preset(ngx, rr);
             let (feature, old, recreate) = {
                 let mut slot = feature_slot(rr, &ctx.feature, &ctx.rr_feature)
@@ -3057,7 +3074,7 @@ pub extern "system" fn dispatch(context: *mut *mut c_void, desc: *const u8) -> u
                                 let _held = lock();
                                 let reset_eval = feature.history.needs_reset(dispatch, reset);
                                 map.set_resource(c"Color", color);
-                                map.set_resource(c"Output", out);
+                                map.set_resource(c"Output", ngx_out);
                                 map.set_resource(c"Depth", depth);
                                 map.set_resource(c"MotionVectors", vectors);
                                 map.set_resource(c"ExposureTexture", exposure_for(false));
@@ -3221,7 +3238,7 @@ pub extern "system" fn dispatch(context: *mut *mut c_void, desc: *const u8) -> u
                     );
                 }
                 map.set_resource(c"Color", color);
-                map.set_resource(c"Output", out);
+                map.set_resource(c"Output", ngx_out);
                 map.set_resource(c"Depth", depth);
                 map.set_resource(c"MotionVectors", vectors);
                 map.set_resource(c"ExposureTexture", exposure_for(rr));
@@ -3262,6 +3279,7 @@ pub extern "system" fn dispatch(context: *mut *mut c_void, desc: *const u8) -> u
             }
             healthy
         });
+        });
         // Restore the reactive mask to the title's state before sharpening/FG.
         drop(restore_mask);
         crate::flicker::upscaled(active_rr, evaluated.map(|(rr, _)| rr), rr_why);
@@ -3301,7 +3319,7 @@ pub extern "system" fn dispatch(context: *mut *mut c_void, desc: *const u8) -> u
                     },
                 );
             }
-            crate::sharpen::record(list, state, out, ctx.flags & FFX_HDR != 0);
+            crate::sharpen::record(list, state, sharpened);
             // The frame's depth, motion vectors and camera, for the frame
             // generated at its present.
             crate::dlssfg::dispatched(
@@ -3413,7 +3431,7 @@ fn plan_rr_guides(list: &crate::host::HostList, targets: [This; 3]) -> Result<Gu
         }
         let placed_alias = crate::resource::alias_of(target).is_some();
         let copy = crate::resource::host_copy(target)?;
-        let layout = list.layout_of_now(&copy, 0);
+        let layout = list.guide_layout_of_now(&copy, 0);
         Some((copy, placed_alias, layout))
     });
     let keys = copies
@@ -3515,6 +3533,8 @@ pub fn rr_camera_matrices(
 
 fn rr_inputs(
     render: [u32; 2],
+    vectors: usize,
+    depth: usize,
     planes: [f32; 2],
     fov: f32,
     depth_inverted: bool,
@@ -3529,7 +3549,7 @@ fn rr_inputs(
     if !crate::rrdecode::ready() {
         return Err("the guide decode pass is not compiled yet");
     }
-    let guides = crate::gbuffer::guides(render)?;
+    let guides = crate::gbuffer::guides(render, vectors, depth)?;
     let camera = rr_camera_matrices(render, planes, fov, depth_inverted)?;
     Ok((guides, camera))
 }
@@ -4146,7 +4166,7 @@ mod rr_tests {
         crate::gbuffer::watch(true);
         let mut slots = [0usize; 8];
         slots[..3].copy_from_slice(&guides.each_ref().map(title));
-        crate::gbuffer::targets_bound(&[29, 28, 28, 28, 34, 28, 0, 0, 45], &slots);
+        crate::gbuffer::targets_bound(&[29, 28, 28, 28, 34, 28, 0, 0, 45], &slots, 0x45);
         assert_eq!(crate::gbuffer::guide_slot(title(&guides[2])), Some(2));
 
         let list = host.new_list().expect("direct command list");

@@ -1,8 +1,8 @@
 #![cfg_attr(not(windows), allow(dead_code))]
 use anyhow::{Context, Result, bail, ensure};
 use larp_launcher::{
-    self as core, discover, frontier, launch, migrate, nv_heap, preflight, report, saves,
-    steam_shortcut as steam, store, updater,
+    self as core, discover, frontier, large_pages, launch, migrate, nv_heap, preflight, report,
+    saves, steam_shortcut as steam, store, updater,
 };
 use larp_settings::{legacy, lmb_config::LmbConfig};
 use larp_ui::{
@@ -106,6 +106,7 @@ const LAUNCH_DISMISS: u32 = 79;
 const REPORT_REVEAL: u32 = 80;
 const UPDATE_DISMISS: u32 = 81;
 const OLD_CACHE: u32 = 82;
+const LARGE_PAGES: u32 = 83;
 const ROW: u32 = 100;
 const TITLE: u32 = 300;
 const RESTORE: u32 = 500;
@@ -201,6 +202,7 @@ enum Job {
     Steam,
     Report(PathBuf),
     Heap(nv_heap::Record),
+    LargePages(large_pages::EnableOutcome),
     Updated(updater::UpdateApplyReport),
     Cache(u64),
     OldCache(u64),
@@ -287,6 +289,7 @@ pub struct AppState {
     include_save: bool,
     heap: Option<nv_heap::Record>,
     heap_status: String,
+    large_pages: large_pages::LargePageStatus,
     probe: Option<std::thread::JoinHandle<Result<HeapReading>>>,
     snapshots: Vec<store::SnapshotInfo>,
     save_sources: Vec<saves::SaveSource>,
@@ -483,6 +486,7 @@ impl AppState {
             close_steam: false,
             include_save: false,
             heap: None,
+            large_pages: large_pages::detect_status(),
             probe: None,
             snapshots: vec![],
             save_sources: vec![],
@@ -1185,6 +1189,27 @@ impl AppState {
                 self.toast(format!("NVIDIA shader heap · {:?}", r.state), None);
                 self.heap = Some(r)
             }
+            Job::LargePages(outcome) => match outcome {
+                large_pages::EnableOutcome::AlreadyAvailable => {
+                    self.large_pages = large_pages::LargePageStatus::Available;
+                    self.toast("Large Pages (2 MiB) already enabled".into(), None);
+                }
+                large_pages::EnableOutcome::EnabledNeedsSignOut => {
+                    self.toast(
+                        "Large Pages enabled · Sign out or reboot once to activate".into(),
+                        None,
+                    );
+                }
+                large_pages::EnableOutcome::GrantedRebootAndRunAsAdmin => {
+                    self.toast(
+                        "Large Pages granted · Reboot once and launch as Admin".into(),
+                        None,
+                    );
+                }
+                large_pages::EnableOutcome::Canceled => {
+                    self.toast("Large Pages setup canceled".into(), None);
+                }
+            },
             Job::Updated(r) => {
                 if r.awaiting_exit {
                     return Ok(Action::Quit);
@@ -1805,6 +1830,21 @@ impl AppState {
             }
             #[cfg(not(windows))]
             HEAP => bail!("NVIDIA profile tools need Windows"),
+            #[cfg(windows)]
+            LARGE_PAGES => {
+                if self.large_pages == large_pages::LargePageStatus::Available {
+                    self.toast(
+                        "Large Pages (2 MiB) already active on this session".into(),
+                        None,
+                    );
+                } else {
+                    self.start("Enabling Windows Large Pages (2 MiB)", move |_| {
+                        Ok(Job::LargePages(large_pages::enable_for_current_user()?))
+                    })?;
+                }
+            }
+            #[cfg(not(windows))]
+            LARGE_PAGES => bail!("Windows Large Pages setup needs Windows"),
             _ => {}
         }
         Ok(Action::None)

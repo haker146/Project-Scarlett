@@ -1805,6 +1805,21 @@ impl AppState {
             self.button(p, ACCOUNT, Rect::new(x + 48., below, 300., 44.), &name, false);
         }
         self.consent(p, Rect::new(x + 446., below, 382., 46.));
+        let (lp_label, lp_active) = match self.large_pages {
+            large_pages::LargePageStatus::Available => ("Large Pages (2 MiB) · Active", true),
+            large_pages::LargePageStatus::FilteredAdminToken => {
+                ("Enable Large Pages (Admin)", false)
+            }
+            large_pages::LargePageStatus::NeedsPrivilege => ("Enable Large Pages (2 MiB)", false),
+            large_pages::LargePageStatus::Unknown => ("Large Pages (2 MiB) · Unknown", false),
+        };
+        self.button(
+            p,
+            LARGE_PAGES,
+            Rect::new(x + 844., below, 382., 46.),
+            lp_label,
+            lp_active,
+        );
         if let Some(path) = self.last_report.clone() {
             let t = fit(p, &format!("Last report · {}", path.display()), 860., 15.);
             label(p, &t, x + 48., below + 76., 15., SUB);
@@ -2009,25 +2024,51 @@ impl AppState {
     fn launching_view(&mut self, p: &mut Painter, x: f32, y: f32) {
         let r = Rect::new(x + 290., y + 210., 700., 340.);
         boxy(p, r, PANEL.with_alpha(240));
-        label(p, "Starting the game", r.x + 40., r.y + 64., 30., WHITE);
-        let (phase, fraction, message) = match &self.launch {
-            Some(l) => (
-                l.phase(),
-                l.fraction(),
-                l.progress
-                    .as_ref()
-                    .map(|p| p.message.clone())
-                    .unwrap_or_default(),
-            ),
-            None => ("Finishing".into(), Some(1.), String::new()),
+        let running = self.launch.as_ref().is_some_and(|l| {
+            l.progress
+                .as_ref()
+                .is_some_and(|pr| pr.phase == "window_ready")
+        });
+        let (title, phase, fraction, message, accent, note, btn_label) = if running {
+            (
+                "Game is running",
+                "Active session".to_string(),
+                Some(1.),
+                "Project Scarlett is active in the game window.".to_string(),
+                MINT,
+                "The launcher minimizes automatically when the game starts and restores when you quit.",
+                "Stop game",
+            )
+        } else {
+            let (phase, fraction, message) = match &self.launch {
+                Some(l) => (
+                    l.phase(),
+                    l.fraction(),
+                    l.progress
+                        .as_ref()
+                        .map(|p| p.message.clone())
+                        .unwrap_or_default(),
+                ),
+                None => ("Finishing".into(), Some(1.), String::new()),
+            };
+            (
+                "Starting the game",
+                phase,
+                fraction,
+                message,
+                CYAN,
+                "The launcher minimizes when the game window opens and comes back when you quit.",
+                "Cancel",
+            )
         };
-        label(p, &phase, r.x + 40., r.y + 118., 19., CYAN);
+        label(p, title, r.x + 40., r.y + 64., 30., WHITE);
+        label(p, &phase, r.x + 40., r.y + 118., 19., accent);
         let bar = Rect::new(r.x + 40., r.y + 150., r.w - 80., 12.);
         p.rect(bar, LINE, 6.);
         match fraction {
             Some(f) => p.rect(
                 Rect::new(bar.x, bar.y, (bar.w * f).max(12.), 12.),
-                CYAN,
+                accent,
                 6.,
             ),
             None => {
@@ -2038,7 +2079,7 @@ impl AppState {
                     (self.now() * 0.6).fract() as f32
                 };
                 let w = bar.w * 0.25;
-                p.rect(Rect::new(bar.x + (bar.w - w) * t, bar.y, w, 12.), CYAN, 6.);
+                p.rect(Rect::new(bar.x + (bar.w - w) * t, bar.y, w, 12.), accent, 6.);
             }
         }
         if let Some(f) = fraction {
@@ -2053,19 +2094,12 @@ impl AppState {
         }
         let m = fit(p, &message, r.w - 160., 16.);
         label(p, &m, r.x + 40., r.y + 196., 16., SUB);
-        p.wrap(
-            "The launcher minimizes when the game window opens and comes back when you quit.",
-            r.x + 40.,
-            r.y + 240.,
-            r.w - 80.,
-            ty(14.),
-            SUB,
-        );
+        p.wrap(note, r.x + 40., r.y + 240., r.w - 80., ty(14.), SUB);
         self.button(
             p,
             CANCEL,
             Rect::new(r.right() - 200., r.bottom() - 70., 160., 48.),
-            "Cancel",
+            btn_label,
             false,
         );
     }

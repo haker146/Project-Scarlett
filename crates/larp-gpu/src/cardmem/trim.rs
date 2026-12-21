@@ -76,13 +76,21 @@ impl Gone {
     }
 }
 
+/// Base cooldown ticks (`4 * 250 ms = 1 s`) after a speculative empty-heap check,
+/// backing off exponentially on no-op sweeps up to `120` ticks (`30 s`).
+const EMPTY_HEAP_BASE_COOLDOWN_TICKS: u64 = 4;
+const EMPTY_HEAP_MAX_COOLDOWN_TICKS: u64 = 120;
+
 /// Abstraction over the three live VRAM trim sources, allowing deterministic
 /// unit, concurrency, and mutation tests without D3D12 hardware.
 pub(crate) trait Sources {
     fn now(&self) -> u64;
     fn offer(&mut self, ms: u64, frames: u64, out: &mut Vec<Candidate>);
     fn let_go(&mut self, kind: Kind, chosen: &[Candidate]) -> Gone;
-    fn release_empty_heaps(&mut self, _tier: Tier, _freed_bytes: u64) {}
+    /// Releases empty spare heaps/slabs and returns total bytes reclaimed (`0` when no-op).
+    fn release_empty_heaps(&mut self, _tier: Tier, _freed_bytes: u64) -> u64 {
+        0
+    }
 }
 
 /// State machine owned by the background trimmer (or driven directly in tests).
@@ -93,6 +101,8 @@ pub(crate) struct State {
     second: [u64; 2],
     window: VecDeque<[u64; 2]>,
     quiet_s: u64,
+    empty_heap_next_tick: u64,
+    empty_heap_noop_streak: u32,
 }
 
 impl Default for State {
@@ -110,6 +120,8 @@ impl State {
             second: [0; 2],
             window: VecDeque::new(),
             quiet_s: 0,
+            empty_heap_next_tick: 0,
+            empty_heap_noop_streak: 0,
         }
     }
 
@@ -186,6 +198,10 @@ pub(crate) fn step(
     // next tick jumps `Calm -> Warm` and forces an unnecessary trim pass & heap drain.
     let tier = load.map_or(was, |l| rules::tier(&l, was));
     state.tier = tier;
+    if tier < Tier::Critical {
+        state.empty_heap_noop_streak = 0;
+        state.empty_heap_next_tick = 0;
+    }
     let mut out = Tick {
         tier: Some(tier),
         was: Some(was),
@@ -229,8 +245,25 @@ pub(crate) fn step(
             crate::host::retire_release_many(gone.retired);
         }
     }
-    if freed_bytes > 0 || tier >= Tier::Critical {
-        sources.release_empty_heaps(tier, freed_bytes);
+    let escalated = tier > was && tier >= Tier::Critical;
+    let should_release = if freed_bytes > 0 || escalated {
+        true
+    } else if tier >= Tier::Critical {
+        state.ticks >= state.empty_heap_next_tick
+    } else {
+        false
+    };
+    if should_release {
+        let reclaimed = sources.release_empty_heaps(tier, freed_bytes);
+        if freed_bytes > 0 || reclaimed > 0 {
+            state.empty_heap_noop_streak = 0;
+            state.empty_heap_next_tick = state.ticks.saturating_add(EMPTY_HEAP_BASE_COOLDOWN_TICKS);
+        } else {
+            state.empty_heap_noop_streak = state.empty_heap_noop_streak.saturating_add(1).min(5);
+            let backoff = (EMPTY_HEAP_BASE_COOLDOWN_TICKS << state.empty_heap_noop_streak)
+                .min(EMPTY_HEAP_MAX_COOLDOWN_TICKS);
+            state.empty_heap_next_tick = state.ticks.saturating_add(backoff);
+        }
     }
     out.order = chosen;
     out
@@ -410,19 +443,21 @@ impl Sources for Live {
         }
     }
 
-    fn release_empty_heaps(&mut self, tier: Tier, freed_bytes: u64) {
+    fn release_empty_heaps(&mut self, tier: Tier, freed_bytes: u64) -> u64 {
         let texheap_keep = if tier >= Tier::Warm { 0 } else { super::spare_least() };
-        let _ = crate::texheap::drain_spare(texheap_keep);
+        let mut reclaimed = crate::texheap::drain_spare(texheap_keep);
         if tier >= Tier::Warm || freed_bytes > 0 {
             // Keep 1 spare empty 128 MiB card heap while Warm (80..87%) to curb WDDM
             // heap create/destroy thrashing; drain to 0 once Critical (>= 88%).
             let card_keep = if tier >= Tier::Critical { 0 } else { 1 };
-            let _ = crate::heaps::drain_empty_card_heaps(card_keep);
+            reclaimed = reclaimed.saturating_add(crate::heaps::drain_empty_card_heaps(card_keep));
+            crate::directslab::reclaim();
             crate::rt::trim_spare_slabs();
         }
         if tier >= Tier::Critical {
             crate::card_pool::trim(0);
         }
+        reclaimed
     }
 }
 

@@ -79,6 +79,12 @@ fn push_json_escaped(out: &mut String, s: &str) {
 /// Phase transitions and completion (`total > 0 && done >= total`) flush immediately;
 /// repeated updates within the same phase are throttled to ~4 Hz.
 pub fn emit(phase: &str, done: u64, total: u64, message: &str) {
+    // Once the game window has presented its first frame, never regress the
+    // progress file back to `prewarm` / `loading_cache` (otherwise the launcher
+    // can miss `window_ready` and stay stuck on "Warming shaders (0 / 1)...").
+    if phase != "window_ready" && WINDOW_READY_EMITTED.load(Ordering::Acquire) {
+        return;
+    }
     let path = {
         let mut guard = STATE.lock().unwrap_or_else(|e| e.into_inner());
         let Some(st) = guard.as_mut() else {
@@ -201,6 +207,11 @@ mod tests {
         emit_window_ready_once();
         let text3 = std::fs::read_to_string(&path).unwrap();
         assert!(text3.contains("\"phase\":\"window_ready\""), "{text3}");
+
+        // Late shader-prewarm updates after window open must not regress `window_ready`.
+        emit("prewarm", 0, 1, "Warming shaders (0 / 1)...");
+        let text4 = std::fs::read_to_string(&path).unwrap();
+        assert!(text4.contains("\"phase\":\"window_ready\""), "{text4}");
 
         set_path(None);
         let _ = std::fs::remove_dir_all(&dir);

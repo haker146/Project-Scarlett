@@ -67,3 +67,14 @@ Dla każdego zadania optymalizacyjnego trzymaj się poniższego schematu:
 
 # Język komunikacji
 Zawsze komunikuj się z użytkownikiem **po polsku**, zachowując oryginalną angielską terminologię graficzną, nazwy API, pojęcia sprzętowe i identyfikatory z kodu.
+
+# Protokół Porównywania z Upstreamami (`LMB` / `VODKA`)
+Gdy dana funkcjonalność, fix lub optymalizacja **już istnieje w Project Scarlett**, a w nowej aktualizacji `larp-more-better` lub `VODKA` również się pojawiła (albo rozwiązuje ten sam problem innym sposobem):
+1. **Nigdy nie nadpisuj naszych zmian w ciemno.** Zawsze porównaj realny kod obu wersji (`file:line`).
+2. Przedstaw użytkownikowi krótkie zestawienie **Plusy / Minusy / Ryzyko dla zgodności graficznej / Cache impact (`NONE` vs `FULL`)** pod kątem sprzętu **RTX 5070 12 GB + Ryzen 7 5700X3D**.
+3. Daj jasną rekomendację: **Zostawić nasze**, **Przejąć upstream**, albo **Połączyć najlepsze elementy z obu** — i poczekaj na decyzję użytkownika przed zmianą.
+
+# Praca w Sprintach, Dashboard i Git
+- Projekt rozwijany jest w **sprintach (wersjach aplikacji)** — użytkownik wybiera elementy do konkretnego sprintu.
+- Po zatwierdzeniu zakresu lub ukończeniu zadania utrzymuj spójność w **`docs/status.json`** (źródło dla LLM) oraz lustrzanym bloku `<script id="scarlett-status-data">` w **`docs/SCARLETT_DASHBOARD.html`** (pola: `priority`, `category`, `source`, `sprint`, `status`, `what`, `detail`).
+- **Nie uruchamiaj `git commit` ani `git push` automatycznie** — czekaj na wyraźne polecenie użytkownika.

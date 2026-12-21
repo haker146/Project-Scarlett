@@ -83,9 +83,10 @@ impl Sources for FakeSources {
         gone
     }
 
-    fn release_empty_heaps(&mut self, tier: Tier, _freed_bytes: u64) {
+    fn release_empty_heaps(&mut self, tier: Tier, _freed_bytes: u64) -> u64 {
         self.release_heap_calls += 1;
         self.last_release_tier = Some(tier);
+        0
     }
 }
 
@@ -1052,15 +1053,18 @@ mod hw_d3d12_tests {
                 }
                 gone
             }
-            fn release_empty_heaps(&mut self, tier: Tier, _freed_bytes: u64) {
+            fn release_empty_heaps(&mut self, tier: Tier, _freed_bytes: u64) -> u64 {
+                let mut reclaimed = 0u64;
                 if tier >= Tier::Warm {
                     for s in &mut self.slabs {
                         if s.resource.is_none() && s.heap.is_some() {
                             drop(s.heap.take());
                             self.released_heaps += 1;
+                            reclaimed = reclaimed.saturating_add(s.bytes);
                         }
                     }
                 }
+                reclaimed
             }
         }
 
@@ -1282,4 +1286,43 @@ mod hw_d3d12_tests {
         );
         assert!(reason.is_ok(), "D3D12 device removed after remake: {reason:?}");
     }
+}
+
+#[test]
+fn noop_empty_heap_sweep_backs_off_exponentially_and_resets_on_progress() {
+    let mut state = State::new();
+    let budget = 10 * GIB;
+    let over = Load { used: budget + 64 * MIB, kept: 0, budget };
+    let now = moment(10_000, 10_000);
+    let mut sources = FakeSources::with_candidates(now, Vec::new());
+
+    // First escalation tick into Over runs release_empty_heaps once (no-op -> cooldown 8 ticks).
+    let _ = step(&mut state, Some(over), &mut sources, false, 0);
+    assert_eq!(sources.release_heap_calls, 1);
+
+    // Next 7 ticks (1.75 s) at Over with freed_bytes == 0 must NOT hammer release_empty_heaps.
+    for _ in 0..7 {
+        let _ = step(&mut state, Some(over), &mut sources, false, 0);
+    }
+    assert_eq!(sources.release_heap_calls, 1, "no-op empty-heap sweeps must back off instead of firing every 250 ms");
+
+    // Tick 9 retries once -> still no-op -> backs off to 16 ticks.
+    let _ = step(&mut state, Some(over), &mut sources, false, 0);
+    assert_eq!(sources.release_heap_calls, 2);
+    for _ in 0..15 {
+        let _ = step(&mut state, Some(over), &mut sources, false, 0);
+    }
+    assert_eq!(sources.release_heap_calls, 2, "second no-op must double cooldown to 16 ticks");
+
+    // Evicting an object resets cooldown and runs release_empty_heaps immediately.
+    sources.candidates.push(Candidate {
+        kind: Kind::Texture,
+        key: [99, 0],
+        used: moment(1_000, 1_000),
+        bytes: 32 * MIB,
+        held: false,
+        back: false,
+    });
+    let _ = step(&mut state, Some(over), &mut sources, false, 0);
+    assert_eq!(sources.release_heap_calls, 3);
 }

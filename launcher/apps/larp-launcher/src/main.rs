@@ -3,7 +3,7 @@ mod gui;
 #[cfg(windows)]
 mod window;
 use anyhow::{Context, Result, bail, ensure};
-use larp_launcher::{atomic, clean, discover, launch, nv_heap, report, steam_shortcut, store};
+use larp_launcher::{atomic, clean, discover, large_pages, launch, nv_heap, report, steam_shortcut, store};
 use larp_settings::{Map, conflicts::*, legacy, pacing::*, store::Ini};
 use std::{env, fs, path::Path, process::ExitCode};
 #[derive(Debug)]
@@ -33,6 +33,7 @@ enum CliAction {
     },
     GuiSmoke(String),
     Inventory,
+    GrantLargePages(String),
 }
 
 fn parse_cli_args(args: &[&str]) -> Result<CliAction> {
@@ -55,6 +56,9 @@ fn parse_cli_args(args: &[&str]) -> Result<CliAction> {
         }
         ["--gui-smoke", dir] => return Ok(CliAction::GuiSmoke((*dir).into())),
         ["--inventory"] => return Ok(CliAction::Inventory),
+        ["--grant-large-pages", sid] if large_pages::is_valid_sid(sid) => {
+            return Ok(CliAction::GrantLargePages((*sid).into()));
+        }
         _ => {}
     }
 
@@ -284,6 +288,9 @@ fn run() -> Result<()> {
             };
             println!("{}", serde_json::to_string(&discover::hardware())?);
             Ok(())
+        }
+        CliAction::GrantLargePages(sid) => {
+            std::process::exit(large_pages::apply_elevated_grant_exit_code(&sid) as i32);
         }
     }
 }

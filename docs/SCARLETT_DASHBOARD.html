@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Project Scarlett — Sprint &amp; Migration Dashboard</title>
+<style>
+  :root {
+    --bg: #0f0c16;
+    --surface: #1b1726;
+    --surface-2: #241e33;
+    --border: #3a3150;
+    --text: #f4f1fa;
+    --muted: #a69bb8;
+    --pink: #ff5da2;
+    --coral: #ff9184;
+    --amber: #ffc573;
+    --mint: #2ee59d;
+    --cyan: #57d6ff;
+    --warn: #ffb347;
+    --red: #ff6b7a;
+    --grad: linear-gradient(135deg, #ff5da2 0%, #ff9184 55%, #ffc573 100%);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Inter, system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+  .hero {
+    position: relative;
+    overflow: hidden;
+    border-bottom: 1px solid var(--border);
+    background: #14101f;
+  }
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    background: url('../launcher/assets/hero.jpg') center 22% / cover no-repeat;
+    opacity: 0.34;
+    filter: saturate(1.15);
+  }
+  .hero-vignette {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(15,12,22,0.96) 0%, rgba(15,12,22,0.72) 55%, rgba(15,12,22,0.90) 100%),
+                linear-gradient(180deg, rgba(15,12,22,0.22) 0%, var(--bg) 100%);
+  }
+  .hero-inner {
+    position: relative;
+    max-width: 1380px;
+    margin: 0 auto;
+    padding: 32px 28px 28px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .brand { display: flex; align-items: center; gap: 18px; }
+  .brand img {
+    width: 68px; height: 68px; border-radius: 16px;
+    border: 1px solid rgba(255,93,162,0.55);
+    box-shadow: 0 8px 28px rgba(255,93,162,0.28);
+    background: #181322;
+  }
+  .brand h1 {
+    font-size: 32px; font-weight: 800; letter-spacing: -0.02em;
+    background: var(--grad);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .brand p { color: var(--muted); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; margin-top: 2px; }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill {
+    font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 999px;
+    background: rgba(36,30,51,0.88); border: 1px solid var(--border); color: var(--text);
+  }
+  .pill.mint { border-color: rgba(46,229,157,0.45); color: var(--mint); background: rgba(46,229,157,0.12); }
+  .pill.pink { border-color: rgba(255,93,162,0.45); color: #ff8dc0; background: rgba(255,93,162,0.12); }
+  .pill.cyan { border-color: rgba(87,214,255,0.45); color: var(--cyan); background: rgba(87,214,255,0.12); }
+  .container { max-width: 1380px; margin: 0 auto; padding: 22px 28px 60px; }
+  .kpis {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 12px; margin-bottom: 18px;
+  }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 18px; }
+  .kpi .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .kpi .val { font-size: 26px; font-weight: 800; margin-top: 3px; }
+  .kpi .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .progress-wrap {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 14px 20px; margin-bottom: 22px;
+  }
+  .progress-bar { height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; margin-top: 9px; display: flex; }
+  .progress-bar span { height: 100%; display: block; }
+  .section-title {
+    font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--amber); margin: 8px 0 10px; font-weight: 700;
+  }
+  .sprints {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 10px; margin-bottom: 22px;
+  }
+  .sprint-card {
+    cursor: pointer;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px 14px; text-align: left; color: var(--text); transition: 0.15s ease;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .sprint-card:hover { border-color: rgba(255,93,162,0.55); transform: translateY(-1px); }
+  .sprint-card.active { border-color: var(--pink); background: linear-gradient(160deg, rgba(255,93,162,0.16), var(--surface)); }
+  .sprint-card .sp-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; }
+  .sprint-card .sp-goal { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
+  .sprint-card .sp-count { font-size: 11px; color: var(--cyan); font-weight: 600; margin-top: auto; }
+  .grid-2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; margin-bottom: 22px; }
+  @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 20px; }
+  .card h2 { font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--amber); margin-bottom: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid rgba(58,49,80,0.65); }
+  th { color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; }
+  td.good { color: var(--mint); font-weight: 700; }
+  .hw-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid rgba(58,49,80,0.55); font-size: 12.5px; }
+  .hw-row:last-child { border-bottom: none; }
+  .hw-row span:first-child { color: var(--muted); }
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px;
+  }
+  .toolbar input, .toolbar select {
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 8px; padding: 7px 10px; font-size: 12.5px; outline: none;
+  }
+  .toolbar input { flex: 1; min-width: 210px; }
+  .toolbar input:focus, .toolbar select:focus { border-color: var(--pink); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .chip {
+    cursor: pointer; font-size: 12px; font-weight: 600; padding: 5px 11px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--muted); transition: 0.15s ease;
+  }
+  .chip.active { background: var(--grad); color: #16101e; border-color: transparent; }
+  .items { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 12px; }
+  .item {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 14px 16px; display: flex; flex-direction: column; gap: 7px;
+  }
+  .item:hover { border-color: rgba(255,93,162,0.55); }
+  .item-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .badges-left, .badges-right { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .badge {
+    font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+    text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  .b-done { background: rgba(46,229,157,0.16); color: var(--mint); border: 1px solid rgba(46,229,157,0.45); }
+  .b-local { background: rgba(255,179,71,0.16); color: var(--warn); border: 1px solid rgba(255,179,71,0.45); }
+  .b-triage { background: rgba(255,93,162,0.2); color: #ff99c8; border: 1px solid rgba(255,93,162,0.55); }
+  .b-planned { background: rgba(87,214,255,0.14); color: var(--cyan); border: 1px solid rgba(87,214,255,0.4); }
+  .b-future { background: rgba(255,93,162,0.14); color: #ff8dc0; border: 1px solid rgba(255,93,162,0.4); }
+  .b-skipped { background: rgba(111,102,130,0.2); color: #b7afc8; border: 1px solid rgba(111,102,130,0.45); }
+  .b-tradeoff { background: rgba(255,179,71,0.18); color: #ffc978; border: 1px solid rgba(255,179,71,0.5); }
+  .b-conflict { background: rgba(255,107,122,0.16); color: #ff99a3; border: 1px solid rgba(255,107,122,0.45); }
+  .b-p0 { background: rgba(255,107,122,0.18); color: var(--red); border: 1px solid rgba(255,107,122,0.5); }
+  .b-p1 { background: rgba(255,197,115,0.16); color: var(--amber); border: 1px solid rgba(255,197,115,0.45); }
+  .b-p2 { background: rgba(87,214,255,0.12); color: var(--cyan); border: 1px solid rgba(87,214,255,0.35); }
+  .b-p3 { background: rgba(255,255,255,0.06); color: var(--muted); border: 1px solid var(--border); }
+  .b-cat { background: rgba(180,140,255,0.14); color: #d3baff; border: 1px solid rgba(180,140,255,0.35); }
+  .b-cache-full { background: rgba(255,93,162,0.16); color: #ff8dc0; border: 1px solid rgba(255,93,162,0.4); }
+  .b-cache-mixed { background: rgba(255,197,115,0.14); color: var(--amber); border: 1px solid rgba(255,197,115,0.4); }
+  .b-cache-none { background: rgba(255,255,255,0.05); color: var(--muted); border: 1px solid var(--border); }
+  .item .conflict-box { font-size: 11.5px; color: #ffb3ba; background: rgba(255,107,122,0.1); padding: 5px 9px; border-radius: 8px; border: 1px solid rgba(255,107,122,0.35); }
+  .item h3 { font-size: 14.5px; font-weight: 700; color: var(--text); }
+  .item .what { font-size: 12.8px; color: #ddd6ea; }
+  .item .detail { font-size: 11.8px; color: var(--muted); background: rgba(15,12,22,0.45); padding: 6px 9px; border-radius: 8px; border: 1px solid rgba(58,49,80,0.55); }
+  .item-meta { display: flex; justify-content: space-between; font-size: 11px; color: #9c91b3; margin-top: auto; padding-top: 4px; gap: 8px; }
+  footer {
+    max-width: 1380px; margin: 0 auto; padding: 0 28px 36px; font-size: 12px; color: var(--muted);
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-vignette"></div>
+  <div class="hero-inner">
+    <div class="brand">
+      <img src="../launcher/assets/scarlett_icon.png" alt="Project Scarlett VI/S" />
+      <div>
+        <h1>PROJECT SCARLETT</h1>
+        <p>Sprint Planner · LMB v0.8.1 &amp; VODKA Tracker</p>
+      </div>
+    </div>
+    <div class="pills" id="header-pills"></div>
+  </div>
+</header>
+
+<main class="container">
+  <section class="kpis" id="kpis"></section>
+
+  <section class="progress-wrap">
+    <div style="display:flex;justify-content:space-between;font-size:13px;">
+      <strong>Postęp projektu (bez pominiętych)</strong>
+      <span id="progress-label" style="color:var(--mint);font-weight:700;"></span>
+    </div>
+    <div class="progress-bar" id="progress-bar"></div>
+  </section>
+
+  <div class="section-title">Sprinty / Wersje aplikacji (kliknij, aby przefiltrować)</div>
+  <section class="sprints" id="sprints"></section>
+
+  <section class="grid-2">
+    <div class="card">
+      <h2>Benchmark CapFrameX — Pościg Lucii (1440p, DLSS-RR Balanced, 2× FG)</h2>
+      <table id="bench-table"></table>
+    </div>
+    <div class="card">
+      <h2>Sprzęt docelowy &amp; Upstreamy</h2>
+      <div id="hw-info"></div>
+    </div>
+  </section>
+
+  <div class="chips" id="status-chips"></div>
+  <section class="toolbar">
+    <select id="cat-filter"><option value="all">Kategoria: Wszystkie</option></select>
+    <select id="prio-filter">
+      <option value="all">Priorytet: Wszystkie</option>
+      <option value="P0">P0 — Krytyczny</option>
+      <option value="P1">P1 — Wysoki</option>
+      <option value="P2">P2 — Średni</option>
+      <option value="P3">P3 — Niski / R&amp;D</option>
+    </select>
+    <select id="src-filter"><option value="all">Źródło: Wszystkie</option></select>
+    <select id="cache-filter">
+      <option value="all">Cache: Wszystkie</option>
+      <option value="NONE">Cache: NONE</option>
+      <option value="FULL">Cache: FULL</option>
+      <option value="MIXED">Cache: MIXED</option>
+    </select>
+    <input id="search" type="search" placeholder="Szukaj (np. blackwell, dualsense, vodka, alt-tab, trim)..." />
+  </section>
+
+  <section class="items" id="items"></section>
+</main>
+
+<footer>
+  <span>Źródło dla LLM: <code>docs/status.json</code> · Plan: <code>docs/LMB_V081_PORT_PLAN.md</code> · Reguły: <code>.agents/rules/nvidia-gpu-opt.md</code></span>
+  <span>Działa w 100% offline (<code>file://</code>) — bez serwera i bez zewnętrznych bibliotek.</span>
+</footer>
+
+<script id="scarlett-status-data" type="application/json">
+{
+  "project": "Project Scarlett",
+  "version": "v0.7.0-scarlett-09f4356",
+  "updated": "2026-12-21",
+  "last_pushed_commit": "09f4356",
+  "last_ci_run": {
+    "id": "50686071081",
+    "status": "success",
+    "url": "https://github.com/haker146/Project-Scarlett/actions/runs/50686071081"
+  },
+  "upstreams": {
+    "base_lmb_seeded": "862f596 (v0.7.0-experimental)",
+    "base_lmb_latest": "82a3657 (v0.8.1)",
+    "ref_vodka_main": "da4549a (v0.8.1)",
+    "ref_vodka_tags_ahead": [
+      "v0.9.0-rc.2",
+      "v0.9.0-rc.3",
+      "v0.9.0-rc.4"
+    ]
+  },
+  "hardware": {
+    "gpu": "NVIDIA GeForce RTX 5070 (Blackwell sm_120, 11.66 GiB, driver 621.14)",
+    "cpu": "AMD Ryzen 7 5700X3D (Zen 3, 8C/16T, 96 MB L3 3D V-Cache)",
+    "ram": "32 GB DDR4-3200",
+    "display": "2560x1440 @ 120 Hz",
+    "os": "Windows 11 Pro Build 26300 (HAGS On)"
+  },
+  "sprints": [
+    {
+      "id": "Inbox (do oceny)",
+      "name": "Inbox — Nowe z upstreamów",
+      "goal": "Nowości z LMB/VODKA dopisane przez /update-info. Czekają na ocenę (Plusy/Minusy) i przydział do sprintu lub Pominięte.",
+      "cache": "MIXED"
+    },
+    {
+      "id": "v0.7.0",
+      "name": "v0.7.0 — Gotowa baza",
+      "goal": "Rebrand, launcher UI, CPU 3D V-Cache, RTX 5070 12 GB VRAM, pager c21b51c, trim 0/0 MB fix.",
+      "cache": "NONE"
+    },
+    {
+      "id": "Sprint 1 (v0.7.1)",
+      "name": "Sprint 1 — v0.7.1 (Ostrość & Stabilność)",
+      "goal": "Szybkie wygrane Cache: NONE — sharpness, AF 16x, NVIDIA mip bias, mips #4020, trim backoff, gbuffer diag, window_ready fix, Large Pages.",
+      "cache": "NONE"
+    },
+    {
+      "id": "Sprint 2 (v0.7.2)",
+      "name": "Sprint 2 — v0.7.2 (CPU / RTAS / UX)",
+      "goal": "Główne przyspieszenie CPU pod 5700X3D (list/thin.rs, rt/async_blas.rs) + Alt-Tab KBM, Xbox rumble, F10 Advanced, pagefile.",
+      "cache": "NONE"
+    },
+    {
+      "id": "Sprint 3 (v0.8.0)",
+      "name": "Sprint 3 — v0.8.0 (Blackwell FULL)",
+      "goal": "Jeden zbiorczy rebuild shaderów (Cache: FULL): blackwell_reg.rs + UR0..UR63, Beer RR, D16_S8 bias, Sub-phase 1B rename.",
+      "cache": "FULL"
+    },
+    {
+      "id": "Backlog VODKA",
+      "name": "Backlog — VODKA (do analizy)",
+      "goal": "Miejsce na audyt VODKA v0.9.0-rc.2/3/4 oraz odłożone porównania (detile_gpu.rs SW_64KB_S).",
+      "cache": "MIXED"
+    },
+    {
+      "id": "Backlog / R&D",
+      "name": "Backlog / R&D (Faza 6 & opcje)",
+      "goal": "Długoterminowe badania Blackwell GB20x (SER, OMM, GDeflate, CLAS) oraz opcjonalne UI (VI/S HUD).",
+      "cache": "MIXED"
+    },
+    {
+      "id": "Pominięte",
+      "name": "Pominięte",
+      "goal": "Zmiany niedotyczące sprzętu użytkownika (Zen 5, RTX 20/30) lub zbyt eksperymentalne.",
+      "cache": "NONE"
+    }
+  ],
+  "benchmarks": [
+    {
+      "label": "Baseline e003460 (224917)",
+      "real_fps_chase": 25.03,
+      "cpu_active_ms": 39.79,
+      "gpu_active_ms": 22.35,
+      "disp_1pct_low": 32.94,
+      "vram_mb": 9133,
+      "vram_budget_mb": 10600,
+      "trim_flaps_0_0": 99,
+      "heaps_128m_released": 111,
+      "pso_wait_ms": 193.4,
+      "pc_latency_p50_ms": 102.17
+    },
+    {
+      "label": "Obecny 09f4356 (232725)",
+      "real_fps_chase": 25.04,
+      "cpu_active_ms": 39.76,
+      "gpu_active_ms": 22.66,
+      "disp_1pct_low": 34.31,
+      "vram_mb": 8832,
+      "vram_budget_mb": 10559,
+      "trim_flaps_0_0": 0,
+      "heaps_128m_released": 92,
+      "pso_wait_ms": 23.2,
+      "pc_latency_p50_ms": 104.66
+    }
+  ],
+  "items": [
+    {
+      "id": "p0-seed",
+      "phase": "Phase 0",
+      "sprint": "v0.7.0",
+      "priority": "P0",
+      "category": "Infrastruktura",
+      "status": "done",
+      "cache": "NONE",
+      "source": "Scarlett",
+      "title": "Seed v0.7.0-exp + Zen 3 Fat-LTO + Win64 CI",
+      "what": "Fundament projektu: czysty build zoptymalizowany pod architekturę Zen 3 (5700X3D) oraz automatyczne paczki z GitHub Actions.",
+      "detail": "4851977 / 1d8e6b8 / 725e305 — release-znver3, strip_verbatim dla libopus, Ed25519 LF, version.json, --inventory gate."
+    },
+    {
+      "id": "p1a-rebrand",
+      "phase": "Phase 1A",
+      "sprint": "v0.7.0",
+      "priority": "P1",
+      "category": "Interfejs",
+      "status": "done",
+      "cache": "NONE",
+      "source": "Scarlett",
+      "title": "Rebrand Project Scarlett + UI Launchera + Runtimy",
+      "what": "Nowy wygląd launchera w stylu Vice City (5 zakładek, estymacja VRAM, ikona VI/S, hero art) i automatyczne pobieranie najnowszych DLL-ek NVIDIA/Microsoft.",
+      "detail": "50624717967 / 70c6d55 / f3da5a6 — scarlett.toml, Agility SDK 1.620.2, DLSS 310.9.16, Streamline 2.14.16."
+    },
+    {
+      "id": "p1a-scale-hags-nv",
+      "phase": "Phase 1A",
+      "sprint": "v0.7.0",
+      "priority": "P0",
+      "category": "Stabilność",
+      "status": "done",
+      "cache": "NONE",
+      "source": "Scarlett",
+      "title": "Skalowanie 2.5x + Win11 HAGS + auto 2048 MiB shader heap",
+      "what": "Launcher zachowuje układ po maksymalizacji na 1440p/4K, poprawnie rozpoznaje HAGS w Windows 11 i sam ustawia stertę shaderów NVIDIA na 2 GB (chroni przed 0x887A0005).",
+      "detail": "609290c — paint.rs clamp 2.5, discover.rs Win11 >= 22000, nvprofile.rs auto DRS 0x001ABC0F, nazwa scarlett-znver3.exe."
+    },
+    {
+      "id": "p1a-game-ico",
+      "phase": "Phase 1A",
+      "sprint": "v0.7.0",
+      "priority": "P2",
+      "category": "Interfejs",
+      "status": "done",
+      "cache": "NONE",
+      "source": "Scarlett",
+      "title": "Loader ikony okna gry (SCARLETT_GAME_ICON / game.ico)",
+      "what": "Zastępuje pustą białą ikonę na pasku zadań i Alt-Tab Twoją stałą lokalną ikoną (lub wbudowaną VI/S).",
+      "detail": "20d86c1 / e003460 — apps/larp/build.rs + host.rs load_window_icons(); poza repo w AppData/Local/ProjectScarlett/game.ico."
+    },
+    {
+      "id": "p2-cpu",
+      "phase": "Phase 2",
+      "sprint": "v0.7.0",
+      "priority": "P0",
+      "category": "Wydajność",
+      "status": "done",
+      "cache": "NONE",
+      "source": "VODKA v0.8.1",
+      "title": "Porty CPU / 3D V-Cache (5700X3D)",
+      "what": "Zmniejsza obciążenie wątków gry i blokady pamięci podczas tłumaczenia komend z konsoli na PC.",
+      "detail": "50624717967 — async logger, COMPUTE allocator, safecopy AVX2, lock-free descriptor i shadow scratch."
+    },
+    {
+      "id": "p3a-vram",
+      "phase": "Phase 3A",
+      "sprint": "v0.7.0",
+      "priority": "P0",
+      "category": "VRAM / Pamięć",
+      "status": "done",
+      "cache": "NONE",
+      "source": "VODKA + Scarlett",
+      "title": "RTX 5070 12 GB: keep_sr_room + 12 GiB + pager + mips + dstorage",
+      "what": "Zapobiega przepełnianiu 12 GB VRAM (zrzuty do wolnego DDR4) — zwalnia nieużywany model DLSS SR po 3 s i agresywniej dzieli pamięć w alias pool.",
+      "detail": "f3da5a6 — alias_pool oszczędza 1497–2324 MiB, VRAM 8.83 / 10.56 GiB, zero spillu do DDR4. LMB v0.8.1 nadal ma 10 GiB!"
+    },
+    {
+      "id": "p3b-pager-barriers",
+      "phase": "Phase 3B",
+      "sprint": "v0.7.0",
+      "priority": "P1",
+      "category": "Stabilność",
+      "status": "done",
+      "cache": "NONE",
+      "source": "VODKA c21b51c / 613d1d9",
+      "title": "Ochrona 4 KiB slotów pagera + alias_writes Enhanced Barriers",
+      "what": "Chroni dane wczytywane przez DirectStorage przed przedwczesnym nadpisaniem i usuwa wyścigi GPU podczas kopiowania tekstur aliasowych.",
+      "detail": "e003460 — resting_small/written_slots w pager.rs oraz WAR+RAW LAYOUT_COMMON w texture.rs. Brak w LMB v0.8.1!"
+    },
+    {
+      "id": "p3c-trim-fix",
+      "phase": "Phase 3B",
+      "sprint": "v0.7.0",
+      "priority": "P0",
+      "category": "VRAM / Pamięć",
+      "status": "done",
+      "cache": "NONE",
+      "source": "Scarlett",
+      "title": "Fix cardmem::trim 0/0 MB flapów (99 → 0) + 1 spare 128 MiB heap",
+      "what": "Usuwa fałszywe skoki zarządcy VRAM między 'calm' a 'warm' oraz ogranicza ciągłe niszczenie/tworzenie dużych stert 128 MB w Windows.",
+      "detail": "09f4356 — load.map_or(was, ...), heaps_128m_released 111 → 92, trim lines 330 → 20 (-94%). LMB v0.8.1 nadal ma Calm!"
+    },
+    {
+      "id": "p4-slfg-diag",
+      "phase": "Phase 4",
+      "sprint": "v0.7.0",
+      "priority": "P2",
+      "category": "Stabilność",
+      "status": "done",
+      "cache": "NONE",
+      "source": "Scarlett",
+      "title": "Diagnostyka SLFG (eff_mult=1 status=ok) + audyt Reflex/RT",
+      "what": "Potwierdziła, że DLSS-G 2x działa stabilnie (spadki były tylko przy Alt-Tab) oraz że Reflex GetLatency i RT prebuild memo są już w kodzie.",
+      "detail": "e003460 — 57x focused=false, 0 futile_rearms; rt/opt.rs ma ALLOW_DATA_ACCESS; reflex.rs ma GetLatency."
+    },
+    {
+      "id": "p1a-window-ready",
+      "phase": "Phase 1A",
+      "sprint": "Sprint 1 (v0.7.1)",
+      "priority": "P0",
+      "category": "Interfejs",
+      "status": "done",
+      "cache": "NONE",
+      "source": "Scarlett",
+      "title": "Fix utknięcia 'Warming shaders (0/1)' + ekran 'Game is running'",
+      "what": "Sprawia, że launcher naprawdę minimalizuje się po uruchomieniu gry, a po przywróceniu pokazuje zielony status aktywnej sesji zamiast fałszywego prewarmu.",
+      "detail": "progress.rs (blokada regresji window_ready -> prewarm + test) + gui/paint.rs (ekran Game is running / Active session / 100% + Stop game)."
+    },
+    {
+      "id": "lmb081-sampler",
+      "phase": "LMB v0.8.1",
+      "sprint": "Sprint 1 (v0.7.1)",
+      "priority": "P0",
+      "category": "Obraz / RT",
+      "status": "done",
+      "cache": "NONE",
+      "source": "LMB v0.8.1",
+      "title": "Pełna krzywa NVIDIA mip LOD bias + AF 16x z ochroną cieni",
+      "what": "Wyraźnie wyostrza znaki, asfalt, roślinność i budynki w DLSS dzięki oficjalnej krzywej ujemnego mip bias NVIDIA oraz filtrowaniu anizotropowemu 16x.",
+      "detail": "sampler.rs + pipeline/samplers.rs — domyślne AutoCurve::Nvidia (nyquist/soft jako opt-in SCARLETT_TEXTURE_BIAS=nyquist), SCARLETT_ANISO_16 domyślnie ON z ochroną point_1x i reduction == 0 + set_nvidia_curve/effective_bias_label + testy."
+    },
+    {
+      "id": "lmb081-sharpen",
+      "phase": "LMB v0.8.1",
+      "sprint": "Sprint 1 (v0.7.1)",
+      "priority": "P0",
+      "category": "Obraz / RT",
+      "status": "done",
+      "cache": "NONE",
+      "source": "LMB v0.8.1",
+      "title": "Zero-copy CAS/NIS (bez kopii 1440p) + CAS domyślny + prewarm",
+      "what": "DLSS pisze prosto do wejścia wyostrzania CAS zamiast kopiować całą klatkę 1440p — czystszy obraz i mniej zmarnowanego czasu GPU.",
+      "detail": "sharpen.rs + dlss.rs — direct NGX output (SDR RGBA16F UAV NVIDIA bez RenoDX/NR) + fallback COPY_ONLY + wątek scarlett-sharpen-prewarm + CAS już domyślny + test."
+    },
+    {
+      "id": "lmb081-mips",
+      "phase": "LMB v0.8.1",
+      "sprint": "Sprint 1 (v0.7.1)",
+      "priority": "P0",
+      "category": "Obraz / RT",
+      "status": "done",
+      "cache": "NONE",
+      "source": "LMB v0.8.1",
+      "title": "Ostre znaki/tekstury (VODKA #4020) + 12 GB+ recovery",
+      "what": "Naprawia tekstury, które po skoku VRAM zostawały rozmyte — pozwala im wrócić do pełnej ostrości i lepiej gospodaruje dużymi blokami pamięci.",
+      "detail": "mips.rs — level_delta (3D), read_levels + record_pieces (zaadaptowane pod PieceMasks!), Pool::expired zwalnia przeterminowane bloki >1 MiB + test."
+    },
+    {
+      "id": "lmb081-trim-backoff",
+      "phase": "LMB v0.8.1",
+      "sprint": "Sprint 1 (v0.7.1)",
+      "priority": "P1",
+      "category": "VRAM / Pamięć",
+      "status": "done",
+      "cache": "NONE",
+      "source": "LMB v0.8.1",
+      "title": "Exponential backoff (1–30s) dla zwalniania pustych stert",
+      "what": "Zapobiega mieleniu dyspozytora VRAM pustymi sprawdzeniami w trybie Critical (88%+), co zmniejsza ryzyko mikrozacięć.",
+      "detail": "cardmem/trim.rs + trim/tests.rs — połączono EMPTY_HEAP_BASE_COOLDOWN_TICKS=4..120 i directslab::reclaim() z naszym load.map_or(was, ...) i card_keep=1 + test backoffu."
+    },
+    {
+      "id": "lmb081-gbuffer",
+      "phase": "LMB v0.8.1",
+      "sprint": "Sprint 1 (v0.7.1)",
+      "priority": "P0",
+      "category": "Obraz / RT",
+      "status": "done",
+      "cache": "NONE",
+      "source": "LMB v0.8.1",
+      "title": "Diagnoza i fix 88x przeskoku DLSS-RR ↔ SR (pikselizacja na wyspie)",
+      "what": "Eliminuje denerwujące błyski rozpikselowanego obrazu podczas gry z włączonym Ray Reconstruction (gdy albedo wpada w stan UNDEFINED).",
+      "detail": "dlss.rs (rr_capable, guide_layout_of_now) + poolheap.rs (is_rr_guide_target/exempt_from_pool) + host.rs/resource.rs (recorded_layout0, same_backing) + gbuffer.rs (KEPT=8, pick, guide_discard_flagged) + barriers.rs + draw.rs. Uwaga RTX 5070 12 GB: zmierzyć delta VRAM w pościgu Lucii!"
+    },
+    {
+      "id": "lmb081-large-pages",
+      "phase": "LMB v0.8.1",
+      "sprint": "Sprint 1 (v0.7.1)",
+      "priority": "P1",
+      "category": "Wydajność",
+      "status": "done",
+      "cache": "NONE",
+      "source": "LMB v0.8.1",
+      "title": "Wbudowana aktywacja Large Pages (2 MiB strony pamięci) w launcherze",
+      "what": "Jednym kliknięciem nadaje Windows prawo do dużych stron pamięci (SeLockMemoryPrivilege) — mniej TLB missów i szybszy dostęp do RAM/L3 na 5700X3D.",
+      "detail": "launcher/apps/larp-launcher/src/large_pages.rs + Cargo.toml + lib.rs + main.rs (--grant-large-pages <SID>) + frontier.rs (MIMALLOC_ALLOW_LARGE_OS_PAGES=1 gdy !low_ram i >16 GiB RAM) + przycisk w zakładce Tools (zachowany obsidian-plum UI)."
+    },
+    {
+      "id": "lmb081-thin",
+      "phase": "LMB v0.8.1",
+      "sprint": "Sprint 2 (v0.7.2)",
+      "priority": "P0",
+      "category": "Wydajność",
+      "status": "planned",
+      "cache": "NONE",
+      "source": "LMB v0.8.1",
+      "title": "Odłożone listy komend list/thin.rs (SCARLETT_DEFER_LISTS)",
+      "what": "Rozkłada ciężkie nagrywanie 4500–7800 draw-calli z jednego wątku CPU na maksymalnie 4 wątki przez szybką kolejkę lock-free — główny kandydat do wyjścia ponad 25–30 FPS w pościgu!",
+      "detail": "list/thin.rs (+3423 linii) — MPMC ChunkPool, domyślnie opt-in do testów A/B pod CpuActive 39.8 ms."
+    },
+    {
+      "id": "lmb081-async-blas",
+      "phase": "LMB v0.8.1",
+      "sprint": "Sprint 2 (v0.7.2)",
+      "priority": "P0",
+      "category": "Wydajność",
+      "status": "planned",
+      "cache": "NONE",
+      "source": "LMB v0.8.1",
+      "title": "Asynchroniczne budowanie BLAS (rt/async_blas.rs + DROP_UNBUILT)",
+      "what": "Przenosi koszt budowania struktur Ray Tracingu w tło, odciążając główny wątek w gęstych scenach i pościgach.",
+      "detail": "Celuje w 42k–54k rt_builds i 631k–761k rt_updates zmierzonych w pościgu Lucii."
+    },
+    {
+      "id": "p4-ab-tests",
+      "phase": "Phase 4",
+      "sprint": "Sprint 2 (v0.7.2)",
+      "priority": "P1",
+      "category": "Wydajność",
+      "status": "planned",
+      "cache": "NONE",
+      "source": "Scarlett",
+      "title": "Testy A/B: RTAS flagi, Reflex CPU_BYPASS=1, bvh_quality=high, Async Compute",
+      "what": "Obiektywnie sprawdza w CapFrameX, które ustawienia obniżają CpuActive (39.8 ms), GpuActive (22.7 ms) i PcLatency (104 ms) bez straty obrazu.",
+      "detail": "SCARLETT_RT_FAST_BUILD_TLAS=0, SCARLETT_RT_PREFER_STATIC_TRACE=0, SCARLETT_REFLEX_CPU_BYPASS=1, bvh_quality=high."
+    },
+    {
+      "id": "fix-alttab-kbm",
+      "phase": "Phase 1A / Bugfix",
+      "sprint": "Sprint 2 (v0.7.2)",
+      "priority": "P1",
+      "category": "Funkcjonalność",
+      "status": "planned",
+      "cache": "NONE",
+      "source": "Scarlett",
+      "title": "Fix opóźnionego powrotu myszy/klawiatury po Alt-Tab",
+      "what": "Eliminuje kilkusekundowe 'zamrożenie' sterowania KBM po powrocie zminimalizowanego okna gry.",
+      "detail": "mouse.rs + wątek larp-rawinput (WM_ACTIVATE / WM_INPUT / ClipCursor) + sprawdzenie default keyboard_driving."
+    },
+    {
+      "id": "lmb081-xbox-rumble",
+      "phase": "LMB v0.8.1",
+      "sprint": "Sprint 2 (v0.7.2)",
+      "priority": "P2",
+      "category": "Funkcjonalność",
+      "status": "planned",
+      "cache": "NONE",
+      "source": "LMB v0.8.1",
+      "title": "Fix wibracji padów Xbox + opcja DualSense PS5 feel",
+      "what": "Włącza haptykę DualSense tylko gdy faktycznie podłączony jest kontroler Sony (naprawia brak wibracji na padach Xbox) oraz dodaje strojenie odczuć PS5.",
+      "detail": "crates/larp-hle/src/modules/gameinput/feel.rs + haptics.rs."
+    },
+    {
+      "id": "lmb081-f10-adv",
+      "phase": "LMB v0.8.1",
+      "sprint": "Sprint 2 (v0.7.2)",
+      "priority": "P1",
+      "category": "Interfejs",
+      "status": "planned",
+      "cache": "NONE",
+      "source": "LMB v0.8.1",
+      "title": "Tryb Advanced w menu F10 (27 opcji) + FG Camera Mode + Classic HUD",
+      "what": "Przywraca pełne 27 zaawansowanych ustawień pod F10 (klawisz M/Y), ustawienie FG Camera Mode (Projection domyślnie) oraz klasyczny styl licznika FPS v0.6.3.",
+      "detail": "crates/larp-ingame-ui/ + larp-hle/src/settings/overlay.rs."
+    },
+    {
+      "id": "lmb081-ux-stability",
+      "phase": "LMB v0.8.1",
+      "sprint": "Sprint 2 (v0.7.2)",
+      "priority": "P2",
+      "category": "Funkcjonalność",
+      "status": "planned",
+      "cache": "NONE",
+      "source": "LMB v0.8.1",
+      "title": "One-click Pagefile fix + Presets keep VRAM + Cache carry-over + VBS fix",
+      "what": "Launcher nie nadpisuje ręcznego limitu VRAM przy zmianie presetu, bezpieczniej przenosi cache, daje mniej fałszywych ostrzeżeń VBS i pozwala naprawić plik stronicowania.",
+      "detail": "launcher/pagefile.rs, preflight.rs, migrate.rs, nv_heap.rs (zachować nasz obsidian-plum UI!)."
+    },
+    {
+      "id": "lmb081-ps5pro-tex",
+      "phase": "LMB v0.8.1",
+      "sprint": "Sprint 2 (v0.7.2)",
+      "priority": "P2",
+      "category": "Obraz / RT",
+      "status": "planned",
+      "cache": "NONE",
+      "source": "LMB v0.8.1",
+      "title": "Ostrzejszy preset PS5 Pro (tekstury High/Ultra, upgrades=20)",
+      "what": "Poprawia jakość tekstur postaci, rekwizytów i broni oraz przyspiesza ich dogrywanie w mieście. Przed obniżeniem local_shadow_quality lub upscaler_mode — decyzja użytkownika.",
+      "detail": "PS5 Pro.ini — texture_streaming_quality=high, ped/ped_prop=ultra, weapon=high, max_tex_upgrades_per_frame=20."
+    },
+    {
+      "id": "lmb081-blackwell",
+      "phase": "Phase 5 + 1B",
+      "sprint": "Sprint 3 (v0.8.0)",
+      "priority": "P0",
+      "category": "Wydajność",
+      "status": "planned",
+      "cache": "FULL",
+      "source": "LMB v0.8.1",
+      "title": "Blackwell sm_120 register relief (blackwell_reg.rs + UR0..UR63)",
+      "what": "Optymalizuje skompilowane shadery specjalnie pod architekturę RTX 5070 (Blackwell): zmniejsza zużycie rejestrów i przenosi stałe wartości do rejestrów Uniform (UR0..UR63) bez żadnej utraty dokładności (0 ULP, bez FAST_FP).",
+      "detail": "blackwell_reg.rs, blackwell_cliff_table.rs, sm120_picks.rs, hot4k.rs, cbv_remat.rs — celuje w GpuActive 22.7 ms!"
+    },
+    {
+      "id": "lmb081-beer-rr",
+      "phase": "Phase 5 + 1B",
+      "sprint": "Sprint 3 (v0.8.0)",
+      "priority": "P0",
+      "category": "Obraz / RT",
+      "status": "planned",
+      "cache": "FULL",
+      "source": "LMB v0.8.1",
+      "title": "Beer RR (rrraw/) — czarne lustra/chromy + odbicia wody i szkła",
+      "what": "Naprawia całkowicie czarne powierzchnie chromowane i lustra oraz przywraca odbicia na wodzie i szkle przy włączonym DLSS Ray Reconstruction.",
+      "detail": "rrraw/ + emit/by_hash/rr_raw.rs + emit/lower/rr_raw.rs; wymaga 1 rebuilda cache shaderów."
+    },
+    {
+      "id": "lmb081-d16-bias",
+      "phase": "Phase 5 + 1B",
+      "sprint": "Sprint 3 (v0.8.0)",
+      "priority": "P1",
+      "category": "Obraz / RT",
+      "status": "planned",
+      "cache": "FULL",
+      "source": "LMB v0.8.1",
+      "title": "D16_S8 depth-bias scaling (cienie reflektorów)",
+      "what": "Usuwa artefakty w postaci falujących pierścieni/prążków w cieniach rzucanych przez reflektory samochodowe.",
+      "detail": "SCARLETT_D16_BIAS (domyślnie on, 0 wyłącza)."
+    },
+    {
+      "id": "p1b-shader-rename",
+      "phase": "Phase 5 + 1B",
+      "sprint": "Sprint 3 (v0.8.0)",
+      "priority": "P2",
+      "category": "Infrastruktura",
+      "status": "planned",
+      "cache": "FULL",
+      "source": "Scarlett",
+      "title": "Sub-phase 1B: rename ostatnich 254 LARP_* w crates/larp-shader/",
+      "what": "Dokańcza spójny rebranding nazw zmiennych środowiskowych w translatorze shaderów w tym samym rebuildzie cache co Faza 5.",
+      "detail": "Łącznie z LARP_RR_RT_BLEND; wszystkie nowe moduły zarejestrować w larp_shader::sources()."
+    },
+    {
+      "id": "p4-rr-preset-ab",
+      "phase": "Phase 4",
+      "sprint": "Sprint 3 (v0.8.0)",
+      "priority": "P2",
+      "category": "Obraz / RT",
+      "status": "planned",
+      "cache": "NONE",
+      "source": "Scarlett",
+      "title": "Test A/B modeli DLSS-RR (preset d/e vs f) i rt_directional_shadows",
+      "what": "Sprawdza, który model sieci Ray Reconstruction daje najmniej migotania na włosach, siatkach i roślinności na RTX 5070.",
+      "detail": "SCARLETT_DLSS_RR_PRESET=d|e vs default (f) — po naprawie Beer RR i gbuffer UNDEFINED."
+    },
+    {
+      "id": "vodka-rc-audit",
+      "phase": "VODKA Audit",
+      "sprint": "Backlog VODKA",
+      "priority": "P1",
+      "category": "Wydajność",
+      "status": "planned",
+      "cache": "MIXED",
+      "source": "VODKA",
+      "title": "Przegląd VODKA v0.9.0-rc.2 / rc.3 / rc.4 (do uzupełnienia)",
+      "what": "Nowe wydania testowe VODKA z 21.12.2026 — sprawdzimy, czy zawierają szybsze ścieżki CPU, VRAM lub stabilności, których nie ma w LMB v0.8.1.",
+      "detail": "Wykonać po zakończeniu analizy LMB v0.8.1; porównać z naszym kodem wg nowej reguły Plusy/Minusy."
+    },
+    {
+      "id": "vodka-detile-64k",
+      "phase": "Phase 3B (odłożone)",
+      "sprint": "Backlog VODKA",
+      "priority": "P2",
+      "category": "Wydajność",
+      "status": "planned",
+      "cache": "FULL",
+      "source": "VODKA",
+      "title": "Audyt untile_sw4kb.rs vs VODKA detile_gpu.rs (SW_64KB_S)",
+      "what": "Sprawdza, czy przeniesienie detilingu tekstur SW_64KB_S (BC4/BC5 512x512 array) na GPU przyspieszy ładowanie i zmniejszy zacięcia CPU.",
+      "detail": "Pozycja przeniesiona z poprzedniego planu; zweryfikować pod kątem wpływu na shaders/ (Cache: FULL)."
+    },
+    {
+      "id": "ui-perf-hud",
+      "phase": "Phase 1A (opcja)",
+      "sprint": "Backlog / R&D",
+      "priority": "P3",
+      "category": "Interfejs",
+      "status": "future",
+      "cache": "NONE",
+      "source": "Scarlett",
+      "title": "Pionowa nakładka wydajnościowa VI/S SCARLETT (perf.rs)",
+      "what": "Elegancki pionowy panel FPS inspirowany VODKA: duży FPS + real FPS, wykres frametime, obciążenie CPU/GPU/najbardziej zajętego wątku i segmentowany pasek VRAM.",
+      "detail": "Pozycja zachowana z poprzedniego planu jako niezależne ulepszenie UI."
+    },
+    {
+      "id": "p6-rd",
+      "phase": "Phase 6",
+      "sprint": "Backlog / R&D",
+      "priority": "P3",
+      "category": "Obraz / RT",
+      "status": "future",
+      "cache": "FULL",
+      "source": "Scarlett R&D",
+      "title": "Blackwell GB20x R&D: SER, OMM, GDeflate, CLAS",
+      "what": "Wykorzystanie ekskluzywnych możliwości sprzętowych RTX 50 (Shader Execution Reordering, Opacity Micromaps, dekompresja GDeflate, Mega Geometry) nieobecnych w upstreamach.",
+      "detail": "Długoterminowy etap badawczy po domknięciu Sprintów 1–3."
+    },
+    {
+      "id": "skip-zen5",
+      "phase": "Pominięte",
+      "sprint": "Pominięte",
+      "priority": "P3",
+      "category": "Infrastruktura",
+      "status": "skipped",
+      "cache": "NONE",
+      "source": "LMB v0.8.1",
+      "title": "Separate exe for Zen 5 CPUs",
+      "what": "Osobny plik wykonywalny pod procesory AMD Zen 5 — nie potrzebujesz go.",
+      "detail": "Twój procesor to AMD Ryzen 7 5700X3D (Zen 3) — używamy scarlett-znver3.exe z Fat-LTO."
+    },
+    {
+      "id": "skip-mfg2030",
+      "phase": "Pominięte",
+      "sprint": "Pominięte",
+      "priority": "P3",
+      "category": "Funkcjonalność",
+      "status": "skipped",
+      "cache": "NONE",
+      "source": "LMB v0.8.1",
+      "title": "MFG-Unlocker dla kart RTX 20/30",
+      "what": "Narzędzie odblokowujące Multi-Frame Generation na starszych kartach RTX 20/30.",
+      "detail": "Nie dotyczy — RTX 5070 obsługuje natywnie MFG do 6x w Streamline 2.14.16."
+    },
+    {
+      "id": "skip-gut-uma",
+      "phase": "Pominięte",
+      "sprint": "Pominięte",
+      "priority": "P3",
+      "category": "VRAM / Pamięć",
+      "status": "skipped",
+      "cache": "NONE",
+      "source": "LMB v0.8.1",
+      "title": "gut_uma.rs (eksperymentalne CPU_VA == GPU_VA)",
+      "what": "Bardzo eksperymentalny tryb współdzielenia adresów pamięci między CPU i GPU.",
+      "detail": "Domyślnie wyłączony w LMB, wysokie ryzyko niestabilności — odłożony."
+    }
+  ]
+}
+</script>
+<script>
+const data = JSON.parse(document.getElementById('scarlett-status-data').textContent);
+const statusMeta = {
+  all: { label: 'Wszystkie', cls: '' },
+  triage: { label: 'Do oceny', cls: 'b-triage' },
+  done: { label: 'Gotowe', cls: 'b-done' },
+  local: { label: 'Lokalnie', cls: 'b-local' },
+  planned: { label: 'Planowane', cls: 'b-planned' },
+  future: { label: 'R&D / Opcja', cls: 'b-future' },
+  skipped: { label: 'Pominięte', cls: 'b-skipped' }
+};
+
+document.getElementById('header-pills').innerHTML = [
+  `<span class="pill mint">● ${data.version} (CI ${data.last_ci_run.status})</span>`,
+  `<span class="pill pink">LMB ${data.upstreams.base_lmb_latest}</span>`,
+  `<span class="pill cyan">VODKA ${data.upstreams.ref_vodka_tags_ahead.slice(-1)[0]}</span>`,
+  `<span class="pill">Aktualizacja: ${data.updated}</span>`
+].join('');
+
+const counts = data.items.reduce((a, it) => (a[it.status] = (a[it.status] || 0) + 1, a), {});
+const activeTotal = data.items.filter(i => i.status !== 'skipped' && i.status !== 'triage').length;
+const doneCount = counts.done || 0;
+const localCount = counts.local || 0;
+const triageCount = counts.triage || 0;
+const plannedCount = counts.planned || 0;
+const pct = activeTotal ? Math.round(((doneCount + localCount) / activeTotal) * 100) : 0;
+
+document.getElementById('kpis').innerHTML = [
+  { label: 'Gotowe (w main)', val: doneCount, sub: `CI #${data.last_ci_run.id} ✅`, col: 'var(--mint)' },
+  { label: 'Gotowe lokalnie', val: localCount, sub: 'Czeka na commit', col: 'var(--warn)' },
+  { label: 'Do oceny (Inbox)', val: triageCount, sub: 'Nowe z LMB / VODKA', col: '#ff99c8' },
+  { label: 'Do realizacji', val: plannedCount, sub: 'Sprinty 1–3 + VODKA', col: 'var(--cyan)' },
+  { label: 'Postęp całkowity', val: pct + '%', sub: `${doneCount + localCount} / ${activeTotal} przyjętych`, col: 'var(--pink)' }
+].map(k => `<div class="kpi"><div class="label">${k.label}</div><div class="val" style="color:${k.col}">${k.val}</div><div class="sub">${k.sub}</div></div>`).join('');
+
+document.getElementById('progress-label').textContent = `${pct}% (${doneCount} gotowych, ${localCount} lokalnie, ${plannedCount} planowanych)`;
+document.getElementById('progress-bar').innerHTML = [
+  `<span style="width:${(doneCount/activeTotal)*100}%;background:var(--mint)"></span>`,
+  `<span style="width:${(localCount/activeTotal)*100}%;background:var(--warn)"></span>`,
+  `<span style="width:${(plannedCount/activeTotal)*100}%;background:var(--cyan);opacity:0.45"></span>`
+].join('');
+
+const cacheCls = (c) => c === 'FULL' ? 'b-cache-full' : (c === 'MIXED' ? 'b-cache-mixed' : 'b-cache-none');
+let activeSprint = 'all';
+const sprintsEl = document.getElementById('sprints');
+function renderSprints() {
+  const allBtn = `<button class="sprint-card ${activeSprint==='all'?'active':''}" data-sprint="all">
+    <div class="sp-top"><span>Wszystkie sprinty</span><span class="badge b-cache-none">${data.items.length}</span></div>
+    <div class="sp-goal">Pokaż pełną listę funkcji, Inbox, backlog VODKA oraz pozycje pominięte.</div>
+    <div class="sp-count">Kliknij, aby wyczyścić filtr wersji</div>
+  </button>`;
+  sprintsEl.innerHTML = allBtn + data.sprints.map(sp => {
+    const its = data.items.filter(i => i.sprint === sp.id);
+    const done = its.filter(i => i.status === 'done' || i.status === 'local').length;
+    const label = sp.id === 'Inbox (do oceny)'
+      ? `${its.length} czeka na decyzję`
+      : `${done}/${its.length} ukończone / w toku`;
+    return `<button class="sprint-card ${activeSprint===sp.id?'active':''}" data-sprint="${sp.id}">
+      <div class="sp-top"><span>${sp.name}</span><span class="badge ${cacheCls(sp.cache)}">${sp.cache}</span></div>
+      <div class="sp-goal">${sp.goal}</div>
+      <div class="sp-count">${label}</div>
+    </button>`;
+  }).join('');
+}
+sprintsEl.addEventListener('click', e => {
+  const btn = e.target.closest('.sprint-card');
+  if (!btn) return;
+  activeSprint = btn.dataset.sprint;
+  renderSprints();
+  render();
+});
+
+const [b0, b1] = data.benchmarks;
+const rows = [
+  ['Pościg Real FPS', `${b0.real_fps_chase}`, `${b1.real_fps_chase}`, false],
+  ['CpuActive (ms)', `${b0.cpu_active_ms} ms`, `${b1.cpu_active_ms} ms`, false],
+  ['GpuActive (ms)', `${b0.gpu_active_ms} ms`, `${b1.gpu_active_ms} ms`, false],
+  ['Display 1% low', `${b0.disp_1pct_low} FPS`, `${b1.disp_1pct_low} FPS (+4.2%)`, true],
+  ['VRAM w użyciu', `${b0.vram_mb} MB`, `${b1.vram_mb} / ${b1.vram_budget_mb} MB`, true],
+  ['vram trim flapy 0/0', `${b0.trim_flaps_0_0}`, `${b1.trim_flaps_0_0} (−100%)`, true],
+  ['heaps_128m_released', `${b0.heaps_128m_released}`, `${b1.heaps_128m_released} (−17%)`, true],
+  ['pso_wait_ms_sum', `${b0.pso_wait_ms} ms`, `${b1.pso_wait_ms} ms (−88%)`, true]
+];
+document.getElementById('bench-table').innerHTML =
+  `<thead><tr><th>Metryka</th><th>${b0.label}</th><th>${b1.label}</th></tr></thead><tbody>` +
+  rows.map(([m, v0, v1, g]) => `<tr><td>${m}</td><td>${v0}</td><td class="${g?'good':''}">${v1}</td></tr>`).join('') +
+  `</tbody>`;
+
+document.getElementById('hw-info').innerHTML = [
+  ['GPU', data.hardware.gpu],
+  ['CPU', data.hardware.cpu],
+  ['RAM / OS', `${data.hardware.ram} · ${data.hardware.os}`],
+  ['Monitor', data.hardware.display],
+  ['LMB Seed → Latest', `${data.upstreams.base_lmb_seeded} → ${data.upstreams.base_lmb_latest}`],
+  ['VODKA Ref', `${data.upstreams.ref_vodka_main} (+ ${data.upstreams.ref_vodka_tags_ahead.join(', ')})`]
+].map(([k,v]) => `<div class="hw-row"><span>${k}</span><span style="text-align:right;font-weight:600">${v}</span></div>`).join('');
+
+const unique = (k) => [...new Set(data.items.map(i => i[k]))];
+const catSel = document.getElementById('cat-filter');
+unique('category').forEach(c => catSel.add(new Option(`Kategoria: ${c}`, c)));
+const srcSel = document.getElementById('src-filter');
+unique('source').forEach(s => srcSel.add(new Option(`Źródło: ${s}`, s)));
+
+let activeStatus = 'all';
+const chipsEl = document.getElementById('status-chips');
+chipsEl.innerHTML = Object.keys(statusMeta).map(k =>
+  `<button class="chip ${k==='all'?'active':''}" data-status="${k}">${statusMeta[k].label} (${k==='all'?data.items.length:(counts[k]||0)})</button>`
+).join('');
+chipsEl.addEventListener('click', e => {
+  const btn = e.target.closest('.chip');
+  if (!btn) return;
+  activeStatus = btn.dataset.status;
+  chipsEl.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c === btn));
+  render();
+});
+
+['cat-filter','prio-filter','src-filter','cache-filter'].forEach(id =>
+  document.getElementById(id).addEventListener('change', render)
+);
+document.getElementById('search').addEventListener('input', render);
+
+const prioOrder = { P0: 0, P1: 1, P2: 2, P3: 3 };
+function render() {
+  const cat = catSel.value;
+  const prio = document.getElementById('prio-filter').value;
+  const src = srcSel.value;
+  const cache = document.getElementById('cache-filter').value;
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  const list = data.items
+    .filter(it => {
+      if (activeSprint !== 'all' && it.sprint !== activeSprint) return false;
+      if (activeStatus !== 'all' && it.status !== activeStatus) return false;
+      if (cat !== 'all' && it.category !== cat) return false;
+      if (prio !== 'all' && it.priority !== prio) return false;
+      if (src !== 'all' && it.source !== src) return false;
+      if (cache !== 'all' && it.cache !== cache) return false;
+      if (q && !(it.title + ' ' + it.what + ' ' + it.detail + ' ' + it.category + ' ' + it.sprint + ' ' + it.source + ' ' + (it.upstream_ref || '') + ' ' + (it.conflict || '')).toLowerCase().includes(q)) return false;
+      return true;
+    })
+    .sort((a, b) => (prioOrder[a.priority] - prioOrder[b.priority]));
+
+  document.getElementById('items').innerHTML = list.map(it => {
+    const sm = statusMeta[it.status] || statusMeta.planned;
+    const pCls = 'b-' + it.priority.toLowerCase();
+    const fidBadge = it.fidelity === 'tradeoff' ? `<span class="badge b-tradeoff">⚠ Trade-off obrazu</span>` : '';
+    const confBadge = it.conflict ? `<span class="badge b-conflict">⚔ Kolizja</span>` : '';
+    const confBox = it.conflict ? `<div class="conflict-box"><strong>Porównaj z naszym kodem:</strong> ${it.conflict}</div>` : '';
+    const refText = it.upstream_ref ? ` · ${it.upstream_ref}` : '';
+    return `<article class="item">
+      <div class="item-top">
+        <div class="badges-left">
+          <span class="badge ${sm.cls}">${sm.label}</span>
+          <span class="badge ${pCls}">${it.priority}</span>
+          <span class="badge b-cat">${it.category}</span>
+          ${fidBadge}
+          ${confBadge}
+        </div>
+        <div class="badges-right">
+          <span class="badge ${cacheCls(it.cache)}">Cache: ${it.cache}</span>
+        </div>
+      </div>
+      <h3>${it.title}</h3>
+      <p class="what">${it.what}</p>
+      ${confBox}
+      <div class="detail">${it.detail}</div>
+      <div class="item-meta"><span>📦 ${it.sprint}</span><span>Źródło: ${it.source}${refText}</span></div>
+    </article>`;
+  }).join('') || `<div class="card" style="grid-column:1/-1;text-align:center;color:var(--muted);">Brak wyników dla podanych filtrów.</div>`;
+}
+renderSprints();
+render();
+</script>
+</body>
+</html>

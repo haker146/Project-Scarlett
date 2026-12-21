@@ -1251,6 +1251,7 @@ pub(crate) struct Read {
     prior_in_list: Vec<(usize, PriorInList)>,
     promoted_clears: Vec<usize>,
     guide_discard: Option<(usize, [u32; 2], bool)>,
+    guide_discard_flag: Option<(usize, [u32; 2], u32)>,
     /// The call is on a direct list, the only kind a target can be cleared
     /// on.
     direct: bool,
@@ -1284,6 +1285,7 @@ pub(crate) fn read(count: u32, groups: *const u8, read: &mut Read) {
     read.prior_in_list.clear();
     read.promoted_clears.clear();
     read.guide_discard = None;
+    read.guide_discard_flag = None;
     #[cfg(feature = "diagnostics")]
     {
         read.told.clear();
@@ -1599,7 +1601,10 @@ impl Read {
     fn texture(&mut self, r: &TextureRecord) {
         use windows::core::Interface;
         let resource = r.resource as crate::object::This;
-        let guide = (r.layout[1] == LAYOUT_UNDEFINED && r.layout[0] != LAYOUT_UNDEFINED)
+        const DISCARD_FLAG: u32 = 1;
+        let is_undef_transition = r.layout[1] == LAYOUT_UNDEFINED && r.layout[0] != LAYOUT_UNDEFINED;
+        let has_discard_flag = r.flags & DISCARD_FLAG != 0;
+        let guide = (is_undef_transition || has_discard_flag)
             .then(|| crate::gbuffer::guide_slot(r.resource))
             .flatten();
         let aliased = guide.is_some() && crate::resource::alias_of(resource).is_some();
@@ -1617,11 +1622,16 @@ impl Read {
             }
             let mut after = after;
             if let Some(slot) = guide {
-                let kept = crate::gbuffer::keeps_guide_layout(r.layout, r.flags, true, copy.pooled(), aliased);
-                if kept {
-                    after = (before.0, ACCESS_NO_ACCESS, SYNC_NONE);
+                if has_discard_flag {
+                    self.guide_discard_flag = Some((slot, r.layout, r.flags));
                 }
-                self.guide_discard = Some((slot, r.layout, kept));
+                if is_undef_transition {
+                    let kept = crate::gbuffer::keeps_guide_layout(r.layout, r.flags, true, copy.pooled(), aliased);
+                    if kept {
+                        after = (before.0, ACCESS_NO_ACCESS, SYNC_NONE);
+                    }
+                    self.guide_discard = Some((slot, r.layout, kept));
+                }
             }
             let at = match self.copies.iter().position(|c| std::sync::Arc::ptr_eq(c, copy)) {
                 Some(at) => at,
@@ -2932,6 +2942,9 @@ pub(crate) fn title_groups(list: &HostList, count: u32, groups: *const u8) -> bo
         self::read(count, groups, read);
         if let Some((slot, layout, kept)) = read.guide_discard {
             crate::gbuffer::guide_discarded(slot, layout, kept, list.id());
+        }
+        if let Some((slot, layout, flags)) = read.guide_discard_flag {
+            crate::gbuffer::guide_discard_flagged(slot, layout, flags, list.id());
         }
         if crate::t4::enabled()
             && (read.kept.iter().any(|g| g.sync.iter().any(|s| s & SYNC_SPLIT != 0))

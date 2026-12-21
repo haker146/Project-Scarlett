@@ -52,7 +52,11 @@ impl Host {
             inherited: std::env::vars_os()
                 .filter_map(|(k, v)| {
                     let k = k.to_str()?.to_ascii_uppercase();
-                    if !k.starts_with("SCARLETT_") && !k.starts_with("LARP_") && k != "MIMALLOC_PURGE_DELAY" {
+                    if !k.starts_with("SCARLETT_")
+                        && !k.starts_with("LARP_")
+                        && k != "MIMALLOC_PURGE_DELAY"
+                        && k != crate::large_pages::ENV_MIMALLOC_LARGE_PAGES
+                    {
                         return None;
                     }
                     Some((k, v.into_string().ok()?))
@@ -1822,6 +1826,18 @@ pub fn scoped_env(
         out.insert("MIMALLOC_PURGE_DELAY".into(), v.into());
     } else if low_ram || (1..=16384).contains(&h.ram) {
         out.insert("MIMALLOC_PURGE_DELAY".into(), "10".into());
+    }
+    let lp = h.inherited.get(crate::large_pages::ENV_MIMALLOC_LARGE_PAGES);
+    if let Some(v) = lp.map(|v| v.trim()).filter(|v| !v.is_empty()) {
+        out.insert(
+            crate::large_pages::ENV_MIMALLOC_LARGE_PAGES.into(),
+            v.into(),
+        );
+    } else if !low_ram && !(1..=16384).contains(&h.ram) {
+        out.insert(
+            crate::large_pages::ENV_MIMALLOC_LARGE_PAGES.into(),
+            "1".into(),
+        );
     }
     if let Some(tier) = opt
         .get("launcher_prewarm_tier")

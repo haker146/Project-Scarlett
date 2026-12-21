@@ -41,13 +41,38 @@ Evaluates changes for **Project Scarlett**, keeping strict attention on **graphi
    - **Rendering, shaders, upscalers** (DLSS / DLSS-RR / FSR / XeSS / DLSS 5 NR), **Reflex / Reflex 2 Frame Warp / Frame Generation**, **HDR**.
    - **Graphical fidelity check**: explicitly flag any change that gains FPS by degrading image quality (e.g., aggressive LOD/mip bias, reduced shadow/RT/texture/volumetric resolution, forced dynamic resolution scaling, lowered draw distance, shader shortcuts), because Project Scarlett prioritizes preserving visual fidelity.
 
-3. **Present a structured report in Polish**
+3. **Update the Scarlett Dashboard Inbox (`docs/status.json` + `docs/SCARLETT_DASHBOARD.html`)**
+   For every notable new feature, optimization, or bugfix discovered in either fork (skip pure CI/README/funding noise unless relevant), add it to the **`Inbox (do oceny)`** bucket (`status: "triage"`) so nothing gets lost between chats — never assign directly to an active Sprint until the user approves it!
+   - Prepare a temporary JSON array (e.g. inside the scratch directory, **not** the repo root) with objects containing:
+     - `id`: stable unique slug (e.g. `lmb082-<slug>` or `vodka090-<slug>`).
+     - `title`: short readable Polish/English title.
+     - `what`: 1–2 plain Polish sentences explaining what it does for the player.
+     - `detail`: exact commit/tag, touched files, and key technical notes (in Polish with English API/file names).
+     - `priority`: `P0` / `P1` / `P2` / `P3` (for **RTX 5070 12 GB + Ryzen 7 5700X3D**).
+     - `category`: `Wydajność` / `Obraz / RT` / `VRAM / Pamięć` / `Stabilność` / `Interfejs` / `Funkcjonalność` / `Infrastruktura`.
+     - `cache`: `NONE` / `FULL` / `MIXED`.
+     - `source`: e.g. `LMB v0.8.2` or `VODKA v0.9.0-rc.4`.
+     - `upstream_ref`: exact deduplication anchor (e.g. `LMB abc1234` or `VODKA v0.9.0-rc.4:<file>`).
+     - `fidelity`: `"ok"` or `"tradeoff"` (set `"tradeoff"` if the change trades away visual quality — shown as `⚠ Trade-off obrazu` on the dashboard!).
+     - `conflict`: optional short string if Project Scarlett already has an equivalent or custom implementation in that file/area (triggers the Plusy/Minusy comparison protocol from `.agents/rules/nvidia-gpu-opt.md`).
+   - Run the sync script (it validates schema, deduplicates by `id`/`upstream_ref`, updates `docs/status.json`, and keeps `<script id="scarlett-status-data">` in `docs/SCARLETT_DASHBOARD.html` strictly identical):
+     ```powershell
+     python "d:\Projekty\Project Scarlett\.agents\skills\update-info\scripts\sync_dashboard.py" --add "<temp_items.json>" --set-lmb "<hash (tag)>" --set-vodka-main "<hash (tag)>" --set-vodka-tags <tag1> <tag2>
+     ```
+   - Omit `--set-*` flags for upstreams that did not move. If there are no notable new items, run `--check` to verify parity only.
+
+4. **Present a structured report in Polish**
    Group findings by fork (`larp-more-better` first as Project Scarlett's base, then `vodka`) and categorize each notable change into:
    - **Warte wdrożenia (bez straty jakości)** — real engine/renderer optimizations, bugfixes, VRAM/stability fixes, useful features/presets.
+   - **Kolizja z naszym kodem (`⚔`)** — apply the *Plusy / Minusy / Ryzyko / Cache impact* comparison protocol from `.agents/rules/nvidia-gpu-opt.md` with a clear recommendation (*Zostawić nasze* / *Przejąć upstream* / *Połączyć*).
    - **Uwaga na jakość obrazu (fidelity trade-off)** — FPS gains achieved by cutting visual quality.
-   - **Pominięte / kosmetyczne** — CI, README, funding, refactoring without runtime impact.
+   - **Pominięte / kosmetyczne** — CI, README, funding, refactoring without runtime impact (not added to Inbox).
 
-   If a fork has 0 new commits on its tracked branch, note `[UP TO DATE]` with its latest commit hash/date **and** still report any tags ahead of the branch (e.g. `v0.7.0-experimental`). If a fork failed to fetch, report the exact error.
+   If a fork has 0 new commits on its tracked branch, note `[UP TO DATE]` with its latest commit hash/date **and** still report any tags ahead of the branch (e.g. `v0.9.0-rc.4`). If a fork failed to fetch, report the exact error.
 
-4. **Ask for next action**
-   Ask the user which specific commits, tags, or features they want to analyze deeper or integrate into Project Scarlett.
+5. **Ask for triage decision**
+   List how many new items landed in **`Inbox (do oceny)`** and ask the user which ones to:
+   - promote into a specific Sprint (`Sprint 1/2/3`, `status: "planned"`),
+   - park in `Backlog VODKA` / `Backlog / R&D`, or
+   - mark as `skipped` (`Pominięte`).
+   Never auto-commit or push changes.

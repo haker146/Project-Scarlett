@@ -17225,7 +17225,13 @@ impl HostList {
             if refine && crate::barriers::elides_deep_read_barrier(texture) {
                 continue;
             }
-            entries.push((copies[at].clone(), texture.sub, crate::barriers::stated_layout(texture.layout), texture.sync[1]));
+            let stated = crate::barriers::stated_layout(texture.layout);
+            if stated != crate::barriers::LAYOUT_KEEP
+                && crate::barriers::subresource_in_range(copies[at].shape(), texture.sub, 0)
+            {
+                copies[at].note_recorded_layout0(stated);
+            }
+            entries.push((copies[at].clone(), texture.sub, stated, texture.sync[1]));
         }
         base_idx
     }
@@ -17326,6 +17332,41 @@ impl HostList {
             std::sync::Arc::ptr_eq(held, copy).then_some((*sub, *stated))
         });
         crate::barriers::resolve_subresource_layout(shape, initial, relevant, subresource)
+    }
+
+    /// Like [`HostList::layout_of_now`], but for unpooled DLSS-RR guide targets: if this list
+    /// has no barrier entry for `copy` yet and its submitted layout is still `LAYOUT_UNDEFINED`
+    /// (because an earlier G-buffer command list recorded barriers without submitting yet),
+    /// observes the latest non-undefined subresource-0 layout recorded across open lists.
+    pub(crate) fn guide_layout_of_now(
+        &self,
+        copy: &std::sync::Arc<crate::resource::HostTexture>,
+        subresource: u32,
+    ) -> Option<u32> {
+        let initial = copy.layout_of(subresource)?;
+        let shape = copy.shape();
+        let rec = self.rec_ref(false);
+        let mut has_own = false;
+        let relevant = rec.entries.iter().filter_map(|(held, sub, stated, _)| {
+            if std::sync::Arc::ptr_eq(held, copy) {
+                has_own = true;
+                Some((*sub, *stated))
+            } else {
+                None
+            }
+        });
+        let resolved = crate::barriers::resolve_subresource_layout(shape, initial, relevant, subresource)?;
+        if subresource == 0
+            && !has_own
+            && !copy.pooled()
+            && resolved == crate::barriers::LAYOUT_UNDEFINED
+        {
+            let recorded = copy.recorded_layout0();
+            if recorded != crate::barriers::LAYOUT_UNDEFINED {
+                return Some(recorded);
+            }
+        }
+        Some(resolved)
     }
 
     /// A texture of the layer's own (`crate::resource::HostTexture::rest`)
